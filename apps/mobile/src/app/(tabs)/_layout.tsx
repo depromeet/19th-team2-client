@@ -6,8 +6,8 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: tokens.color.primary,
-        tabBarInactiveTintColor: tokens.color["muted-foreground"],
+        tabBarActiveTintColor: tokens.color["fg-neutral-primary"],
+        tabBarInactiveTintColor: tokens.color["fg-neutral-tertiary"],
       }}
     >
       <Tabs.Screen name="dashboard" options={{ title: "대시보드" }} />
