@@ -7,26 +7,17 @@ type WebButtonProps = ButtonProps & {
   className?: string;
 };
 
-const variantClass = {
-  primary: "bg-primary text-primary-foreground",
-  secondary: "border border-border bg-background text-foreground",
-} as const;
-
-export function Button({
-  label,
-  onPress,
-  variant = "primary",
-  disabled,
-  className,
-}: WebButtonProps) {
+export function Button({ label, onPress, disabled, className }: WebButtonProps) {
   return (
     <button
       type="button"
       onClick={onPress}
       disabled={disabled}
       className={cn(
-        "rounded-card px-4 py-3 font-semibold disabled:opacity-50",
-        variantClass[variant],
+        "flex h-52 w-full items-center justify-center rounded-16 px-16 text-title5_b_16",
+        disabled
+          ? "bg-fg-neutral-disabled text-fg-inverse-secondary"
+          : "bg-fg-neutral-primary text-fg-inverse-primary",
         className,
       )}
     >

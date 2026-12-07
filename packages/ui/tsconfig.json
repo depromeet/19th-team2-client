@@ -12,5 +12,5 @@
     "types": ["vitest/globals"]
   },
   "include": ["src"],
-  "exclude": ["src/**/*.native.tsx"]
+  "exclude": ["src/**/*.native.tsx", "src/**/*.native.ts", "src/svg.native.d.ts"]
 }

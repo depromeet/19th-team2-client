@@ -1,6 +1,7 @@
 import { tokens } from "@team2/shared";
+import { Text } from "@team2/ui";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type PlaceholderScreenProps = {
@@ -14,8 +15,10 @@ export function PlaceholderScreen({ title, specId, children }: PlaceholderScreen
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        <Text style={styles.specId}>{specId}</Text>
-        <Text style={styles.title}>{title}</Text>
+        <Text variant="caption6_r_12" color="fg-neutral-tertiary">
+          {specId}
+        </Text>
+        <Text variant="title2_b_24">{title}</Text>
         {children}
       </View>
     </SafeAreaView>
@@ -23,8 +26,12 @@ export function PlaceholderScreen({ title, specId, children }: PlaceholderScreen
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: tokens.color.background },
-  container: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 16 },
-  specId: { color: tokens.color["muted-foreground"] },
-  title: { fontSize: 20, fontWeight: "700", color: tokens.color.foreground },
+  safeArea: { flex: 1, backgroundColor: tokens.color["bg-neutral-primary"] },
+  container: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: tokens.spacing["content-gap"],
+    paddingHorizontal: tokens.spacing["side-margin"],
+  },
 });

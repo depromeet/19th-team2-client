@@ -1,21 +1,18 @@
 import { tokens } from "@team2/shared";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
+import { Text } from "../Text/Text";
 import type { ButtonProps } from "./types";
 
-export function Button({ label, onPress, variant = "primary", disabled }: ButtonProps) {
-  const isPrimary = variant === "primary";
+export function Button({ label, onPress, disabled }: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [
-        styles.base,
-        isPrimary ? styles.primary : styles.secondary,
-        (disabled || pressed) && styles.dimmed,
-      ]}
+      style={[styles.base, disabled ? styles.disabled : styles.enabled]}
     >
-      <Text style={[styles.label, isPrimary ? styles.primaryLabel : styles.secondaryLabel]}>
+      <Text variant="title5_b_16" color={disabled ? "fg-inverse-secondary" : "fg-inverse-primary"}>
         {label}
       </Text>
     </Pressable>
@@ -24,19 +21,13 @@ export function Button({ label, onPress, variant = "primary", disabled }: Button
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: tokens.radius.card,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    height: 52,
+    width: "100%",
+    borderRadius: tokens.radius[16],
+    paddingHorizontal: tokens.spacing[16],
     alignItems: "center",
+    justifyContent: "center",
   },
-  primary: { backgroundColor: tokens.color.primary },
-  secondary: {
-    backgroundColor: tokens.color.background,
-    borderWidth: 1,
-    borderColor: tokens.color.border,
-  },
-  dimmed: { opacity: 0.5 },
-  label: { fontWeight: "600" },
-  primaryLabel: { color: tokens.color["primary-foreground"] },
-  secondaryLabel: { color: tokens.color.foreground },
+  enabled: { backgroundColor: tokens.color["fg-neutral-primary"] },
+  disabled: { backgroundColor: tokens.color["fg-neutral-disabled"] },
 });
