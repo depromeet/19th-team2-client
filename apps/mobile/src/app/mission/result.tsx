@@ -2,7 +2,8 @@ import { costOf, formatDuration, formatWon, tokens } from "@team2/shared";
 import { Button, Icon, Text } from "@team2/ui";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { enterStagger, fadeIn } from "@/components/motion";
 import { Screen } from "@/components/Screen";
 import { useIsPreview } from "@/features/mission/MissionShell";
 import { recommendedApps } from "@/features/mock/data";
@@ -43,18 +44,18 @@ export default function MissionResultScreen() {
       }
     >
       <View style={styles.top}>
-        <Animated.View entering={ZoomIn.delay(100).springify().damping(10)} style={styles.check}>
+        <Animated.View entering={fadeIn(100)} style={styles.check}>
           <View style={styles.checkInner}>
             <Icon name="check" color="fg-inverse-primary" />
           </View>
         </Animated.View>
-        <Animated.View entering={FadeInDown.delay(250).duration(360)}>
+        <Animated.View entering={enterStagger(0, 200)}>
           <Text variant="title1_b_28" align="center">
             {preview ? "미리 해보기를\n마쳤어요" : `${app.name}을\n계속 사용할까요?`}
           </Text>
         </Animated.View>
       </View>
-      <Animated.View entering={FadeInDown.delay(450).duration(360)} style={styles.bottom}>
+      <Animated.View entering={enterStagger(1, 200)} style={styles.bottom}>
         <View style={styles.center}>
           <Text variant="body1_m_14" color="fg-neutral-secondary">
             이대로 계속 사용하면

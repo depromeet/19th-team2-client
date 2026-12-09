@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { SlideInUp, SlideOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/AppIcon";
+import { EASE_OUT } from "@/components/motion";
 import { type MissionType, missions, recommendedApps } from "@/features/mock/data";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
@@ -44,7 +45,7 @@ export function MissionNotification() {
 
   return (
     <Animated.View
-      entering={SlideInUp.springify().damping(18)}
+      entering={SlideInUp.duration(260).easing(EASE_OUT)}
       exiting={SlideOutUp.duration(220)}
       style={[styles.wrap, { top: insets.top + tokens.spacing[8] }]}
     >

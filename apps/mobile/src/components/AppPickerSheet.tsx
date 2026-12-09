@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/AppIcon";
+import { EASE_OUT } from "@/components/motion";
 import type { MockApp } from "@/features/mock/data";
 
 type AppPickerSheetProps = {
@@ -25,7 +26,7 @@ export function AppPickerSheet({ visible, apps, onPick, onClose }: AppPickerShee
         <Animated.View entering={FadeIn.duration(180)} style={styles.dim}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="닫기" />
           <Animated.View
-            entering={SlideInDown.springify().damping(20)}
+            entering={SlideInDown.duration(260).easing(EASE_OUT)}
             style={[styles.sheet, { paddingBottom: insets.bottom + tokens.spacing[16] }]}
           >
             <View style={styles.handle} />

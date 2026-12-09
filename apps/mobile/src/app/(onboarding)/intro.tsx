@@ -10,7 +10,8 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { enterStagger } from "@/components/motion";
 import { PageDots } from "@/components/PageDots";
 import { Screen } from "@/components/Screen";
 import { type MissionType, missions } from "@/features/mock/data";
@@ -57,7 +58,7 @@ export default function IntroScreen() {
         ].map((content, i) => (
           <View key={content.key} style={[styles.page, { width }]}>
             {page === i ? (
-              <Animated.View entering={FadeInDown.duration(380)}>{content}</Animated.View>
+              <Animated.View entering={enterStagger(0, 0)}>{content}</Animated.View>
             ) : (
               content
             )}

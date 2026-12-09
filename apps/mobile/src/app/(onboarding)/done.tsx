@@ -2,7 +2,8 @@ import { formatWon, tokens } from "@team2/shared";
 import { Button, Icon, Text } from "@team2/ui";
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
-import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { enterStagger, fadeIn } from "@/components/motion";
 import { Screen } from "@/components/Screen";
 import { TopBar } from "@/components/TopBar";
 import { useSettings } from "@/features/settings/SettingsProvider";
@@ -18,10 +19,10 @@ export default function DoneScreen() {
       footer={<Button label="다음" onPress={() => router.replace("/dashboard")} />}
     >
       <View style={styles.center}>
-        <Animated.View entering={ZoomIn.springify().damping(10)} style={styles.check}>
+        <Animated.View entering={fadeIn()} style={styles.check}>
           <Icon name="check" size={28} color="fg-inverse-primary" />
         </Animated.View>
-        <Animated.View entering={FadeInDown.delay(250).duration(400)} style={styles.texts}>
+        <Animated.View entering={enterStagger(0, 150)} style={styles.texts}>
           <Text variant="title2_b_24" align="center">
             준비가 끝났어요
           </Text>
@@ -29,7 +30,7 @@ export default function DoneScreen() {
             {"이제 흘려보낸 시간을\n돈으로 보여드려요"}
           </Text>
         </Animated.View>
-        <Animated.View entering={FadeInDown.delay(450).duration(400)} style={styles.summary}>
+        <Animated.View entering={enterStagger(1, 150)} style={styles.summary}>
           <Text variant="caption1_m_12" color="fg-neutral-secondary">
             {`제한 앱 ${count}개 · 시급 ${formatWon(hourlyWage)}`}
           </Text>

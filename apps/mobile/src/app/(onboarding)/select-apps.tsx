@@ -3,9 +3,10 @@ import { Button, Text } from "@team2/ui";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { FadeInDown, FadeOut, LinearTransition } from "react-native-reanimated";
+import Animated, { FadeOut, LinearTransition } from "react-native-reanimated";
 import { AppIcon } from "@/components/AppIcon";
 import { AppPickerSheet } from "@/components/AppPickerSheet";
+import { enterStagger } from "@/components/motion";
 import { Screen } from "@/components/Screen";
 import { StepBar } from "@/components/StepBar";
 import { TopBar } from "@/components/TopBar";
@@ -60,7 +61,7 @@ export default function SelectAppsScreen() {
         {picked.map((app) => (
           <Animated.View
             key={app.id}
-            entering={FadeInDown.duration(220)}
+            entering={enterStagger(0, 0)}
             exiting={FadeOut.duration(150)}
             layout={LinearTransition}
             style={styles.row}

@@ -2,7 +2,8 @@ import { tokens } from "@team2/shared";
 import { Text } from "@team2/ui";
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { enterStagger } from "@/components/motion";
 import { PressableScale } from "@/components/PressableScale";
 import { Screen } from "@/components/Screen";
 
@@ -36,7 +37,7 @@ export default function LoginScreen() {
         </>
       }
     >
-      <Animated.View entering={FadeInDown.duration(500)} style={styles.center}>
+      <Animated.View entering={enterStagger(0)} style={styles.center}>
         <View style={styles.logo} />
         <Text variant="head3_b_32">LOGO</Text>
         <Text variant="title4_b_18" align="center">

@@ -3,7 +3,8 @@ import { Text } from "@team2/ui";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { fadeIn } from "@/components/motion";
 import { Screen } from "@/components/Screen";
 
 /** 0.1.1 인트로: 로고를 잠깐 보여준 뒤 로그인으로 */
@@ -16,7 +17,7 @@ export default function SplashScreen() {
   return (
     <Screen>
       <View style={styles.center}>
-        <Animated.View entering={ZoomIn.springify().damping(12)} style={styles.logo} />
+        <Animated.View entering={fadeIn()} style={styles.logo} />
         <Animated.View entering={FadeIn.delay(300).duration(400)} style={styles.texts}>
           <Text variant="head3_b_32">LOGO</Text>
           <Text variant="body2_r_14" color="fg-neutral-tertiary">
