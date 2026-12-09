@@ -9,7 +9,8 @@ type ScreenProps = {
   footer?: ReactNode;
   /** 상단 고정 영역 (상단바 등). 스크롤되지 않는다 */
   header?: ReactNode;
-  background?: Extract<ColorToken, `bg-${string}`>;
+  /** transparent는 감싸는 View가 그라데이션 배경을 그릴 때 쓴다 */
+  background?: Extract<ColorToken, `bg-${string}`> | "transparent";
   scroll?: boolean;
   /** 탭 화면은 하단 탭바가 아래 안전 영역을 처리한다 */
   inTabs?: boolean;
@@ -23,7 +24,9 @@ export function Screen({
   scroll = false,
   inTabs = false,
 }: ScreenProps) {
-  const bg = { backgroundColor: tokens.color[background] };
+  const bg = {
+    backgroundColor: background === "transparent" ? "transparent" : tokens.color[background],
+  };
   const body = scroll ? (
     <ScrollView
       style={styles.flex}

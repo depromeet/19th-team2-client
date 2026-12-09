@@ -1,228 +1,198 @@
-import { costOf, daysPerYear, formatDuration, formatWon, tokens } from "@team2/shared";
+import { costOf, formatDuration, formatWon, tokens } from "@team2/shared";
 import { Icon, Text } from "@team2/ui";
+import { Image } from "expo-image";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
+  FadeIn,
+  FadeOut,
+  LinearTransition,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { Card } from "@/components/Card";
 import { enterStagger } from "@/components/motion";
 import { Screen } from "@/components/Screen";
-import { SegmentedControl } from "@/components/SegmentedControl";
-import { type Period, periodInfo, usageByPeriod } from "@/features/mock/data";
+import { periodInfo, usageByPeriod } from "@/features/mock/data";
 import { useSettings } from "@/features/settings/SettingsProvider";
 import { useCountUp } from "@/hooks/useCountUp";
 
-const DAYS_IN: Record<Period, number> = { day: 1, week: 7, month: 30 };
+const coinDots = require("../../../assets/images/coin-dots.svg");
 
-// 1.1.4 기간별 예상. 계산식이 정해지기 전이라 지금 사용량을 그대로 곱한다.
-const PROJECTIONS: Record<Period, { label: string; days: number }[]> = {
-  day: [
-    { label: "1주면", days: 7 },
-    { label: "1달이면", days: 30 },
-    { label: "1년이면", days: 365 },
-  ],
-  week: [
-    { label: "1달이면", days: 30 },
-    { label: "6개월이면", days: 182 },
-    { label: "1년이면", days: 365 },
-  ],
-  month: [
-    { label: "3개월이면", days: 91 },
-    { label: "6개월이면", days: 182 },
-    { label: "1년이면", days: 365 },
-  ],
-};
+// 1.1.4 기간별 예상. 계산식이 정해지기 전이라 오늘 사용량을 그대로 곱한다.
+const PROJECTIONS = [
+  { label: "1주면", days: 7 },
+  { label: "1달이면", days: 30 },
+  { label: "1년이면", days: 365 },
+];
 
-/** 1. 대시보드 · 낭비 리포트 */
+// 어제 대비 증감률. 기록이 쌓이기 전까지는 가짜 값으로 보여 준다.
+const YESTERDAY_MINUTES = 67;
+
+/** 1. 홈 · 오늘의 낭비 (HandOff 프리런칭 home) */
 export default function DashboardScreen() {
   const { hourlyWage } = useSettings();
-  const [period, setPeriod] = useState<Period>("day");
-  const [usage, setUsage] = useState(usageByPeriod);
-  const info = periodInfo(period);
-  const minutes = usage[period];
-  const perDay = minutes / DAYS_IN[period];
-  const days = daysPerYear(perDay);
-
-  const shownMinutes = Math.round(useCountUp(minutes));
-  const shownCost = useCountUp(costOf(minutes, hourlyWage));
-  const shownDays = Math.round(useCountUp(days, 900));
+  const [minutes, setMinutes] = useState(usageByPeriod.day);
+  const [open, setOpen] = useState(true);
+  const cost = costOf(minutes, hourlyWage);
+  const shownCost = useCountUp(cost);
+  const shownYear = useCountUp(costOf(minutes * 365, hourlyWage), 900);
+  const change = Math.round(((minutes - YESTERDAY_MINUTES) / YESTERDAY_MINUTES) * 100);
 
   // 1.1.6 새로고침: 스크린타임 연동 전이라 사용 시간이 조금 늘어난 것처럼 보여 준다.
   const spin = useSharedValue(0);
   const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
   const refresh = () => {
     spin.value = withTiming(spin.value + 360, { duration: 600, easing: Easing.out(Easing.cubic) });
-    const added = 1 + Math.floor(Math.random() * 4);
-    setUsage((prev) => ({
-      day: prev.day + added,
-      week: prev.week + added,
-      month: prev.month + added,
-    }));
+    setMinutes((m) => m + 1 + Math.floor(Math.random() * 4));
+  };
+
+  const chevron = useSharedValue(0);
+  const chevronStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${chevron.value}deg` }] }));
+  const toggle = () => {
+    chevron.value = withTiming(open ? 180 : 0, { duration: 220 });
+    setOpen(!open);
   };
 
   return (
-    <Screen inTabs scroll>
-      <View style={styles.header}>
-        <View>
-          <Text variant="caption6_r_12" color="fg-neutral-tertiary">
-            {info.range}
-          </Text>
-          <Text variant="title2_b_24">낭비 리포트</Text>
+    <View style={styles.root}>
+      <Screen inTabs scroll background="transparent">
+        <View style={styles.header}>
+          <Text variant="title3_b_20">{periodInfo("day").range.replace(/ \(.\)$/, "")}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="새로고침"
+            hitSlop={8}
+            onPress={refresh}
+          >
+            <Animated.View style={spinStyle}>
+              <Icon name="refresh" />
+            </Animated.View>
+          </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="새로고침"
-          onPress={refresh}
-          style={styles.refresh}
-        >
-          <Animated.View style={spinStyle}>
-            <Icon name="refresh" />
-          </Animated.View>
-        </Pressable>
-      </View>
 
-      <View style={styles.tabs}>
-        <SegmentedControl
-          options={[
-            { value: "day", label: "일" },
-            { value: "week", label: "주" },
-            { value: "month", label: "월" },
-          ]}
-          value={period}
-          onChange={setPeriod}
-        />
-      </View>
-
-      <View style={styles.sections}>
-        <Animated.View entering={enterStagger(0)}>
-          <Card>
-            <Text variant="caption5_r_13" color="fg-neutral-tertiary">
-              {`${info.label} 낭비한 시간`}
+        <Animated.View entering={enterStagger(0)} style={styles.today}>
+          <View style={styles.inline}>
+            <Text variant="body1_m_14">오늘의 낭비</Text>
+            <Text variant="body2_r_14" color="fg-neutral-tertiary">
+              {formatDuration(minutes)}
             </Text>
-            <View style={styles.summaryRow}>
-              <View style={styles.duration}>
-                {shownMinutes >= 60 ? (
-                  <>
-                    <Text variant="head1_b_44">{String(Math.floor(shownMinutes / 60))}</Text>
-                    <Text variant="title5_b_16">시간</Text>
-                  </>
-                ) : null}
-                <Text variant="head1_b_44">{String(shownMinutes % 60)}</Text>
-                <Text variant="title5_b_16">분</Text>
+          </View>
+          <View style={styles.amountRow}>
+            <Text variant="head3_b_32">{formatWon(shownCost, { signed: true })}</Text>
+            <Text variant="body1_m_14" color="fg-brand-primary">
+              {`${change >= 0 ? "↑" : "↓"}${Math.abs(change)}%`}
+            </Text>
+          </View>
+        </Animated.View>
+
+        <Animated.View entering={enterStagger(1)} layout={LinearTransition} style={styles.cardWrap}>
+          {/* Figma 컴포넌트 Card/Projected Loss */}
+          <View style={styles.projected}>
+            <Image source={coinDots} style={styles.coin} contentFit="contain" />
+            <View style={styles.projectedBottom}>
+              <View>
+                <Text variant="caption1_m_12" color="fg-brand-contrast">
+                  1년 동안 쌓이면
+                </Text>
+                <Text variant="head3_b_32" color="fg-brand-contrast">
+                  {formatWon(shownYear, { signed: true })}
+                </Text>
               </View>
-              <Text variant="title3_b_20">{formatWon(shownCost, { signed: true })}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={open ? "상세 내역 접기" : "상세 내역 펼치기"}
+                hitSlop={8}
+                onPress={toggle}
+              >
+                <Animated.View style={chevronStyle}>
+                  <View style={styles.chevronUp}>
+                    <Icon name="chevron-down" color="fg-neutral-tertiary" />
+                  </View>
+                </Animated.View>
+              </Pressable>
             </View>
-          </Card>
-        </Animated.View>
+          </View>
 
-        <Animated.View entering={enterStagger(1)}>
-          <Card dark>
-            <View style={styles.yearHeader}>
-              <Text variant="caption5_r_13" color="fg-inverse-tertiary">
-                {`${period === "day" ? "오늘" : period === "week" ? "이번 주" : info.label}처럼 1년 쓰면`}
-              </Text>
-              <Text variant="caption6_r_12" color="fg-inverse-tertiary">
-                ● 1칸 = 하루
-              </Text>
-            </View>
-            <View style={styles.yearTitle}>
-              <Text variant="body5_r_15" color="fg-inverse-secondary">
-                1년 중
-              </Text>
-              <Text variant="head2_b_36" color="fg-inverse-primary">
-                {`${shownDays}일`}
-              </Text>
-              <Text variant="body5_r_15" color="fg-inverse-secondary">
-                을 화면 속에서
-              </Text>
-            </View>
-            <YearDots filled={shownDays} />
-          </Card>
-        </Animated.View>
-
-        <Animated.View entering={enterStagger(2)}>
-          <Card style={styles.projections}>
-            {PROJECTIONS[period].map((p, i) => {
-              const total = perDay * p.days;
-              const isYear = i === PROJECTIONS[period].length - 1;
-              return (
-                <View
-                  key={`${period}-${p.label}`}
-                  style={[styles.projectionRow, i > 0 && styles.divider]}
-                >
-                  <View style={styles.projectionLabel}>
-                    <Text variant="caption6_r_12" color="fg-neutral-tertiary">
-                      {p.label}
+          {open ? (
+            <Animated.View
+              entering={FadeIn.duration(200)}
+              exiting={FadeOut.duration(150)}
+              style={styles.details}
+            >
+              {PROJECTIONS.map((p) => {
+                const total = minutes * p.days;
+                return (
+                  <View key={p.label} style={styles.detailRow}>
+                    <View>
+                      <Text variant="caption2_r_12" color="fg-neutral-tertiary">
+                        {p.label}
+                      </Text>
+                      <Text variant="body1_m_14">{formatDuration(total)}</Text>
+                    </View>
+                    <Text variant="body1_m_14" color="fg-brand-primary">
+                      {formatWon(costOf(total, hourlyWage), { signed: true })}
                     </Text>
                   </View>
-                  <View style={styles.flex}>
-                    <Text variant={isYear ? "sub3_b_14" : "body3_m_14"}>
-                      {formatDuration(total)}
-                    </Text>
-                  </View>
-                  <Text variant={isYear ? "title4_b_18" : "sub3_b_14"}>
-                    {formatWon(costOf(total, hourlyWage), { signed: true })}
-                  </Text>
-                </View>
-              );
-            })}
-          </Card>
+                );
+              })}
+            </Animated.View>
+          ) : null}
         </Animated.View>
-      </View>
-    </Screen>
-  );
-}
-
-/** 1.1.3 1년을 365칸으로 보여 주고 화면 속에서 보낸 날만큼 채운다 (숫자가 올라가는 동안 칸도 차오른다) */
-function YearDots({ filled }: { filled: number }) {
-  return (
-    <View style={styles.dots} accessibilityLabel={`365일 중 ${filled}일`}>
-      {Array.from({ length: 365 }, (_, day) => (
-        <View
-          // biome-ignore lint/suspicious/noArrayIndexKey: 칸 위치가 곧 날짜라 순서가 바뀌지 않는다.
-          key={day}
-          style={[styles.dot, day < filled ? styles.dotFilled : styles.dotEmpty]}
-        />
-      ))}
+      </Screen>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
+  // Figma color style "radial": gray/50 위에 파란 원형 그라데이션
+  root: {
+    flex: 1,
+    backgroundColor: tokens.palette["gray-50"],
+    experimental_backgroundImage: `radial-gradient(ellipse 80% 45% at 50% 22%, ${tokens.palette["primary-200"]} 0%, transparent 100%)`,
+  },
   header: {
-    marginTop: tokens.spacing[16],
+    height: 56,
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
-    alignItems: "center",
   },
-  refresh: {
-    width: 44,
-    height: 44,
-    borderRadius: tokens.radius.pill,
+  today: { marginTop: tokens.spacing[8], gap: tokens.spacing[4] },
+  inline: { flexDirection: "row", alignItems: "baseline", gap: tokens.spacing[4] },
+  amountRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
+  cardWrap: {
+    marginTop: tokens.spacing[20],
+    padding: tokens.spacing[4],
+    borderRadius: tokens.radius[24],
     backgroundColor: tokens.color["bg-surface-primary"],
-    alignItems: "center",
-    justifyContent: "center",
   },
-  tabs: { marginTop: tokens.spacing[12] },
-  sections: { marginTop: tokens.spacing[12], gap: tokens.spacing[16] },
-  summaryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
-  duration: { flexDirection: "row", alignItems: "baseline", gap: tokens.spacing[4] },
-  yearHeader: { flexDirection: "row", justifyContent: "space-between" },
-  yearTitle: { flexDirection: "row", alignItems: "baseline", gap: tokens.spacing[6] },
-  dots: { flexDirection: "row", flexWrap: "wrap", gap: 3 },
-  dot: { width: 8, height: 8, borderRadius: tokens.radius.pill },
-  dotFilled: { backgroundColor: tokens.color["fg-inverse-primary"] },
-  dotEmpty: { backgroundColor: tokens.palette["white-alpha-200"] },
-  projections: { paddingVertical: tokens.spacing[6], gap: 0 },
-  projectionRow: { height: 50, flexDirection: "row", alignItems: "center", gap: tokens.spacing[8] },
-  divider: {
-    borderTopWidth: tokens.stroke[1],
-    borderTopColor: tokens.color["border-neutral-disabled"],
+  projected: {
+    height: 238,
+    borderRadius: tokens.radius[20],
+    padding: tokens.spacing[16],
+    justifyContent: "flex-end",
+    overflow: "hidden",
+    experimental_backgroundImage: `linear-gradient(160deg, ${tokens.palette["primary-600"]} 0%, ${tokens.palette["primary-300"]} 55%, ${tokens.palette["gray-100"]} 100%)`,
   },
-  projectionLabel: { width: 64 },
+  coin: {
+    position: "absolute",
+    top: 20,
+    alignSelf: "center",
+    width: 192,
+    height: 190,
+    opacity: 0.85,
+  },
+  projectedBottom: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+  },
+  chevronUp: { transform: [{ rotate: "180deg" }] },
+  details: {
+    paddingHorizontal: tokens.spacing[16],
+    paddingVertical: tokens.spacing[12],
+    gap: tokens.spacing[12],
+  },
+  detailRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
 });

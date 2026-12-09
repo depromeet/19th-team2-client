@@ -2,10 +2,18 @@ import { tokens } from "@team2/shared";
 import { Text } from "@team2/ui";
 import { Pressable, StyleSheet, View } from "react-native";
 
-const DAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
+// HandOff 기준 월요일부터 보여 준다. 값은 Date#getDay와 같이 0=일 ... 6=토.
+const DAYS = [
+  { value: 1, label: "월" },
+  { value: 2, label: "화" },
+  { value: 3, label: "수" },
+  { value: 4, label: "목" },
+  { value: 5, label: "금" },
+  { value: 6, label: "토" },
+  { value: 0, label: "일" },
+];
 
 type DayPickerProps = {
-  /** 0=일 ... 6=토 */
   value: number[];
   onChange: (days: number[]) => void;
 };
@@ -15,7 +23,7 @@ export function DayPicker({ value, onChange }: DayPickerProps) {
     onChange(value.includes(day) ? value.filter((d) => d !== day) : [...value, day].sort());
   return (
     <View style={styles.row}>
-      {DAY_LABELS.map((label, day) => {
+      {DAYS.map(({ value: day, label }) => {
         const selected = value.includes(day);
         return (
           <Pressable
@@ -27,8 +35,8 @@ export function DayPicker({ value, onChange }: DayPickerProps) {
             style={[styles.day, selected ? styles.selected : styles.idle]}
           >
             <Text
-              variant="sub3_b_14"
-              color={selected ? "fg-inverse-primary" : "fg-neutral-tertiary"}
+              variant="body1_m_14"
+              color={selected ? "fg-brand-primary" : "fg-neutral-tertiary"}
             >
               {label}
             </Text>
@@ -40,14 +48,14 @@ export function DayPicker({ value, onChange }: DayPickerProps) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", justifyContent: "space-between" },
+  row: { flexDirection: "row", gap: tokens.spacing[4] },
   day: {
-    width: 36,
+    flex: 1,
     height: 36,
-    borderRadius: tokens.radius.pill,
+    borderRadius: tokens.radius[8],
     alignItems: "center",
     justifyContent: "center",
   },
-  idle: { backgroundColor: tokens.color["bg-surface-secondary"] },
-  selected: { backgroundColor: tokens.color["fg-neutral-primary"] },
+  idle: { backgroundColor: tokens.palette["gray-70"] },
+  selected: { backgroundColor: tokens.palette["primary-100"] },
 });

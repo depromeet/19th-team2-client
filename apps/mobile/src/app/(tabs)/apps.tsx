@@ -1,170 +1,178 @@
 import { costOf, formatDuration, formatWon, tokens } from "@team2/shared";
-import { Icon, Text } from "@team2/ui";
+import { Button, Icon, Text } from "@team2/ui";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { LinearTransition } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { AppIcon } from "@/components/AppIcon";
+import { Dialog } from "@/components/Dialog";
 import { enterStagger } from "@/components/motion";
 import { PressableScale } from "@/components/PressableScale";
 import { Screen } from "@/components/Screen";
 import { allApps, type MockApp } from "@/features/mock/data";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
-/** 2.1 등록한 앱 */
+/** 2.1 앱 메인 (HandOff 프리런칭 app) */
 export default function AppsScreen() {
-  const { limits, setLimit, hourlyWage } = useSettings();
-  const [showTime, setShowTime] = useState(false);
+  const { limits, setLimit, removeLimit, hourlyWage } = useSettings();
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState<MockApp | null>(null);
   const apps = allApps.filter((app) => limits[app.id]);
 
   return (
-    <Screen inTabs scroll>
+    <Screen inTabs scroll background="bg-neutral-secondary">
       <View style={styles.header}>
-        <Text variant="title1_b_28">{`등록한 앱 ${apps.length}`}</Text>
+        <Text variant="title3_b_20">앱</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="제한할 앱 추가"
+          hitSlop={8}
           onPress={() => router.push("/app-limit/new")}
-          style={styles.add}
         >
           <Icon name="plus" color="fg-neutral-primary" />
         </Pressable>
       </View>
 
-      {/* 2.1.2 금액·시간 보기 전환 */}
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => setShowTime(!showTime)}
-        style={styles.switch}
-      >
-        <Text variant="caption2_b_12">{showTime ? "금액으로 보기" : "시간으로 보기"}</Text>
-      </Pressable>
+      <View style={styles.subHeader}>
+        <Text variant="body1_m_14" color="fg-neutral-secondary">
+          제어할 앱을 관리해보세요
+        </Text>
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setEditing(!editing)}>
+          <Text
+            variant="caption2_r_12"
+            color={editing ? "fg-brand-primary" : "fg-neutral-tertiary"}
+          >
+            {editing ? "완료" : "편집"}
+          </Text>
+        </Pressable>
+      </View>
 
-      <View style={styles.grid}>
+      <Animated.View layout={LinearTransition} style={styles.list}>
         {apps.map((app, i) => {
           const limit = limits[app.id];
           if (!limit) return null;
+          const used = app.todayMinutes > 0;
           return (
             <Animated.View
               key={app.id}
               entering={enterStagger(i)}
+              exiting={FadeOut.duration(150)}
               layout={LinearTransition.springify().damping(18)}
-              style={styles.cell}
             >
-              <AppCard
-                app={app}
-                enabled={limit.enabled}
-                value={
-                  showTime
-                    ? `${formatDuration(app.todayMinutes)} 사용`
-                    : `${formatWon(costOf(app.todayMinutes, hourlyWage))} 사용`
-                }
-                onToggle={() => setLimit(app.id, { ...limit, enabled: !limit.enabled })}
+              <PressableScale
                 onPress={() => router.push({ pathname: "/app-limit/[id]", params: { id: app.id } })}
-              />
+                style={[styles.row, !limit.enabled && styles.rowOff]}
+              >
+                <AppIcon app={app} size={28} />
+                <View style={styles.flex}>
+                  <Text variant="body1_m_14">{app.name}</Text>
+                  {used ? (
+                    <View style={styles.usage}>
+                      <Text variant="caption2_r_12" color="fg-neutral-tertiary">
+                        {formatDuration(app.todayMinutes)}
+                      </Text>
+                      <Text variant="caption2_r_12" color="fg-brand-primary">
+                        {formatWon(costOf(app.todayMinutes, hourlyWage), { signed: true })}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text variant="caption2_r_12" color="fg-neutral-disabled">
+                      앱 사용 전
+                    </Text>
+                  )}
+                </View>
+                {editing ? (
+                  <Animated.View entering={FadeIn.duration(150)}>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setDeleting(app)}
+                      style={styles.delete}
+                    >
+                      <Text variant="caption1_m_12" color="fg-neutral-secondary">
+                        삭제
+                      </Text>
+                    </Pressable>
+                  </Animated.View>
+                ) : (
+                  // 2.1.3 제한 켜기·끄기: 알림(미션)이 켜져 있으면 파란 벨
+                  <Pressable
+                    accessibilityRole="switch"
+                    accessibilityState={{ checked: limit.enabled }}
+                    accessibilityLabel={`${app.name} 미션 알림`}
+                    hitSlop={10}
+                    onPress={() => setLimit(app.id, { ...limit, enabled: !limit.enabled })}
+                  >
+                    <Icon
+                      name="bell"
+                      size={20}
+                      color={limit.enabled ? "fg-brand-primary" : "fg-neutral-disabled"}
+                    />
+                  </Pressable>
+                )}
+              </PressableScale>
             </Animated.View>
           );
         })}
-      </View>
+      </Animated.View>
+
+      <Dialog
+        visible={deleting !== null}
+        onDismiss={() => setDeleting(null)}
+        title="정말 삭제할까요?"
+        description="다시 되돌릴 수 없어요"
+        actions={
+          <View style={styles.actions}>
+            <Button label="취소" variant="secondary" flex onPress={() => setDeleting(null)} />
+            <Button
+              label="삭제하기"
+              flex
+              onPress={() => {
+                if (deleting) removeLimit(deleting.id);
+                setDeleting(null);
+              }}
+            />
+          </View>
+        }
+      />
     </Screen>
   );
 }
 
-function AppCard({
-  app,
-  enabled,
-  value,
-  onToggle,
-  onPress,
-}: {
-  app: MockApp;
-  enabled: boolean;
-  value: string;
-  onToggle: () => void;
-  onPress: () => void;
-}) {
-  return (
-    <PressableScale onPress={onPress} style={[styles.card, !enabled && styles.cardOff]}>
-      <View style={styles.cardTop}>
-        <AppIcon app={app} size={28} />
-        {/* 2.1.3 제한 켜기·끄기 */}
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: enabled }}
-          accessibilityLabel={`${app.name} 제한`}
-          hitSlop={8}
-          onPress={onToggle}
-          style={[styles.power, enabled ? styles.powerOn : styles.powerOff]}
-        >
-          <Icon
-            name="power"
-            size={18}
-            color={enabled ? "fg-inverse-primary" : "fg-neutral-tertiary"}
-          />
-        </Pressable>
-      </View>
-      <View style={styles.cardTexts}>
-        <Text variant="title5_b_16" numberOfLines={1}>
-          {app.name}
-        </Text>
-        <Text variant="caption4_m_12" color="fg-neutral-secondary">
-          {value}
-        </Text>
-      </View>
-    </PressableScale>
-  );
-}
-
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   header: {
-    marginTop: tokens.spacing[16],
+    height: 56,
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
-    alignItems: "center",
   },
-  add: {
-    width: 44,
-    height: 44,
-    borderRadius: tokens.radius.pill,
-    backgroundColor: tokens.color["bg-surface-primary"],
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  switch: {
-    alignSelf: "flex-start",
-    marginTop: tokens.spacing[16],
-    paddingHorizontal: tokens.spacing[8],
-    paddingVertical: tokens.spacing[8],
-    borderRadius: tokens.radius[8],
-    borderWidth: tokens.stroke[1],
-    borderColor: tokens.color["border-neutral-tertiary"],
-    backgroundColor: tokens.color["bg-surface-primary"],
-  },
-  grid: {
-    marginTop: tokens.spacing[8],
+  subHeader: {
     flexDirection: "row",
-    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: tokens.spacing[12],
+  },
+  list: {
+    padding: tokens.spacing[4],
+    gap: tokens.spacing[2],
+    borderRadius: tokens.radius[20],
+    backgroundColor: tokens.color["bg-surface-primary"],
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: tokens.spacing[12],
-  },
-  cell: { width: "47.5%" },
-  card: {
-    height: 112,
-    padding: tokens.spacing[12],
-    justifyContent: "space-between",
+    paddingHorizontal: tokens.spacing[12],
+    paddingVertical: tokens.spacing[10],
     borderRadius: tokens.radius[16],
-    backgroundColor: tokens.color["bg-surface-primary"],
   },
-  // 꺼진 앱은 흐리게 (2.1.3)
-  cardOff: { opacity: 0.5 },
-  cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
-  power: {
-    width: 32,
-    height: 32,
-    borderRadius: tokens.radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
+  rowOff: { opacity: 0.6 },
+  usage: { flexDirection: "row", gap: tokens.spacing[4] },
+  delete: {
+    paddingHorizontal: tokens.spacing[10],
+    paddingVertical: tokens.spacing[4],
+    borderRadius: tokens.radius[8],
+    backgroundColor: tokens.palette["gray-100"],
   },
-  powerOn: { backgroundColor: tokens.color["fg-neutral-primary"] },
-  powerOff: { backgroundColor: tokens.palette["gray-200"] },
-  cardTexts: { gap: tokens.spacing[2] },
+  actions: { flexDirection: "row", gap: tokens.spacing[8] },
 });
