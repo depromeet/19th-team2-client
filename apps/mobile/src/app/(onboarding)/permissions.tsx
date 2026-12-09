@@ -29,7 +29,7 @@ export default function PermissionsScreen() {
   const requestScreenTime = async () => {
     setModal(null);
     const ok = await askOs(
-      "'LOGO'이(가) 스크린 타임에 접근하려고 합니다",
+      "'pauz'이(가) 스크린 타임에 접근하려고 합니다",
       "허용하면 이 앱이 사용자의 활동 데이터를 보고, 콘텐츠를 제한하며, 앱 및 웹사이트 사용을 제한할 수 있습니다.",
       "허용 안 함",
       "허용",
@@ -40,7 +40,7 @@ export default function PermissionsScreen() {
 
   const requestNotification = async () => {
     const ok = await askOs(
-      "'LOGO'에서 알림을 보내고자 합니다",
+      "'pauz'에서 알림을 보내고자 합니다",
       "경고, 사운드 및 아이콘 배지가 알림에 포함될 수 있습니다.",
       "허용 안 함",
       "허용",
@@ -88,7 +88,7 @@ export default function PermissionsScreen() {
         onDismiss={() => setModal(null)}
         icon={<Icon name="clock" size={24} />}
         title={"스크린타임 권한을\n아직 허용하지 않았어요"}
-        description={"LOGO는 이 권한이 있어야\n사용 시간을 잴 수 있어요."}
+        description={"pauz는 이 권한이 있어야\n사용 시간을 잴 수 있어요."}
         // 권한 없이는 사용 시간을 잴 수 없어 다음 단계로 넘어가는 선택지를 두지 않는다 (0.3.3).
         actions={<Button label="권한 허용하기" onPress={requestScreenTime} />}
       />
