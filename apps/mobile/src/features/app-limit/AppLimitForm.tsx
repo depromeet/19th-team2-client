@@ -3,6 +3,8 @@ import { Button, Icon, Text } from "@team2/ui";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
+import { AppIcon } from "@/components/AppIcon";
 import { Checkbox } from "@/components/Checkbox";
 import { ChipGroup } from "@/components/ChipGroup";
 import { DayPicker } from "@/components/DayPicker";
@@ -71,7 +73,7 @@ export function AppLimitForm({ appId }: AppLimitFormProps) {
             onPress={() => setPickerOpen(!pickerOpen)}
             style={styles.appRow}
           >
-            <View style={styles.appIcon} />
+            <AppIcon app={app} size={34} />
             <View style={styles.flex}>
               <Text
                 variant="title4_b_18"
@@ -83,23 +85,29 @@ export function AppLimitForm({ appId }: AppLimitFormProps) {
             <Icon name="chevron-down" color="fg-neutral-tertiary" />
           </Pressable>
           {pickerOpen
-            ? candidates.map((candidate) => (
-                <Pressable
+            ? candidates.map((candidate, i) => (
+                <Animated.View
                   key={candidate.id}
-                  onPress={() => {
-                    setSelectedAppId(candidate.id);
-                    setPickerOpen(false);
-                  }}
-                  style={styles.option}
+                  entering={FadeInDown.delay(i * 40).duration(200)}
+                  exiting={FadeOut.duration(120)}
                 >
-                  <Text variant="body3_m_14">{candidate.name}</Text>
-                </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      setSelectedAppId(candidate.id);
+                      setPickerOpen(false);
+                    }}
+                    style={styles.option}
+                  >
+                    <AppIcon app={candidate} size={28} />
+                    <Text variant="body3_m_14">{candidate.name}</Text>
+                  </Pressable>
+                </Animated.View>
               ))
             : null}
         </View>
       ) : app ? (
         <View style={[styles.box, styles.appRow]}>
-          <View style={styles.appIcon} />
+          <AppIcon app={app} size={34} />
           <View style={styles.flex}>
             <Text variant="title4_b_18">{app.name}</Text>
             <Text variant="caption5_r_13" color="fg-neutral-secondary">
@@ -217,13 +225,10 @@ const styles = StyleSheet.create({
     gap: tokens.spacing[8],
     padding: tokens.spacing[16],
   },
-  appIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: tokens.radius[8],
-    backgroundColor: tokens.color["bg-surface-secondary"],
-  },
   option: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: tokens.spacing[12],
     paddingHorizontal: tokens.spacing[16],
     paddingVertical: tokens.spacing[12],
     borderTopWidth: tokens.stroke[1],

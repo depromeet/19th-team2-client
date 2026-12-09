@@ -3,6 +3,10 @@ import { Icon, Text } from "@team2/ui";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { LinearTransition } from "react-native-reanimated";
+import { AppIcon } from "@/components/AppIcon";
+import { enterStagger } from "@/components/motion";
+import { PressableScale } from "@/components/PressableScale";
 import { Screen } from "@/components/Screen";
 import { allApps, type MockApp } from "@/features/mock/data";
 import { useSettings } from "@/features/settings/SettingsProvider";
@@ -37,22 +41,28 @@ export default function AppsScreen() {
       </Pressable>
 
       <View style={styles.grid}>
-        {apps.map((app) => {
+        {apps.map((app, i) => {
           const limit = limits[app.id];
           if (!limit) return null;
           return (
-            <AppCard
+            <Animated.View
               key={app.id}
-              app={app}
-              enabled={limit.enabled}
-              value={
-                showTime
-                  ? `${formatDuration(app.todayMinutes)} 사용`
-                  : `${formatWon(costOf(app.todayMinutes, hourlyWage))} 사용`
-              }
-              onToggle={() => setLimit(app.id, { ...limit, enabled: !limit.enabled })}
-              onPress={() => router.push({ pathname: "/app-limit/[id]", params: { id: app.id } })}
-            />
+              entering={enterStagger(i)}
+              layout={LinearTransition.springify().damping(18)}
+              style={styles.cell}
+            >
+              <AppCard
+                app={app}
+                enabled={limit.enabled}
+                value={
+                  showTime
+                    ? `${formatDuration(app.todayMinutes)} 사용`
+                    : `${formatWon(costOf(app.todayMinutes, hourlyWage))} 사용`
+                }
+                onToggle={() => setLimit(app.id, { ...limit, enabled: !limit.enabled })}
+                onPress={() => router.push({ pathname: "/app-limit/[id]", params: { id: app.id } })}
+              />
+            </Animated.View>
           );
         })}
       </View>
@@ -74,9 +84,9 @@ function AppCard({
   onPress: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} style={[styles.card, !enabled && styles.cardOff]}>
+    <PressableScale onPress={onPress} style={[styles.card, !enabled && styles.cardOff]}>
       <View style={styles.cardTop}>
-        <View style={styles.appIcon} />
+        <AppIcon app={app} size={28} />
         {/* 2.1.3 제한 켜기·끄기 */}
         <Pressable
           accessibilityRole="switch"
@@ -101,7 +111,7 @@ function AppCard({
           {value}
         </Text>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -136,8 +146,8 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: tokens.spacing[12],
   },
+  cell: { width: "47.5%" },
   card: {
-    width: "47.5%",
     height: 112,
     padding: tokens.spacing[12],
     justifyContent: "space-between",
@@ -147,12 +157,6 @@ const styles = StyleSheet.create({
   // 꺼진 앱은 흐리게 (2.1.3)
   cardOff: { opacity: 0.5 },
   cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
-  appIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: tokens.radius[8],
-    backgroundColor: tokens.color["bg-surface-secondary"],
-  },
   power: {
     width: 32,
     height: 32,
