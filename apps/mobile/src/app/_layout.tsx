@@ -23,7 +23,19 @@ export default function RootLayout() {
 
   return (
     <SettingsProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
+        {/* 단계가 바뀌는 지점(인트로→로그인→소개, 온보딩→탭)은 밀어내기보다 장면 전환처럼 보이게 */}
+        <Stack.Screen name="(onboarding)/splash" options={{ animation: "fade" }} />
+        <Stack.Screen name="(onboarding)/login" options={{ animation: "fade" }} />
+        <Stack.Screen name="(onboarding)/intro" options={{ animation: "fade" }} />
+        <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+        {/* 미션은 알림을 눌러 끼어드는 흐름이라 아래에서 올라오고, 결과는 장면 전환처럼 */}
+        <Stack.Screen name="mission/guide" options={{ animation: "slide_from_bottom" }} />
+        <Stack.Screen
+          name="mission/result"
+          options={{ animation: "fade", gestureEnabled: false }}
+        />
+      </Stack>
     </SettingsProvider>
   );
 }

@@ -1,8 +1,15 @@
 import { tokens } from "@team2/shared";
 import { Icon, type IconName, Text } from "@team2/ui";
 import type { Tabs } from "expo-router";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+} from "react-native-reanimated";
 
 // expo-router가 bottom-tabs 타입을 다시 내보내지 않아 Tabs의 tabBar prop에서 꺼낸다.
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
@@ -32,10 +39,12 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
             }}
             style={({ pressed }) => [styles.item, pressed && styles.pressed]}
           >
-            <Icon
-              name={selected ? tab.selectedIcon : tab.icon}
-              color={selected ? "fg-neutral-secondary" : "fg-neutral-tertiary"}
-            />
+            <BouncyIcon selected={selected}>
+              <Icon
+                name={selected ? tab.selectedIcon : tab.icon}
+                color={selected ? "fg-neutral-secondary" : "fg-neutral-tertiary"}
+              />
+            </BouncyIcon>
             <Text
               variant="caption4_m_12"
               color={selected ? "fg-neutral-secondary" : "fg-neutral-tertiary"}
@@ -47,6 +56,17 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
       })}
     </View>
   );
+}
+
+/** 탭을 고르면 아이콘이 톡 튄다 */
+function BouncyIcon({ selected, children }: { selected: boolean; children: ReactNode }) {
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    if (selected)
+      scale.value = withSequence(withSpring(1.2, { damping: 8, stiffness: 400 }), withSpring(1));
+  }, [selected, scale]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
 }
 
 const styles = StyleSheet.create({

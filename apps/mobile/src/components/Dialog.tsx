@@ -2,6 +2,7 @@ import { tokens } from "@team2/shared";
 import { Text } from "@team2/ui";
 import type { ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
+import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
 
 type DialogProps = {
   visible: boolean;
@@ -13,26 +14,36 @@ type DialogProps = {
   actions: ReactNode;
 };
 
-/** 화면 뒤를 bg-dimmer로 덮는 확인 모달 (Figma Overlay) */
+/** 화면 뒤를 bg-dimmer로 덮는 확인 모달 (Figma Overlay). 딤은 서서히, 카드는 살짝 커지며 나타난다 */
 export function Dialog({ visible, onDismiss, icon, title, description, actions }: DialogProps) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onDismiss}>
-      <Pressable style={styles.dim} onPress={onDismiss} accessibilityLabel="닫기">
-        <Pressable style={styles.card} onPress={() => {}}>
-          {icon ? <View style={styles.icon}>{icon}</View> : null}
-          <View style={styles.texts}>
-            <Text variant="title4_b_18" align="center">
-              {title}
-            </Text>
-            {description ? (
-              <Text variant="caption5_r_13" color="fg-neutral-tertiary" align="center">
-                {description}
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onDismiss}>
+      {visible ? (
+        <Animated.View entering={FadeIn.duration(180)} style={styles.dim}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={onDismiss}
+            accessibilityLabel="닫기"
+          />
+          <Animated.View
+            entering={ZoomIn.springify().damping(16).stiffness(220)}
+            style={styles.card}
+          >
+            {icon ? <View style={styles.icon}>{icon}</View> : null}
+            <View style={styles.texts}>
+              <Text variant="title4_b_18" align="center">
+                {title}
               </Text>
-            ) : null}
-          </View>
-          <View style={styles.actions}>{actions}</View>
-        </Pressable>
-      </Pressable>
+              {description ? (
+                <Text variant="caption5_r_13" color="fg-neutral-tertiary" align="center">
+                  {description}
+                </Text>
+              ) : null}
+            </View>
+            <View style={styles.actions}>{actions}</View>
+          </Animated.View>
+        </Animated.View>
+      ) : null}
     </Modal>
   );
 }

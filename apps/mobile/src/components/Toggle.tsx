@@ -1,5 +1,13 @@
 import { tokens } from "@team2/shared";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useEffect } from "react";
+import { Pressable, StyleSheet } from "react-native";
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 
 type ToggleProps = {
   value: boolean;
@@ -7,8 +15,35 @@ type ToggleProps = {
   accessibilityLabel: string;
 };
 
-/** Figma toggle: 48x32, 켜짐은 brand 파랑 */
+const TRACK = 48;
+const KNOB = 26;
+const PAD = 3;
+
+/** Figma toggle: 48x32, 켜짐은 brand 파랑. 손잡이가 미끄러지고 바탕색이 바뀐다 */
 export function Toggle({ value, onChange, accessibilityLabel }: ToggleProps) {
+  const progress = useSharedValue(value ? 1 : 0);
+  useEffect(() => {
+    progress.value = withTiming(value ? 1 : 0, { duration: 200 });
+  }, [value, progress]);
+
+  const track = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [tokens.palette["gray-300"], tokens.color["bg-brand-solid"]],
+    ),
+  }));
+  const knob = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateX: withSpring(progress.value * (TRACK - KNOB - PAD * 2), {
+          damping: 18,
+          stiffness: 260,
+        }),
+      },
+    ],
+  }));
+
   return (
     <Pressable
       accessibilityRole="switch"
@@ -16,30 +51,27 @@ export function Toggle({ value, onChange, accessibilityLabel }: ToggleProps) {
       accessibilityLabel={accessibilityLabel}
       hitSlop={8}
       onPress={() => onChange(!value)}
-      style={[styles.track, value ? styles.on : styles.off]}
     >
-      <View style={[styles.knob, value ? styles.knobOn : styles.knobOff]} />
+      <Animated.View style={[styles.track, track]}>
+        <Animated.View style={[styles.knob, knob]} />
+      </Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   track: {
-    width: 48,
+    width: TRACK,
     height: 32,
     borderRadius: tokens.radius.pill,
-    padding: 3,
+    padding: PAD,
     justifyContent: "center",
   },
-  on: { backgroundColor: tokens.color["bg-brand-solid"] },
-  off: { backgroundColor: tokens.palette["gray-300"] },
   knob: {
-    width: 26,
-    height: 26,
+    width: KNOB,
+    height: KNOB,
     borderRadius: tokens.radius.pill,
     backgroundColor: tokens.color["bg-surface-primary"],
     boxShadow: tokens.shadow.normal,
   },
-  knobOn: { alignSelf: "flex-end" },
-  knobOff: { alignSelf: "flex-start" },
 });
