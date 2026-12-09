@@ -1,29 +1,25 @@
-import { formatDuration, tokens } from "@team2/shared";
+import { tokens } from "@team2/shared";
 import { Button, Text } from "@team2/ui";
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { FadeInDown, FadeOut, LinearTransition } from "react-native-reanimated";
 import { AppIcon } from "@/components/AppIcon";
-import { Checkbox } from "@/components/Checkbox";
-import { enterStagger } from "@/components/motion";
-import { PressableScale } from "@/components/PressableScale";
+import { AppPickerSheet } from "@/components/AppPickerSheet";
 import { Screen } from "@/components/Screen";
 import { StepBar } from "@/components/StepBar";
 import { TopBar } from "@/components/TopBar";
-import { type MockApp, recommendedApps } from "@/features/mock/data";
+import { allApps } from "@/features/mock/data";
 import { defaultAppLimit, useSettings } from "@/features/settings/SettingsProvider";
 
-/**
- * 0.4.1 제한 앱 선택.
- * iOS는 앱 목록을 직접 읽지 못해 실제로는 시스템 앱 선택 화면(FamilyActivityPicker)을 띄워야 한다. 연동 전까지 추천 목록으로 대신한다.
- */
+/** 0.4.1 제한 앱 선택 (HandOff 온보딩4_관리 앱 선택 전/완료) */
 export default function SelectAppsScreen() {
   const { setLimit } = useSettings();
-  const [selected, setSelected] = useState<string[]>(recommendedApps.map((app) => app.id));
-
-  const toggle = (id: string) =>
-    setSelected((prev) => (prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id]));
+  const [selected, setSelected] = useState<string[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const picked = selected
+    .map((id) => allApps.find((a) => a.id === id))
+    .filter((a) => a !== undefined);
 
   const next = () => {
     for (const id of selected) setLimit(id, defaultAppLimit);
@@ -32,82 +28,95 @@ export default function SelectAppsScreen() {
 
   return (
     <Screen
+      background="bg-neutral-primary"
       header={<TopBar back />}
-      footer={
-        <Button
-          label={
-            selected.length > 0 ? `${selected.length}개 앱 제한하기` : "제한할 앱을 선택하세요"
-          }
-          disabled={selected.length === 0}
-          onPress={next}
-        />
-      }
+      footer={<Button label="다음" disabled={selected.length === 0} onPress={next} />}
       scroll
     >
       <StepBar total={2} current={1} />
       <View style={styles.heading}>
-        <Text variant="title1_b_28">{"제한할 앱을\n골라 주세요"}</Text>
-        <Text variant="body5_r_15" color="fg-neutral-tertiary">
-          많이 쓰는 앱을 먼저 추천했어요
-        </Text>
+        <Text variant="title2_b_24">{"제한할 앱을\n골라주세요"}</Text>
       </View>
-      <Text variant="caption1_b_13" color="fg-neutral-tertiary">
-        추천 · 내가 가장 오래 쓰는 앱
-      </Text>
-      <View style={styles.list}>
-        {recommendedApps.map((app, i) => (
-          <Animated.View key={app.id} entering={enterStagger(i)}>
-            <AppRow app={app} checked={selected.includes(app.id)} onPress={() => toggle(app.id)} />
+
+      <Animated.View layout={LinearTransition} style={styles.list}>
+        <View style={styles.row}>
+          <View style={styles.placeholderIcon} />
+          <View style={styles.flex}>
+            <Text variant="body1_m_14" color="fg-neutral-disabled">
+              {selected.length === 0 ? "앱" : "제한할 앱"}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setPickerOpen(true)}
+            style={styles.add}
+          >
+            <Text variant="caption1_m_12" color="fg-secondary-primary">
+              추가
+            </Text>
+          </Pressable>
+        </View>
+
+        {picked.map((app) => (
+          <Animated.View
+            key={app.id}
+            entering={FadeInDown.duration(220)}
+            exiting={FadeOut.duration(150)}
+            layout={LinearTransition}
+            style={styles.row}
+          >
+            <AppIcon app={app} size={24} />
+            <View style={styles.flex}>
+              <Text variant="body1_m_14">{app.name}</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${app.name} 삭제`}
+              onPress={() => setSelected((prev) => prev.filter((id) => id !== app.id))}
+              style={styles.remove}
+            >
+              <Text variant="caption1_m_12" color="fg-neutral-secondary">
+                삭제
+              </Text>
+            </Pressable>
           </Animated.View>
         ))}
-      </View>
+      </Animated.View>
+
+      <AppPickerSheet
+        visible={pickerOpen}
+        apps={allApps.filter((a) => !selected.includes(a.id))}
+        onClose={() => setPickerOpen(false)}
+        onPick={(app) => {
+          setSelected((prev) => [...prev, app.id]);
+          setPickerOpen(false);
+        }}
+      />
     </Screen>
   );
 }
 
-function AppRow({
-  app,
-  checked,
-  onPress,
-}: {
-  app: MockApp;
-  checked: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <PressableScale
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
-      onPress={onPress}
-      style={styles.row}
-    >
-      <AppIcon app={app} />
-      <View style={styles.rowTexts}>
-        <Text variant="sub2_b_15">{app.name}</Text>
-        <Text variant="caption5_r_13" color="fg-neutral-tertiary">
-          {`오늘 ${formatDuration(app.todayMinutes)}`}
-        </Text>
-      </View>
-      <Checkbox checked={checked} />
-    </PressableScale>
-  );
-}
-
 const styles = StyleSheet.create({
-  heading: {
-    marginTop: tokens.spacing[24],
-    marginBottom: tokens.spacing[20],
-    gap: tokens.spacing[8],
+  flex: { flex: 1 },
+  heading: { marginTop: tokens.spacing[24], marginBottom: tokens.spacing[20] },
+  list: { gap: tokens.spacing[16] },
+  row: { flexDirection: "row", alignItems: "center", gap: tokens.spacing[8] },
+  placeholderIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: tokens.radius[4],
+    backgroundColor: tokens.palette["gray-100"],
   },
-  list: { marginTop: tokens.spacing[12], gap: tokens.spacing[8] },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: tokens.spacing[12],
-    padding: tokens.spacing[12],
-    paddingHorizontal: tokens.spacing[16],
-    borderRadius: tokens.radius[16],
-    backgroundColor: tokens.color["bg-surface-primary"],
+  add: {
+    paddingHorizontal: tokens.spacing[10],
+    paddingVertical: tokens.spacing[6],
+    borderRadius: tokens.radius[8],
+    backgroundColor: tokens.color["bg-secondary-weak"],
   },
-  rowTexts: { flex: 1, gap: tokens.spacing[2] },
+  remove: {
+    paddingHorizontal: tokens.spacing[10],
+    paddingVertical: tokens.spacing[6],
+    borderRadius: tokens.radius[8],
+    backgroundColor: tokens.palette["gray-100"],
+  },
 });

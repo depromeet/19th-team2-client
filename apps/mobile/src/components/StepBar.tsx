@@ -21,7 +21,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 4,
     borderRadius: tokens.radius.pill,
-    backgroundColor: tokens.palette["gray-200"],
+    backgroundColor: tokens.palette["gray-100"],
   },
-  done: { backgroundColor: tokens.color["fg-neutral-primary"] },
+  done: { backgroundColor: tokens.color["bg-brand-solid"] },
 });

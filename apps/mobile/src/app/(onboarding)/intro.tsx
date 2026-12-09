@@ -33,25 +33,13 @@ export default function IntroScreen() {
         <View style={styles.header}>
           <PageDots count={PAGES} index={page} />
           <Pressable accessibilityRole="button" hitSlop={8} onPress={goPermissions}>
-            <Text variant="body6_r_14" color="fg-neutral-tertiary">
+            <Text variant="body2_r_14" color="fg-neutral-tertiary">
               건너뛰기
             </Text>
           </Pressable>
         </View>
       }
-      footer={
-        <>
-          {isLast ? (
-            <Text variant="caption5_r_13" color="fg-neutral-tertiary" align="center">
-              {"제한 시간은 기본 1시간으로 설정돼요\n설정에서 언제든 바꿀 수 있어요"}
-            </Text>
-          ) : null}
-          <Button
-            label={isLast ? "시작하기" : "다음"}
-            onPress={() => (isLast ? goPermissions() : goTo(page + 1))}
-          />
-        </>
-      }
+      footer={<Button label="다음" onPress={() => (isLast ? goPermissions() : goTo(page + 1))} />}
     >
       {/* 옆으로 넘기거나 다음 버튼으로 이동한다 */}
       <ScrollView
@@ -84,7 +72,7 @@ function Heading({ title, description }: { title: string; description: string })
   return (
     <View style={styles.heading}>
       <Text variant="title2_b_24">{title}</Text>
-      <Text variant="body6_r_14" color="fg-neutral-tertiary">
+      <Text variant="body2_r_14" color="fg-neutral-tertiary">
         {description}
       </Text>
     </View>
@@ -100,22 +88,22 @@ function TimeIsMoney() {
         description={"내 시급으로 계산해서\n얼마나 썼는지 바로 알려 줘요"}
       />
       <View style={styles.example}>
-        <Text variant="caption5_r_13" color="fg-neutral-tertiary">
+        <Text variant="caption2_r_12" color="fg-neutral-tertiary">
           예시
         </Text>
         <View style={styles.exampleCard}>
-          <Text variant="body6_r_14" color="fg-neutral-secondary">
+          <Text variant="body2_r_14" color="fg-neutral-secondary">
             오늘 인스타그램
           </Text>
           <Text variant="title1_b_28">1시간 15분</Text>
         </View>
         <View style={styles.exampleCard}>
-          <Text variant="body6_r_14" color="fg-neutral-secondary">
+          <Text variant="body2_r_14" color="fg-neutral-secondary">
             내 시급으로 바꾸면
           </Text>
           <Text variant="head3_b_32">{formatWon(15000)}</Text>
         </View>
-        <Text variant="caption1_b_13" align="right">
+        <Text variant="caption1_m_12" align="right">
           {`= 일주일이면 ${formatWon(105000)}`}
         </Text>
       </View>
@@ -149,12 +137,12 @@ function MissionIntro() {
             </View>
             <View style={styles.missionTexts}>
               <Text variant="title3_b_20">{missions[type].title}</Text>
-              <Text variant="body6_r_14" color="fg-neutral-secondary" numberOfLines={1}>
+              <Text variant="body2_r_14" color="fg-neutral-secondary" numberOfLines={1}>
                 {missions[type].steps[0]}
               </Text>
             </View>
             <View style={styles.duration}>
-              <Text variant="body3_m_14" color="fg-neutral-secondary">
+              <Text variant="body1_m_14" color="fg-neutral-secondary">
                 {missions[type].duration}
               </Text>
             </View>
@@ -174,23 +162,28 @@ function AlertIntro() {
         description={"정해 둔 시간을 넘기면\n알림으로 잠깐 멈출 기회를 드려요"}
       />
       <View style={styles.alertExample}>
-        <Text variant="caption5_r_13" color="fg-neutral-tertiary">
+        <Text variant="caption2_r_12" color="fg-neutral-tertiary">
           오늘 인스타그램
         </Text>
         <Text variant="title2_b_24">1시간 2분</Text>
         <View style={styles.usageBar} />
-        <Text variant="caption6_r_12" color="fg-neutral-secondary">
-          제한 1시간 · 2분 넘었어요
+        <Text variant="caption2_r_12" color="fg-neutral-secondary">
+          {`${formatWon(10200)} 낭비했어요`}
         </Text>
         <View style={styles.notification}>
           <View style={styles.appIcon} />
           <View>
-            <Text variant="caption1_b_13">{`유튜브로 ${formatWon(10200, { signed: true })}`}</Text>
-            <Text variant="caption6_r_12" color="fg-neutral-tertiary">
+            <Text variant="caption1_m_12">{`유튜브로 ${formatWon(10200, { signed: true })}`}</Text>
+            <Text variant="caption1_r_10" color="fg-neutral-tertiary">
               30초 미션 해 볼까요?
             </Text>
           </View>
         </View>
+      </View>
+      <View style={styles.alertNote}>
+        <Text variant="body2_r_14" color="fg-neutral-secondary" align="center">
+          {"알림 시간은 기본 1시간으로 설정돼요\n설정에서 언제든 바꿀 수 있어요"}
+        </Text>
       </View>
     </View>
   );
@@ -223,7 +216,7 @@ const styles = StyleSheet.create({
     padding: tokens.spacing[20],
     gap: tokens.spacing[32],
     borderRadius: tokens.radius[24],
-    backgroundColor: tokens.palette["gray-50"],
+    backgroundColor: tokens.palette["primary-100"],
   },
   missionIcon: {
     width: 36,
@@ -243,25 +236,26 @@ const styles = StyleSheet.create({
   },
   alertExample: {
     marginTop: tokens.spacing[64],
-    marginHorizontal: tokens.spacing[32],
-    padding: tokens.spacing[24],
+    marginHorizontal: tokens.spacing[28],
+    padding: tokens.spacing[20],
     gap: tokens.spacing[8],
-    borderRadius: tokens.radius[36],
-    experimental_backgroundImage: `linear-gradient(180deg, ${tokens.palette["gray-50"]}, ${tokens.palette["gray-100"]})`,
+    borderRadius: tokens.radius[24],
+    backgroundColor: tokens.palette["gray-70"],
   },
+  alertNote: { marginTop: tokens.spacing[24] },
   usageBar: {
-    height: 8,
-    borderRadius: tokens.radius[4],
-    backgroundColor: tokens.color["fg-neutral-primary"],
+    height: 6,
+    borderRadius: tokens.radius.pill,
+    backgroundColor: tokens.color["bg-brand-solid"],
   },
   notification: {
-    marginTop: tokens.spacing[16],
-    marginHorizontal: -tokens.spacing[8],
+    marginTop: tokens.spacing[12],
     padding: tokens.spacing[16],
     flexDirection: "row",
+    alignItems: "center",
     gap: tokens.spacing[12],
-    borderRadius: tokens.radius[20],
-    backgroundColor: tokens.palette["black-alpha-100"],
+    borderRadius: tokens.radius[16],
+    backgroundColor: tokens.palette["gray-100"],
   },
   appIcon: {
     width: 36,

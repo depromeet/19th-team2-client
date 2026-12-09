@@ -7,6 +7,7 @@ import Animated, { ZoomIn } from "react-native-reanimated";
 import { Dialog } from "@/components/Dialog";
 import { enterStagger } from "@/components/motion";
 import { Screen } from "@/components/Screen";
+import { TopBar } from "@/components/TopBar";
 
 type Status = "idle" | "granted" | "denied";
 
@@ -52,11 +53,15 @@ export default function PermissionsScreen() {
   const next = () => (screenTime === "granted" ? requestNotification() : requestScreenTime());
 
   return (
-    <Screen footer={<Button label="다음" onPress={next} />}>
+    <Screen
+      background="bg-neutral-primary"
+      header={<TopBar back />}
+      footer={<Button label="다음" onPress={next} />}
+    >
       <View style={styles.heading}>
-        <Text variant="title1_b_28">{"시간을 재려면\n권한이 필요해요"}</Text>
-        <Text variant="body5_r_15" color="fg-neutral-tertiary">
-          {"권한은 시간을 재고\n미션을 보내는 데만 써요"}
+        <Text variant="title2_b_24">{"시간을 재려면\n권한이 필요해요"}</Text>
+        <Text variant="body2_r_14" color="fg-neutral-tertiary">
+          {"사용 시간을 확인하고 적절한 순간에\n잠시 쉬어갈 수 있도록 알려드려요."}
         </Text>
       </View>
       <View style={styles.cards}>
@@ -64,7 +69,7 @@ export default function PermissionsScreen() {
           <PermissionCard
             icon="clock"
             title="사용 시간 접근 (필수)"
-            description="관리할 앱을 얼마나 썼는지 재요"
+            description="선택한 앱의 사용 시간을 확인해요."
             status={screenTime}
           />
         </Animated.View>
@@ -72,7 +77,7 @@ export default function PermissionsScreen() {
           <PermissionCard
             icon="bell"
             title="알림 (선택)"
-            description="미션과 사용 시간 알림을 보내요"
+            description="사용 시간과 미션을 알림으로 안내해요."
             status={notification}
           />
         </Animated.View>
@@ -126,12 +131,10 @@ function PermissionCard({
 }) {
   return (
     <View style={styles.card}>
-      <View style={styles.cardIcon}>
-        <Icon name={icon} size={20} />
-      </View>
+      <Icon name={icon} size={20} color="fg-neutral-primary" />
       <View style={styles.cardTexts}>
-        <Text variant="body3_m_14">{title}</Text>
-        <Text variant="caption6_r_12" color="fg-neutral-secondary">
+        <Text variant="body1_m_14">{title}</Text>
+        <Text variant="caption2_r_12" color="fg-neutral-secondary">
           {description}
         </Text>
       </View>
@@ -145,7 +148,7 @@ function PermissionCard({
         </Animated.View>
       ) : status === "denied" ? (
         <Animated.View entering={ZoomIn.springify().damping(12)} style={styles.denied}>
-          <Text variant="caption2_b_12" color="fg-inverse-primary">
+          <Text variant="caption1_m_12" color="fg-inverse-primary">
             허용 안 됨
           </Text>
         </Animated.View>
@@ -155,30 +158,22 @@ function PermissionCard({
 }
 
 const styles = StyleSheet.create({
-  heading: { marginTop: tokens.spacing[48], gap: tokens.spacing[8] },
-  cards: { marginTop: tokens.spacing[48], gap: tokens.spacing[10] },
+  heading: { marginTop: tokens.spacing[16], gap: tokens.spacing[8] },
+  cards: { marginTop: tokens.spacing[24], gap: tokens.spacing[10] },
   card: {
     flexDirection: "row",
     alignItems: "center",
     gap: tokens.spacing[12],
     padding: tokens.spacing[16],
     borderRadius: tokens.radius[16],
-    backgroundColor: tokens.color["bg-surface-primary"],
-  },
-  cardIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: tokens.radius.pill,
-    backgroundColor: tokens.color["bg-surface-secondary"],
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: tokens.palette["gray-70"],
   },
   cardTexts: { flex: 1, gap: tokens.spacing[2] },
   granted: {
     width: 24,
     height: 24,
     borderRadius: tokens.radius.pill,
-    backgroundColor: tokens.color["fg-neutral-primary"],
+    backgroundColor: tokens.color["bg-brand-solid"],
     alignItems: "center",
     justifyContent: "center",
   },
