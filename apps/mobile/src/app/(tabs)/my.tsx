@@ -3,13 +3,17 @@ import { Icon, Text } from "@team2/ui";
 import Constants from "expo-constants";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { Card } from "@/components/Card";
 import { Row } from "@/components/ListRow";
+import { enterStagger } from "@/components/motion";
+import { PressableScale } from "@/components/PressableScale";
 import { Screen } from "@/components/Screen";
 import { Toggle } from "@/components/Toggle";
 import { profile } from "@/features/mock/data";
 import { defaultAppLimit, useSettings } from "@/features/settings/SettingsProvider";
+import { useCountUp } from "@/hooks/useCountUp";
 
 const profileImage = require("../../../assets/images/characters/profile.png");
 
@@ -17,6 +21,7 @@ const profileImage = require("../../../assets/images/characters/profile.png");
 export default function MyScreen() {
   const { hourlyWage, limits, liveActivity, setLiveActivity } = useSettings();
   const limitCount = Object.keys(limits).length;
+  const shownWage = useCountUp(hourlyWage);
 
   return (
     <Screen inTabs scroll>
@@ -25,36 +30,40 @@ export default function MyScreen() {
       </View>
 
       {/* 4.1 프로필 */}
-      <Pressable onPress={() => router.push("/my/account")} style={styles.profile}>
-        <Image source={profileImage} style={styles.avatar} />
-        <View style={styles.flex}>
-          <Text variant="title4_b_18">{`${profile.nickname}님`}</Text>
-          <Text variant="caption6_r_12" color="fg-neutral-tertiary">
-            {`${profile.provider} · 함께한 지 ${profile.daysTogether}일째`}
-          </Text>
-        </View>
-        <Icon name="chevron-right" size={20} color="fg-neutral-tertiary" />
-      </Pressable>
+      <Animated.View entering={enterStagger(0)}>
+        <PressableScale onPress={() => router.push("/my/account")} style={styles.profile}>
+          <Image source={profileImage} style={styles.avatar} />
+          <View style={styles.flex}>
+            <Text variant="title4_b_18">{`${profile.nickname}님`}</Text>
+            <Text variant="caption6_r_12" color="fg-neutral-tertiary">
+              {`${profile.provider} · 함께한 지 ${profile.daysTogether}일째`}
+            </Text>
+          </View>
+          <Icon name="chevron-right" size={20} color="fg-neutral-tertiary" />
+        </PressableScale>
+      </Animated.View>
 
       {/* 4.2 내 1시간의 가치 */}
-      <Card style={styles.section}>
-        <Text variant="caption5_r_13" color="fg-neutral-secondary">
-          내 1시간의 가치
-        </Text>
-        <View style={styles.wageRow}>
-          <Text variant="title2_b_24">{formatWon(hourlyWage)}</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/my/wage")}
-            style={styles.change}
-          >
-            <Text variant="caption2_b_12">바꾸기</Text>
-          </Pressable>
-        </View>
-        <Text variant="caption6_r_12" color="fg-neutral-tertiary">
-          쓴 시간을 이 금액으로 계산해요
-        </Text>
-      </Card>
+      <Animated.View entering={enterStagger(1)}>
+        <Card style={styles.section}>
+          <Text variant="caption5_r_13" color="fg-neutral-secondary">
+            내 1시간의 가치
+          </Text>
+          <View style={styles.wageRow}>
+            <Text variant="title2_b_24">{formatWon(shownWage)}</Text>
+            <PressableScale
+              accessibilityRole="button"
+              onPress={() => router.push("/my/wage")}
+              style={styles.change}
+            >
+              <Text variant="caption2_b_12">바꾸기</Text>
+            </PressableScale>
+          </View>
+          <Text variant="caption6_r_12" color="fg-neutral-tertiary">
+            쓴 시간을 이 금액으로 계산해요
+          </Text>
+        </Card>
+      </Animated.View>
 
       <SectionTitle>설정</SectionTitle>
       <Card style={styles.list}>
