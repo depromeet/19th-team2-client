@@ -54,15 +54,25 @@ const colorClass: Record<TextColor, string> = {
   "fg-warning-contrast": "text-fg-warning-contrast",
 };
 
+const alignClass = { left: "text-left", center: "text-center", right: "text-right" } as const;
+
 export function Text({
   variant,
   color = "fg-neutral-primary",
+  align,
   children,
   as: Component = "p",
   className,
 }: WebTextProps) {
   return (
-    <Component className={cn(variantClass[variant], colorClass[color], className)}>
+    <Component
+      className={cn(
+        variantClass[variant],
+        colorClass[color],
+        align && alignClass[align],
+        className,
+      )}
+    >
       {children}
     </Component>
   );
