@@ -23,7 +23,7 @@ export default function AccountScreen() {
       <View style={styles.profile}>
         <Image source={profileImage} style={styles.avatar} />
         <Text variant="title3_b_20">{profile.nickname}</Text>
-        <Text variant="caption6_r_12" color="fg-neutral-tertiary">
+        <Text variant="caption2_r_12" color="fg-neutral-tertiary">
           {`함께한 지 ${profile.daysTogether}일째`}
         </Text>
       </View>

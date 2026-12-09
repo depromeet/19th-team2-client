@@ -46,7 +46,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
               />
             </BouncyIcon>
             <Text
-              variant="caption4_m_12"
+              variant="caption1_m_12"
               color={selected ? "fg-neutral-secondary" : "fg-neutral-tertiary"}
             >
               {tab.label}

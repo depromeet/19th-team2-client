@@ -13,7 +13,7 @@ export default function LoginScreen() {
     <Screen
       footer={
         <>
-          <Text variant="caption6_r_12" color="fg-neutral-tertiary" align="center">
+          <Text variant="caption2_r_12" color="fg-neutral-tertiary" align="center">
             {"하단 버튼으로 로그인하면\n개인정보처리방침 및 이용약관에 동의하는 것으로 간주합니다."}
           </Text>
           {/* 카카오·Apple 버튼 색은 각 사의 브랜드 가이드를 따르므로 디자인 토큰을 쓰지 않는다. */}

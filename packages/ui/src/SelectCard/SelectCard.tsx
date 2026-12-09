@@ -30,11 +30,11 @@ export function SelectCard({
       <span className="flex min-w-0 flex-1 items-center gap-8">
         {icon}
         <span className="flex min-w-0 flex-col gap-2">
-          <Text as="span" variant="body3_m_14">
+          <Text as="span" variant="body1_m_14">
             {title}
           </Text>
           {description ? (
-            <Text as="span" variant="caption6_r_12" color="fg-neutral-tertiary">
+            <Text as="span" variant="caption2_r_12" color="fg-neutral-tertiary">
               {description}
             </Text>
           ) : null}

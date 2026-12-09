@@ -35,7 +35,7 @@ export function Dialog({ visible, onDismiss, icon, title, description, actions }
                 {title}
               </Text>
               {description ? (
-                <Text variant="caption5_r_13" color="fg-neutral-tertiary" align="center">
+                <Text variant="caption2_r_12" color="fg-neutral-tertiary" align="center">
                   {description}
                 </Text>
               ) : null}

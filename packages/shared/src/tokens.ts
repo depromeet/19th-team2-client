@@ -6,43 +6,44 @@
  * 화면에서는 semantic(color)을 쓰고, palette(atomic)는 semantic에 없는 값이 꼭 필요할 때만 쓴다.
  */
 
-/** color-atomic-* */
+/** color-atomic-* (Figma 변수 컬렉션 Color/Atomic) */
 const palette = {
   "common-white": "#FFFFFF",
   "common-black": "#000000",
 
   "gray-50": "#F8F8F8",
+  "gray-70": "#F3F3F3",
   "gray-100": "#E8E9EA",
   "gray-200": "#DDDEE0",
   "gray-300": "#CDCFD1",
-  "gray-400": "#B4B8BB",
-  "gray-500": "#A4A7AA",
+  "gray-400": "#BEC1C3",
+  "gray-500": "#A1A2A3",
   "gray-600": "#808385",
   "gray-700": "#636567",
   "gray-800": "#4C4D4F",
-  "gray-900": "#2A2A2B",
+  "gray-900": "#212324",
 
-  "primary-50": "#F4F8FF",
-  "primary-100": "#E6F0FF",
-  "primary-200": "#D4E6FF",
-  "primary-300": "#BAD6FD",
-  "primary-400": "#97C3FF",
-  "primary-500": "#6FACFF",
-  "primary-600": "#3D8FFF",
-  "primary-700": "#1C6BD9",
-  "primary-800": "#0B489C",
-  "primary-900": "#03295D",
+  "primary-50": "#F6FBFF",
+  "primary-100": "#E9F4FF",
+  "primary-200": "#D5EAFF",
+  "primary-300": "#BADDFF",
+  "primary-400": "#9ACDFE",
+  "primary-500": "#75BBFD",
+  "primary-600": "#4FA6F3",
+  "primary-700": "#2E8BD7",
+  "primary-800": "#1D69A5",
+  "primary-900": "#073F6E",
 
-  "blue-50": "#F4F8FF",
-  "blue-100": "#E6F0FF",
-  "blue-200": "#D4E6FF",
-  "blue-300": "#BAD6FD",
-  "blue-400": "#97C3FF",
-  "blue-500": "#6FACFF",
-  "blue-600": "#3D8FFF",
-  "blue-700": "#1C6BD9",
-  "blue-800": "#0B489C",
-  "blue-900": "#03295D",
+  "secondary-50": "#FFFBF2",
+  "secondary-100": "#FFF4DE",
+  "secondary-200": "#FFE8BC",
+  "secondary-300": "#FFD98D",
+  "secondary-400": "#FFC75B",
+  "secondary-500": "#FFB835",
+  "secondary-600": "#FAA70E",
+  "secondary-700": "#CC8008",
+  "secondary-800": "#9A5B06",
+  "secondary-900": "#6B3B06",
 
   "green-50": "#EDFAF6",
   "green-100": "#D9F6E9",
@@ -66,6 +67,7 @@ const palette = {
   "red-800": "#9A2420",
   "red-900": "#6C1917",
 
+  // common/black + 불투명도 (2.7% ~ 89%)
   "black-alpha-50": "#00000007",
   "black-alpha-100": "#0000000C",
   "black-alpha-200": "#00000010",
@@ -73,18 +75,39 @@ const palette = {
   "black-alpha-400": "#0000002C",
   "black-alpha-500": "#0000004C",
   "black-alpha-600": "#00000074",
+  "black-alpha-700": "#000000A2",
+  "black-alpha-800": "#000000D0",
+  "black-alpha-900": "#000000E3",
 
-  "white-alpha-200": "#FFFFFF20",
+  // common/white + 불투명도 (5% ~ 96%)
+  "white-alpha-50": "#FFFFFF0D",
+  "white-alpha-100": "#FFFFFF17",
+  "white-alpha-200": "#FFFFFF21",
   "white-alpha-300": "#FFFFFF2E",
   "white-alpha-400": "#FFFFFF3D",
-  "white-alpha-500": "#FFFFFF60",
-  "white-alpha-600": "#FFFFFF8B",
+  "white-alpha-500": "#FFFFFF61",
+  "white-alpha-600": "#FFFFFF8C",
+  "white-alpha-700": "#FFFFFFB2",
   "white-alpha-800": "#FFFFFFDE",
-  "white-alpha-1000": "#FFFFFFF4",
+  "white-alpha-900": "#FFFFFFEB",
+  "white-alpha-1000": "#FFFFFFF5",
+
+  // primary-700 + 불투명도 (5% ~ 90%)
+  "primary-alpha-50": "#2E8BD70D",
+  "primary-alpha-100": "#2E8BD71A",
+  "primary-alpha-200": "#2E8BD733",
+  "primary-alpha-300": "#2E8BD74C",
+  "primary-alpha-400": "#2E8BD766",
+  "primary-alpha-500": "#2E8BD780",
+  "primary-alpha-600": "#2E8BD799",
+  "primary-alpha-700": "#2E8BD7B2",
+  "primary-alpha-800": "#2E8BD7CC",
+  "primary-alpha-900": "#2E8BD7E6",
 } as const;
 
 /**
  * color-semantic-*
+ * Figma 변수에는 atomic만 남아 있어(Semantic-Color는 아직 Ready for dev 전) 이름은 이전 표를 유지하고 새 atomic 값에 연결한다.
  * Figma의 *-pressed는 "기본색 + black-alpha 덧칠" 두 겹이라, 앱·웹 어디서나 한 값으로 쓰도록 합성한 색을 둔다.
  */
 const color = {
@@ -98,10 +121,11 @@ const color = {
   "fg-inverse-disabled": palette["white-alpha-400"],
   "fg-brand-primary": palette["primary-700"],
   "fg-brand-contrast": palette["primary-900"],
-  "fg-informative-primary": palette["blue-700"],
-  "fg-informative-contrast": palette["blue-900"],
+  "fg-informative-primary": palette["primary-700"],
+  "fg-informative-contrast": palette["primary-900"],
   "fg-positive-primary": palette["green-700"],
   "fg-positive-contrast": palette["green-900"],
+  "fg-secondary-primary": palette["secondary-700"],
   "fg-warning-primary": palette["red-700"],
   "fg-warning-contrast": palette["red-900"],
 
@@ -116,24 +140,25 @@ const color = {
   /** gray-50 + black-alpha-200 */
   "bg-surface-secondary-pressed": "#E8E8E8",
   "bg-dimmer": palette["black-alpha-600"],
-  "bg-brand-weak": palette["primary-50"],
+  "bg-brand-weak": palette["primary-100"],
   /** primary-100 + black-alpha-300 */
-  "bg-brand-weak-pressed": "#C8D1DE",
+  "bg-brand-weak-pressed": "#CBD5DE",
   "bg-brand-solid": palette["primary-600"],
   /** primary-900 + black-alpha-300 */
-  "bg-brand-solid-pressed": "#032451",
-  "bg-informative-weak": palette["blue-50"],
-  /** blue-100 + black-alpha-300 */
-  "bg-informative-weak-pressed": "#C8D1DE",
-  "bg-informative-solid": palette["blue-600"],
-  /** blue-900 + black-alpha-300 */
-  "bg-informative-solid-pressed": "#032451",
+  "bg-brand-solid-pressed": "#063760",
+  "bg-informative-weak": palette["primary-50"],
+  /** primary-100 + black-alpha-300 */
+  "bg-informative-weak-pressed": "#CBD5DE",
+  "bg-informative-solid": palette["primary-600"],
+  /** primary-900 + black-alpha-300 */
+  "bg-informative-solid-pressed": "#063760",
   "bg-positive-weak": palette["green-50"],
   /** green-100 + black-alpha-300 */
   "bg-positive-weak-pressed": "#BDD6CB",
   "bg-positive-solid": palette["green-600"],
   /** green-900 + black-alpha-300 */
   "bg-positive-solid-pressed": "#09251F",
+  "bg-secondary-weak": palette["secondary-100"],
   "bg-warning-weak": palette["red-50"],
   /** red-100 + black-alpha-300 */
   "bg-warning-weak-pressed": "#DEC7C6",
@@ -151,8 +176,8 @@ const color = {
   "border-neutral-inverse-disabled": palette["white-alpha-200"],
   "border-brand-weak": palette["primary-300"],
   "border-brand-solid": palette["primary-600"],
-  "border-informative-weak": palette["blue-300"],
-  "border-informative-solid": palette["blue-600"],
+  "border-informative-weak": palette["primary-300"],
+  "border-informative-solid": palette["primary-600"],
   "border-positive-weak": palette["green-300"],
   "border-positive-solid": palette["green-600"],
   "border-warning-weak": palette["red-300"],
@@ -176,12 +201,11 @@ const t = (
 ): TypographyStyle => ({ fontSize, lineHeight, letterSpacing, fontWeight: fontWeight[weight] });
 
 /**
- * Figma 텍스트 스타일 (이름: 분류+순서_굵기_크기). 모든 값은 px.
+ * Figma 텍스트 스타일 (Figma 이름 + 크기). 모든 값은 px.
+ * Figma 이름만으로는 겹치는 것(body1_m 16/14 등)이 있어 코드에서는 크기를 붙여 구분한다.
  * 크기·행간·자간을 직접 넣지 말고 이 스타일 중에서 고른다 (Figma Type Style 규칙).
  */
 const typography = {
-  display1_b_60: t(60, 72, -0.6, "bold"),
-  // Figma 스타일 목록에는 빠져 있지만 44px 크기·행간·자간 변수가 있어 Head 3개 규칙에 맞춰 둔다.
   head1_b_44: t(44, 57, -0.44, "bold"),
   head2_b_36: t(36, 47, -0.36, "bold"),
   head3_b_32: t(32, 42, -0.32, "bold"),
@@ -190,21 +214,17 @@ const typography = {
   title3_b_20: t(20, 28, -0.2, "bold"),
   title4_b_18: t(18, 25, -0.18, "bold"),
   title5_b_16: t(16, 22, -0.16, "bold"),
-  sub1_m_18: t(18, 25, -0.18, "medium"),
-  sub2_b_15: t(15, 21, -0.15, "bold"),
-  sub3_b_14: t(14, 20, -0.14, "bold"),
+  sub1_m_24: t(24, 34, -0.24, "medium"),
+  sub2_m_20: t(20, 28, -0.2, "medium"),
+  sub3_m_18: t(18, 25, -0.18, "medium"),
+  sub4_b_14: t(14, 20, -0.14, "bold"),
   body1_m_16: t(16, 24, -0.16, "medium"),
-  body2_m_15: t(15, 23, -0.15, "medium"),
-  body3_m_14: t(14, 21, -0.14, "medium"),
-  body4_r_16: t(16, 24, -0.16, "regular"),
-  body5_r_15: t(15, 23, -0.15, "regular"),
-  body6_r_14: t(14, 21, -0.14, "regular"),
-  caption1_b_13: t(13, 17, 0, "bold"),
-  caption2_b_12: t(12, 16, 0, "bold"),
-  caption3_m_13: t(13, 17, 0, "medium"),
-  caption4_m_12: t(12, 16, 0, "medium"),
-  caption5_r_13: t(13, 17, 0, "regular"),
-  caption6_r_12: t(12, 16, 0, "regular"),
+  body1_m_14: t(14, 20, -0.14, "medium"),
+  body2_r_16: t(16, 24, -0.16, "regular"),
+  body2_r_14: t(14, 20, -0.14, "regular"),
+  caption1_m_12: t(12, 16, 0, "medium"),
+  caption2_r_12: t(12, 16, 0, "regular"),
+  caption1_r_10: t(10, 16, 0, "regular"),
 } as const satisfies Record<string, TypographyStyle>;
 
 export const tokens = {
@@ -253,7 +273,7 @@ export const tokens = {
     "section-gap": 32,
     "content-gap": 16,
     "element-gap": 8,
-    "bottom-nav-side-margin": 16,
+    "bottom-nav-side-margin": 8,
     "bottom-nav-bottom-margin": 16,
     "bottom-nav-content-padding": 16,
   },

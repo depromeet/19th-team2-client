@@ -69,13 +69,13 @@ export default function MissionGuideScreen() {
     >
       <Animated.View key={type} entering={FadeIn.duration(250)}>
         <View style={styles.badge}>
-          <Text variant="caption2_b_12" color="fg-inverse-primary">
+          <Text variant="caption1_m_12" color="fg-inverse-primary">
             {preview ? "미리 해보기" : "오늘의 랜덤 미션"}
           </Text>
         </View>
         <View style={styles.heading}>
           <Text variant="title1_b_28">{mission.title}</Text>
-          <Text variant="body6_r_14" color="fg-neutral-tertiary">
+          <Text variant="body2_r_14" color="fg-neutral-tertiary">
             {mission.description}
           </Text>
         </View>
@@ -88,9 +88,9 @@ export default function MissionGuideScreen() {
           {mission.steps.map((step, i) => (
             <Animated.View key={step} entering={enterStagger(i + 2)} style={styles.step}>
               <View style={styles.number}>
-                <Text variant="caption2_b_12">{String(i + 1)}</Text>
+                <Text variant="caption1_m_12">{String(i + 1)}</Text>
               </View>
-              <Text variant="body3_m_14">{step}</Text>
+              <Text variant="body1_m_14">{step}</Text>
             </Animated.View>
           ))}
         </View>

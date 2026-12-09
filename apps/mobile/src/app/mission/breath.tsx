@@ -49,7 +49,7 @@ export default function BreathScreen() {
     <MissionShell
       title="숨 쉬기"
       right={
-        <Text variant="body3_m_14" color="fg-neutral-tertiary">
+        <Text variant="body1_m_14" color="fg-neutral-tertiary">
           {`${cycle + 1} / ${CYCLES}회`}
         </Text>
       }
@@ -61,7 +61,7 @@ export default function BreathScreen() {
           <Text variant="head2_b_36">{String(count)}</Text>
           <PageDots count={PHASES.length} index={phase} />
         </Animated.View>
-        <Text variant="body6_r_14" color="fg-neutral-tertiary">
+        <Text variant="body2_r_14" color="fg-neutral-tertiary">
           화면을 보며 천천히 따라 해 주세요
         </Text>
       </View>

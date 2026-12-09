@@ -15,7 +15,7 @@ export function PlaceholderScreen({ title, specId, children }: PlaceholderScreen
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        <Text variant="caption6_r_12" color="fg-neutral-tertiary">
+        <Text variant="caption2_r_12" color="fg-neutral-tertiary">
           {specId}
         </Text>
         <Text variant="title2_b_24">{title}</Text>

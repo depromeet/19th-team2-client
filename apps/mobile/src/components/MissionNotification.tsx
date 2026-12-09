@@ -51,14 +51,14 @@ export function MissionNotification() {
       <Pressable accessibilityRole="button" onPress={open} style={styles.banner}>
         <AppIcon app={app} size={36} />
         <View style={styles.flex}>
-          <Text variant="caption1_b_13">
+          <Text variant="caption1_m_12">
             {`${app.name}으로 ${formatWon(costOf(app.todayMinutes, hourlyWage), { signed: true })}째`}
           </Text>
-          <Text variant="caption6_r_12" color="fg-neutral-secondary">
+          <Text variant="caption2_r_12" color="fg-neutral-secondary">
             30초 미션으로 잠깐 멈춰볼까요?
           </Text>
         </View>
-        <Text variant="caption6_r_12" color="fg-neutral-tertiary">
+        <Text variant="caption2_r_12" color="fg-neutral-tertiary">
           지금
         </Text>
       </Pressable>

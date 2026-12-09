@@ -54,7 +54,7 @@ export function SwitchMission({ current }: { current?: MissionType }) {
       }
       style={styles.switch}
     >
-      <Text variant="caption5_r_13" color="fg-neutral-tertiary">
+      <Text variant="caption2_r_12" color="fg-neutral-tertiary">
         다른 미션으로 바꾸기
       </Text>
     </Pressable>

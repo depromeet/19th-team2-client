@@ -9,8 +9,8 @@ import { StyleSheet, View } from "react-native";
 export function Ring({ value, unit }: { value: string; unit: string }) {
   return (
     <View style={styles.ring}>
-      <Text variant="display1_b_60">{value}</Text>
-      <Text variant="body6_r_14" color="fg-neutral-tertiary">
+      <Text variant="head1_b_44">{value}</Text>
+      <Text variant="body2_r_14" color="fg-neutral-tertiary">
         {unit}
       </Text>
     </View>

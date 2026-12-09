@@ -46,7 +46,7 @@ export function SegmentedControl<T extends string>({
             style={styles.segment}
           >
             <Text
-              variant={selected ? "sub3_b_14" : "body3_m_14"}
+              variant={selected ? "sub4_b_14" : "body1_m_14"}
               color={selected ? "fg-inverse-primary" : "fg-neutral-tertiary"}
             >
               {option.label}

@@ -68,7 +68,7 @@ export default function QuizScreen() {
       title="상식 퀴즈"
       right={
         <View style={[styles.timer, left <= 10 && styles.timerUrgent]}>
-          <Text variant="caption2_b_12" color="fg-inverse-primary">
+          <Text variant="caption1_m_12" color="fg-inverse-primary">
             {`00:${String(left).padStart(2, "0")}`}
           </Text>
         </View>
@@ -76,7 +76,7 @@ export default function QuizScreen() {
       footer={
         <>
           <Text
-            variant="caption5_r_13"
+            variant="caption2_r_12"
             color={
               result === "wrong"
                 ? "fg-warning-primary"
@@ -132,12 +132,12 @@ export default function QuizScreen() {
                 ]}
               >
                 <View style={styles.letter}>
-                  <Text variant="caption2_b_12" color="fg-inverse-primary">
+                  <Text variant="caption1_m_12" color="fg-inverse-primary">
                     {LETTERS[i] ?? ""}
                   </Text>
                 </View>
                 <View style={styles.flex}>
-                  <Text variant="sub2_b_15">{option}</Text>
+                  <Text variant="sub4_b_14">{option}</Text>
                 </View>
                 {correct ? <Icon name="check" size={20} color="fg-positive-primary" /> : null}
               </Pressable>

@@ -24,7 +24,7 @@ export function AppIcon({
       ]}
     >
       {app ? (
-        <Text variant={size >= 34 ? "sub2_b_15" : "caption2_b_12"} color="fg-inverse-primary">
+        <Text variant={size >= 34 ? "sub4_b_14" : "caption1_m_12"} color="fg-inverse-primary">
           {app.name.slice(0, 1)}
         </Text>
       ) : null}

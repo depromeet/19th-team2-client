@@ -19,7 +19,7 @@ export default function SplashScreen() {
         <Animated.View entering={ZoomIn.springify().damping(12)} style={styles.logo} />
         <Animated.View entering={FadeIn.delay(300).duration(400)} style={styles.texts}>
           <Text variant="head3_b_32">LOGO</Text>
-          <Text variant="body6_r_14" color="fg-neutral-tertiary">
+          <Text variant="body2_r_14" color="fg-neutral-tertiary">
             시간은 돈이다
           </Text>
         </Animated.View>

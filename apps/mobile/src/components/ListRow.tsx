@@ -18,10 +18,10 @@ export function Row({
   const content = (
     <>
       <View style={styles.flex}>
-        <Text variant="body3_m_14">{label}</Text>
+        <Text variant="body1_m_14">{label}</Text>
       </View>
       {value ? (
-        <Text variant="caption5_r_13" color="fg-neutral-tertiary">
+        <Text variant="caption2_r_12" color="fg-neutral-tertiary">
           {value}
         </Text>
       ) : null}

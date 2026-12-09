@@ -45,7 +45,7 @@ export default function StandUpScreen() {
         <Ring value={String(Math.min(steps, GOAL))} unit={`/ ${GOAL}걸음`} />
       </Pressable>
       {available ? null : (
-        <Text variant="caption5_r_13" color="fg-neutral-tertiary" align="center">
+        <Text variant="caption2_r_12" color="fg-neutral-tertiary" align="center">
           걸음 센서가 없어 원을 누르면 한 걸음씩 세요
         </Text>
       )}

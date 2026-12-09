@@ -35,7 +35,7 @@ export default function MyScreen() {
           <Image source={profileImage} style={styles.avatar} />
           <View style={styles.flex}>
             <Text variant="title4_b_18">{`${profile.nickname}님`}</Text>
-            <Text variant="caption6_r_12" color="fg-neutral-tertiary">
+            <Text variant="caption2_r_12" color="fg-neutral-tertiary">
               {`${profile.provider} · 함께한 지 ${profile.daysTogether}일째`}
             </Text>
           </View>
@@ -46,7 +46,7 @@ export default function MyScreen() {
       {/* 4.2 내 1시간의 가치 */}
       <Animated.View entering={enterStagger(1)}>
         <Card style={styles.section}>
-          <Text variant="caption5_r_13" color="fg-neutral-secondary">
+          <Text variant="caption2_r_12" color="fg-neutral-secondary">
             내 1시간의 가치
           </Text>
           <View style={styles.wageRow}>
@@ -56,10 +56,10 @@ export default function MyScreen() {
               onPress={() => router.push("/my/wage")}
               style={styles.change}
             >
-              <Text variant="caption2_b_12">바꾸기</Text>
+              <Text variant="caption1_m_12">바꾸기</Text>
             </PressableScale>
           </View>
-          <Text variant="caption6_r_12" color="fg-neutral-tertiary">
+          <Text variant="caption2_r_12" color="fg-neutral-tertiary">
             쓴 시간을 이 금액으로 계산해요
           </Text>
         </Card>
@@ -95,7 +95,7 @@ export default function MyScreen() {
 function SectionTitle({ children }: { children: string }) {
   return (
     <View style={styles.sectionTitle}>
-      <Text variant="caption3_m_13" color="fg-neutral-secondary">
+      <Text variant="caption1_m_12" color="fg-neutral-secondary">
         {children}
       </Text>
     </View>

@@ -27,7 +27,7 @@ export function ChipGroup<T extends string | number>({
             style={[styles.chip, selected ? styles.selected : styles.idle]}
           >
             <Text
-              variant="sub3_b_14"
+              variant="sub4_b_14"
               color={selected ? "fg-inverse-primary" : "fg-neutral-tertiary"}
             >
               {option.label}

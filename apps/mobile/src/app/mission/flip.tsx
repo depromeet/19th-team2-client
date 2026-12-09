@@ -40,7 +40,7 @@ export default function FlipScreen() {
       <View style={styles.ring}>
         <Ring value={String(left)} unit="초" />
       </View>
-      <Text variant="caption5_r_13" color="fg-neutral-tertiary" align="center">
+      <Text variant="caption2_r_12" color="fg-neutral-tertiary" align="center">
         {faceDown ? "좋아요, 그대로 두세요" : "화면이 바닥을 향하도록 뒤집어 주세요"}
       </Text>
     </MissionShell>

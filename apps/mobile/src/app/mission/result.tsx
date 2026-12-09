@@ -35,7 +35,7 @@ export default function MissionResultScreen() {
             onPress={() => done(false)}
             style={styles.keepUsing}
           >
-            <Text variant="caption5_r_13" color="fg-neutral-tertiary">
+            <Text variant="caption2_r_12" color="fg-neutral-tertiary">
               계속 사용하기
             </Text>
           </Pressable>
@@ -56,17 +56,17 @@ export default function MissionResultScreen() {
       </View>
       <Animated.View entering={FadeInDown.delay(450).duration(360)} style={styles.bottom}>
         <View style={styles.center}>
-          <Text variant="body3_m_14" color="fg-neutral-secondary">
+          <Text variant="body1_m_14" color="fg-neutral-secondary">
             이대로 계속 사용하면
           </Text>
           <Text variant="title1_b_28">{formatWon(shownCost, { signed: true })}</Text>
         </View>
-        <Text variant="caption6_r_12" color="fg-neutral-tertiary">
+        <Text variant="caption2_r_12" color="fg-neutral-tertiary">
           오늘과 같은 사용량이 7일 이어질 때
         </Text>
         <View style={styles.week}>
           <View style={styles.flex}>
-            <Text variant="caption6_r_12" color="fg-neutral-tertiary">
+            <Text variant="caption2_r_12" color="fg-neutral-tertiary">
               주간 예상 시간
             </Text>
             <Text variant="title3_b_20">{formatDuration(weekMinutes)}</Text>
@@ -75,7 +75,7 @@ export default function MissionResultScreen() {
             =
           </Text>
           <View style={styles.flex}>
-            <Text variant="caption6_r_12" color="fg-neutral-tertiary">
+            <Text variant="caption2_r_12" color="fg-neutral-tertiary">
               주간 예상 금액
             </Text>
             <Text variant="title3_b_20">{formatWon(weekCost)}</Text>

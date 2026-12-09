@@ -9,7 +9,6 @@ type WebTextProps = TextProps & {
 
 // Tailwind가 소스에서 클래스 이름을 찾을 수 있도록 문자열을 그대로 둔다.
 const variantClass: Record<TypographyVariant, string> = {
-  display1_b_60: "text-display1_b_60",
   head1_b_44: "text-head1_b_44",
   head2_b_36: "text-head2_b_36",
   head3_b_32: "text-head3_b_32",
@@ -18,21 +17,17 @@ const variantClass: Record<TypographyVariant, string> = {
   title3_b_20: "text-title3_b_20",
   title4_b_18: "text-title4_b_18",
   title5_b_16: "text-title5_b_16",
-  sub1_m_18: "text-sub1_m_18",
-  sub2_b_15: "text-sub2_b_15",
-  sub3_b_14: "text-sub3_b_14",
+  sub1_m_24: "text-sub1_m_24",
+  sub2_m_20: "text-sub2_m_20",
+  sub3_m_18: "text-sub3_m_18",
+  sub4_b_14: "text-sub4_b_14",
   body1_m_16: "text-body1_m_16",
-  body2_m_15: "text-body2_m_15",
-  body3_m_14: "text-body3_m_14",
-  body4_r_16: "text-body4_r_16",
-  body5_r_15: "text-body5_r_15",
-  body6_r_14: "text-body6_r_14",
-  caption1_b_13: "text-caption1_b_13",
-  caption2_b_12: "text-caption2_b_12",
-  caption3_m_13: "text-caption3_m_13",
-  caption4_m_12: "text-caption4_m_12",
-  caption5_r_13: "text-caption5_r_13",
-  caption6_r_12: "text-caption6_r_12",
+  body1_m_14: "text-body1_m_14",
+  body2_r_16: "text-body2_r_16",
+  body2_r_14: "text-body2_r_14",
+  caption1_m_12: "text-caption1_m_12",
+  caption2_r_12: "text-caption2_r_12",
+  caption1_r_10: "text-caption1_r_10",
 };
 
 const colorClass: Record<TextColor, string> = {
@@ -50,6 +45,7 @@ const colorClass: Record<TextColor, string> = {
   "fg-informative-contrast": "text-fg-informative-contrast",
   "fg-positive-primary": "text-fg-positive-primary",
   "fg-positive-contrast": "text-fg-positive-contrast",
+  "fg-secondary-primary": "text-fg-secondary-primary",
   "fg-warning-primary": "text-fg-warning-primary",
   "fg-warning-contrast": "text-fg-warning-contrast",
 };
