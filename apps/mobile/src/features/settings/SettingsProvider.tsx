@@ -30,6 +30,10 @@ type Settings = {
   toggleMission: (type: MissionType) => void;
   liveActivity: boolean;
   setLiveActivity: (on: boolean) => void;
+  /** 3.1.1 오늘 받은 미션 수와 멈추기 성공 횟수 */
+  missionStats: { received: number; stopped: number };
+  /** 3.4.2 미션 결과 기록. 미리 해보기는 기록하지 않는다 (3.1.4) */
+  recordMission: (stopped: boolean) => void;
 };
 
 const SettingsContext = createContext<Settings | null>(null);
@@ -50,6 +54,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     flip: true,
   });
   const [liveActivity, setLiveActivity] = useState(true);
+  const [missionStats, setMissionStats] = useState({ received: 3, stopped: 2 });
 
   const value = useMemo<Settings>(
     () => ({
@@ -66,8 +71,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       toggleMission: (type) => setEnabledMissions((prev) => ({ ...prev, [type]: !prev[type] })),
       liveActivity,
       setLiveActivity,
+      missionStats,
+      recordMission: (stopped) =>
+        setMissionStats((prev) => ({
+          received: prev.received + 1,
+          stopped: prev.stopped + (stopped ? 1 : 0),
+        })),
     }),
-    [hourlyWage, limits, enabledMissions, liveActivity],
+    [hourlyWage, limits, enabledMissions, liveActivity, missionStats],
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

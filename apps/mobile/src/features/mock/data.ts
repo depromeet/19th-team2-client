@@ -5,29 +5,61 @@ export type MockApp = {
   name: string;
   /** 오늘 쓴 시간 (분) */
   todayMinutes: number;
+  /**
+   * 앱 아이콘 대신 쓰는 색. 스크린타임 연동 후 실제 아이콘으로 바뀌므로 디자인 토큰이 아닌 데이터로 둔다.
+   */
+  iconColor: string;
 };
 
 export const recommendedApps: MockApp[] = [
-  { id: "instagram", name: "인스타그램", todayMinutes: 75 },
-  { id: "youtube", name: "유튜브", todayMinutes: 48 },
-  { id: "tiktok", name: "틱톡", todayMinutes: 32 },
+  { id: "instagram", name: "인스타그램", todayMinutes: 75, iconColor: "#E1306C" },
+  { id: "youtube", name: "유튜브", todayMinutes: 48, iconColor: "#FF0000" },
+  { id: "tiktok", name: "틱톡", todayMinutes: 32, iconColor: "#111111" },
 ];
 
 export const otherApps: MockApp[] = [
-  { id: "webtoon", name: "네이버 웹툰", todayMinutes: 12 },
-  { id: "x", name: "X", todayMinutes: 0 },
-  { id: "naver-map", name: "네이버 지도", todayMinutes: 5 },
+  { id: "webtoon", name: "네이버 웹툰", todayMinutes: 12, iconColor: "#00DC64" },
+  { id: "x", name: "X", todayMinutes: 0, iconColor: "#000000" },
+  { id: "naver-map", name: "네이버 지도", todayMinutes: 5, iconColor: "#03C75A" },
+  { id: "netflix", name: "넷플릭스", todayMinutes: 41, iconColor: "#E50914" },
+  { id: "kakaotalk", name: "카카오톡", todayMinutes: 26, iconColor: "#FEE500" },
 ];
 
 export const allApps = [...recommendedApps, ...otherApps];
 
 export type Period = "day" | "week" | "month";
 
-/** 기간별 제한 앱 사용 시간 (분) */
-export const usageByPeriod: Record<Period, { label: string; range: string; minutes: number }> = {
-  day: { label: "오늘", range: "2026년 12월 2일 (수)", minutes: 75 },
-  week: { label: "이번 주", range: "이번 주 · 11월 23일 - 29일", minutes: 595 },
-  month: { label: "11월", range: "2026년 11월 · 1일 - 30일", minutes: 2530 },
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+/** 오늘 날짜 기준으로 기간 이름과 범위를 만든다 */
+export function periodInfo(period: Period, today = new Date()) {
+  const y = today.getFullYear();
+  const m = today.getMonth() + 1;
+  if (period === "day") {
+    return {
+      label: "오늘",
+      range: `${y}년 ${m}월 ${today.getDate()}일 (${WEEKDAYS[today.getDay()]})`,
+    };
+  }
+  if (period === "week") {
+    const start = new Date(today);
+    start.setDate(today.getDate() - today.getDay());
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    return {
+      label: "이번 주",
+      range: `이번 주 · ${start.getMonth() + 1}월 ${start.getDate()}일 - ${end.getMonth() + 1}월 ${end.getDate()}일`,
+    };
+  }
+  const last = new Date(y, m, 0).getDate();
+  return { label: `${m}월`, range: `${y}년 ${m}월 · 1일 - ${last}일` };
+}
+
+/** 기간별 제한 앱 사용 시간 (분). 새로고침하면 조금씩 늘어난 값을 돌려준다. */
+export const usageByPeriod: Record<Period, number> = {
+  day: 75,
+  week: 595,
+  month: 2530,
 };
 
 export type MissionType = "quiz" | "breath" | "standup" | "flip";
@@ -66,7 +98,8 @@ export const missions: Record<
   },
 };
 
-export const quizQuestions = [
+/** 문제 풀. 미션마다 3문제를 무작위로 뽑는다 */
+export const quizPool = [
   {
     question: "빛이 태양에서 지구까지\n오는 데 걸리는 시간은?",
     options: ["약 8초", "약 8분", "약 8시간", "약 8일"],
@@ -82,7 +115,26 @@ export const quizQuestions = [
     options: ["50도", "80도", "100도", "120도"],
     answer: 2,
   },
+  {
+    question: "태양계에서 가장\n큰 행성은?",
+    options: ["지구", "토성", "목성", "해왕성"],
+    answer: 2,
+  },
+  {
+    question: "한글을 만든\n왕은?",
+    options: ["태조", "세종대왕", "정조", "광개토대왕"],
+    answer: 1,
+  },
+  {
+    question: "1년은 며칠일까요?\n(윤년 제외)",
+    options: ["360일", "364일", "365일", "366일"],
+    answer: 2,
+  },
 ];
+
+export function pickQuiz(count = 3) {
+  return [...quizPool].sort(() => Math.random() - 0.5).slice(0, count);
+}
 
 export const profile = {
   nickname: "그만바",
