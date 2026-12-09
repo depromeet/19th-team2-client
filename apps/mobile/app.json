@@ -2,6 +2,7 @@
   "expo": {
     "name": "19th-team2",
     "slug": "19th-team2",
+    "platforms": ["ios", "android"],
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",

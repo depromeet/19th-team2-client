@@ -1,6 +1,6 @@
 // 웹(Next)은 X.tsx를, 앱(Metro)은 X.native.tsx를 고른다.
 export { Button } from "./Button/Button";
-export type { ButtonProps } from "./Button/types";
+export type { ButtonProps, ButtonVariant } from "./Button/types";
 export { cn } from "./cn";
 export { fontFamilyByWeight } from "./font";
 export { Icon } from "./Icon/Icon";

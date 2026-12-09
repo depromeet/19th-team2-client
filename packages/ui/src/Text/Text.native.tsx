@@ -10,6 +10,7 @@ type NativeTextProps = TextProps & {
 export function Text({
   variant,
   color = "fg-neutral-primary",
+  align,
   children,
   numberOfLines,
 }: NativeTextProps) {
@@ -24,6 +25,7 @@ export function Text({
         lineHeight: style.lineHeight,
         letterSpacing: style.letterSpacing,
         color: tokens.color[color],
+        textAlign: align,
       }}
     >
       {children}

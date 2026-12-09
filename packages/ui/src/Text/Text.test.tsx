@@ -15,7 +15,7 @@ describe("Text (web)", () => {
 
   it("color를 생략하면 fg-neutral-primary를 쓴다", () => {
     render(
-      <Text as="span" variant="body6_r_14">
+      <Text as="span" variant="body2_r_14">
         본문
       </Text>,
     );

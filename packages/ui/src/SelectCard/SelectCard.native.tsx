@@ -15,11 +15,11 @@ export function SelectCard({ title, description, icon, selected, onPress }: Sele
       <View style={styles.content}>
         {icon}
         <View style={styles.texts}>
-          <Text variant="body3_m_14" numberOfLines={1}>
+          <Text variant="body1_m_14" numberOfLines={1}>
             {title}
           </Text>
           {description ? (
-            <Text variant="caption6_r_12" color="fg-neutral-tertiary" numberOfLines={1}>
+            <Text variant="caption2_r_12" color="fg-neutral-tertiary" numberOfLines={1}>
               {description}
             </Text>
           ) : null}

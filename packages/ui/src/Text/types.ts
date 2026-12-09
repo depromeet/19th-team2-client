@@ -8,5 +8,6 @@ export type TextColor = Extract<ColorToken, `fg-${string}`>;
 export type TextProps = {
   variant: TypographyVariant;
   color?: TextColor;
+  align?: "left" | "center" | "right";
   children: ReactNode;
 };
