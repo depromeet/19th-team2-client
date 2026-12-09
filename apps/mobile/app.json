@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "19th-team2",
-    "slug": "19th-team2",
+    "name": "pauz",
+    "slug": "pauz",
     "platforms": ["ios", "android"],
     "version": "1.0.0",
     "orientation": "portrait",
@@ -10,7 +10,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.depromeet.team2",
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.depromeet.team2",
