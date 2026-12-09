@@ -57,7 +57,7 @@ export default function AppsScreen() {
               key={app.id}
               entering={enterStagger(i)}
               exiting={FadeOut.duration(150)}
-              layout={LinearTransition.springify().damping(18)}
+              layout={LinearTransition.duration(200)}
             >
               <PressableScale
                 onPress={() => router.push({ pathname: "/app-limit/[id]", params: { id: app.id } })}

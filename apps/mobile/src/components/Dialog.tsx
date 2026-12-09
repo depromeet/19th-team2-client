@@ -2,7 +2,8 @@ import { tokens } from "@team2/shared";
 import { Text } from "@team2/ui";
 import type { ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
-import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { enterStagger } from "@/components/motion";
 
 type DialogProps = {
   visible: boolean;
@@ -25,10 +26,7 @@ export function Dialog({ visible, onDismiss, icon, title, description, actions }
             onPress={onDismiss}
             accessibilityLabel="닫기"
           />
-          <Animated.View
-            entering={ZoomIn.springify().damping(16).stiffness(220)}
-            style={styles.card}
-          >
+          <Animated.View entering={enterStagger(0, 0)} style={styles.card}>
             {icon ? <View style={styles.icon}>{icon}</View> : null}
             <View style={styles.texts}>
               <Text variant="title4_b_18" align="center">

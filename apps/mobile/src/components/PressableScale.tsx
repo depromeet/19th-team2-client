@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { EASE_OUT } from "@/components/motion";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type PressableScaleProps = Omit<PressableProps, "style" | "children"> & {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
-  /** 눌렸을 때 크기 (기본 0.97) */
+  /** 눌렸을 때 크기 (기본 0.98) */
   scale?: number;
 };
 
@@ -15,7 +16,7 @@ type PressableScaleProps = Omit<PressableProps, "style" | "children"> & {
 export function PressableScale({
   children,
   style,
-  scale = 0.97,
+  scale = 0.98,
   onPressIn,
   onPressOut,
   ...rest
@@ -26,11 +27,11 @@ export function PressableScale({
     <AnimatedPressable
       {...rest}
       onPressIn={(e) => {
-        pressed.value = withSpring(scale, { damping: 20, stiffness: 400 });
+        pressed.value = withTiming(scale, { duration: 100, easing: EASE_OUT });
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        pressed.value = withSpring(1, { damping: 15, stiffness: 300 });
+        pressed.value = withTiming(1, { duration: 160, easing: EASE_OUT });
         onPressOut?.(e);
       }}
       style={[style, animated]}

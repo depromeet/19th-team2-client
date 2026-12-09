@@ -11,9 +11,8 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withTiming,
-  ZoomIn,
 } from "react-native-reanimated";
-import { enterStagger } from "@/components/motion";
+import { enterStagger, fadeIn } from "@/components/motion";
 import { Screen } from "@/components/Screen";
 import { SwitchMission, useIsPreview } from "@/features/mission/MissionShell";
 import { type MissionType, missions } from "@/features/mock/data";
@@ -42,7 +41,7 @@ export default function MissionGuideScreen() {
   const float = useSharedValue(0);
   useEffect(() => {
     float.value = withRepeat(
-      withTiming(-8, { duration: 1400, easing: Easing.inOut(Easing.sin) }),
+      withTiming(-4, { duration: 1800, easing: Easing.inOut(Easing.sin) }),
       -1,
       true,
     );
@@ -79,7 +78,7 @@ export default function MissionGuideScreen() {
             {mission.description}
           </Text>
         </View>
-        <Animated.View entering={ZoomIn.springify().damping(12)} style={styles.imageWrap}>
+        <Animated.View entering={fadeIn(80)} style={styles.imageWrap}>
           <Animated.View style={floatStyle}>
             <Image source={images[type]} style={styles.image} contentFit="contain" />
           </Animated.View>

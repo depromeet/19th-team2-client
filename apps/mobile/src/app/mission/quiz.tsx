@@ -45,10 +45,9 @@ export default function QuizScreen() {
     if (picked !== q.answer) {
       setResult("wrong");
       shake.value = withSequence(
-        withTiming(-10, { duration: 50 }),
-        withTiming(10, { duration: 50 }),
-        withTiming(-6, { duration: 50 }),
-        withTiming(0, { duration: 50 }),
+        withTiming(-4, { duration: 60 }),
+        withTiming(4, { duration: 60 }),
+        withTiming(0, { duration: 60 }),
       );
       return;
     }

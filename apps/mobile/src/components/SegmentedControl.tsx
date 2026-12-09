@@ -2,7 +2,8 @@ import { tokens } from "@team2/shared";
 import { Text } from "@team2/ui";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { DURATION, EASE_OUT } from "@/components/motion";
 
 type SegmentedControlProps<T extends string> = {
   options: { value: T; label: string }[];
@@ -25,7 +26,7 @@ export function SegmentedControl<T extends string>({
   const x = useSharedValue(0);
 
   useEffect(() => {
-    x.value = withSpring(index * segment, { damping: 20, stiffness: 220 });
+    x.value = withTiming(index * segment, { duration: DURATION.base, easing: EASE_OUT });
   }, [index, segment, x]);
 
   const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));

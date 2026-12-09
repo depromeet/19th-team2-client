@@ -3,9 +3,9 @@ import { Button, Icon, Text } from "@team2/ui";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { Dialog } from "@/components/Dialog";
-import { enterStagger } from "@/components/motion";
+import { enterStagger, fadeIn } from "@/components/motion";
 import { Screen } from "@/components/Screen";
 import { TopBar } from "@/components/TopBar";
 
@@ -139,15 +139,11 @@ function PermissionCard({
         </Text>
       </View>
       {status === "granted" ? (
-        <Animated.View
-          entering={ZoomIn.springify().damping(12)}
-          style={styles.granted}
-          accessibilityLabel="허용됨"
-        >
+        <Animated.View entering={fadeIn()} style={styles.granted} accessibilityLabel="허용됨">
           <Icon name="check" size={14} color="fg-inverse-primary" />
         </Animated.View>
       ) : status === "denied" ? (
-        <Animated.View entering={ZoomIn.springify().damping(12)} style={styles.denied}>
+        <Animated.View entering={fadeIn()} style={styles.denied}>
           <Text variant="caption1_m_12" color="fg-inverse-primary">
             허용 안 됨
           </Text>

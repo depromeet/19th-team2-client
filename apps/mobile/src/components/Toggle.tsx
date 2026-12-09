@@ -2,10 +2,10 @@ import { tokens } from "@team2/shared";
 import { useEffect } from "react";
 import { Pressable, StyleSheet } from "react-native";
 import Animated, {
+  Easing,
   interpolateColor,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 
@@ -23,7 +23,7 @@ const PAD = 3;
 export function Toggle({ value, onChange, accessibilityLabel }: ToggleProps) {
   const progress = useSharedValue(value ? 1 : 0);
   useEffect(() => {
-    progress.value = withTiming(value ? 1 : 0, { duration: 200 });
+    progress.value = withTiming(value ? 1 : 0, { duration: 180, easing: Easing.out(Easing.cubic) });
   }, [value, progress]);
 
   const track = useAnimatedStyle(() => ({
@@ -36,10 +36,7 @@ export function Toggle({ value, onChange, accessibilityLabel }: ToggleProps) {
   const knob = useAnimatedStyle(() => ({
     transform: [
       {
-        translateX: withSpring(progress.value * (TRACK - KNOB - PAD * 2), {
-          damping: 18,
-          stiffness: 260,
-        }),
+        translateX: progress.value * (TRACK - KNOB - PAD * 2),
       },
     ],
   }));
