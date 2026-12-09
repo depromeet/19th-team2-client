@@ -9,20 +9,73 @@ export type MockApp = {
    * 앱 아이콘 대신 쓰는 색. 스크린타임 연동 후 실제 아이콘으로 바뀌므로 디자인 토큰이 아닌 데이터로 둔다.
    */
   iconColor: string;
+  /**
+   * 앱 아이콘. Instagram·YouTube·X는 Figma HandOff 원본, 나머지는 Simple Icons(CC0) 로고로 만든 것.
+   * 없으면 색 + 첫 글자로 대신한다.
+   */
+  icon?: number;
 };
 
 export const recommendedApps: MockApp[] = [
-  { id: "instagram", name: "인스타그램", todayMinutes: 75, iconColor: "#E1306C" },
-  { id: "youtube", name: "유튜브", todayMinutes: 48, iconColor: "#FF0000" },
-  { id: "tiktok", name: "틱톡", todayMinutes: 32, iconColor: "#111111" },
+  {
+    id: "instagram",
+    name: "인스타그램",
+    todayMinutes: 75,
+    iconColor: "#E1306C",
+    icon: require("../../../assets/images/apps/instagram.png"),
+  },
+  {
+    id: "youtube",
+    name: "유튜브",
+    todayMinutes: 48,
+    iconColor: "#FF0000",
+    icon: require("../../../assets/images/apps/youtube.png"),
+  },
+  {
+    id: "tiktok",
+    name: "틱톡",
+    todayMinutes: 32,
+    iconColor: "#111111",
+    icon: require("../../../assets/images/apps/tiktok.svg"),
+  },
 ];
 
 export const otherApps: MockApp[] = [
-  { id: "webtoon", name: "네이버 웹툰", todayMinutes: 12, iconColor: "#00DC64" },
-  { id: "x", name: "X", todayMinutes: 0, iconColor: "#000000" },
-  { id: "naver-map", name: "네이버 지도", todayMinutes: 5, iconColor: "#03C75A" },
-  { id: "netflix", name: "넷플릭스", todayMinutes: 41, iconColor: "#E50914" },
-  { id: "kakaotalk", name: "카카오톡", todayMinutes: 26, iconColor: "#FEE500" },
+  {
+    id: "webtoon",
+    name: "네이버 웹툰",
+    todayMinutes: 12,
+    iconColor: "#00DC64",
+    icon: require("../../../assets/images/apps/webtoon.svg"),
+  },
+  {
+    id: "x",
+    name: "X",
+    todayMinutes: 0,
+    iconColor: "#000000",
+    icon: require("../../../assets/images/apps/x.png"),
+  },
+  {
+    id: "naver-map",
+    name: "네이버 지도",
+    todayMinutes: 5,
+    iconColor: "#03C75A",
+    icon: require("../../../assets/images/apps/naver-map.svg"),
+  },
+  {
+    id: "netflix",
+    name: "넷플릭스",
+    todayMinutes: 41,
+    iconColor: "#E50914",
+    icon: require("../../../assets/images/apps/netflix.svg"),
+  },
+  {
+    id: "kakaotalk",
+    name: "카카오톡",
+    todayMinutes: 26,
+    iconColor: "#FEE500",
+    icon: require("../../../assets/images/apps/kakaotalk.svg"),
+  },
 ];
 
 export const allApps = [...recommendedApps, ...otherApps];
