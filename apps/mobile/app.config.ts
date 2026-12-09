@@ -21,8 +21,8 @@ const optionalPlugins: PluginEntry[] = [
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: config.name ?? "19th-team2",
-  slug: config.slug ?? "19th-team2",
+  name: config.name ?? "pauz",
+  slug: config.slug ?? "pauz",
   ios: {
     ...config.ios,
     appleTeamId,
