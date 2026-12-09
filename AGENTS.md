@@ -66,6 +66,9 @@ pnpm workspace 모노레포.
 - `@team2/ui` 컴포넌트는 `Name/types.ts`(공통 props) + `Name.tsx`(웹, Tailwind) + `Name.native.tsx`(앱) 구조.
   Next는 `Name.tsx`를, Metro는 `Name.native.tsx`를 고른다. 플랫폼 전용 prop(웹 `className` 등)은 구현 파일에서 확장한다.
 - 디자인 토큰 원본은 `packages/shared/src/tokens.ts`. 웹 `globals.css`의 `@theme`도 같은 값으로 맞춘다 (테스트가 검사).
+  토큰 이름·값은 Figma "Design System" 페이지와 같다. 색은 semantic(`fg-*`/`bg-*`/`border-*`)을 먼저 쓰고,
+  글자는 `Text`의 `variant`(웹 `text-title5_b_16` 등)로만 정한다 (크기·행간·자간 직접 지정 금지).
+  웹은 Tailwind 기본 색·글자 크기를 끄고 간격 단위를 1px로 둬서 `p-16` = 16px처럼 Figma 숫자를 그대로 쓴다.
 - 한 앱에서만 쓰는 코드는 해당 앱에 두고, 두 앱이 함께 쓰게 되면 패키지로 올린다.
 
 ## Commands

@@ -5,6 +5,7 @@
     "moduleSuffixes": [".native", ""],
     "types": []
   },
-  "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]
+  // 진입점에서 import를 따라가며 .native 파일을 고르므로, 웹 전용 파일(X.tsx)은 검사 대상에서 빠진다.
+  "include": ["src/index.ts", "src/svg.native.d.ts"],
+  "exclude": []
 }

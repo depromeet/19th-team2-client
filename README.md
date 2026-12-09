@@ -37,6 +37,32 @@ VS Code는 추천 확장(Biome, Tailwind CSS IntelliSense)을 설치하면 저�
 | `pnpm lint:fix`   | 포맷·import 정렬·Tailwind 클래스 정렬 자동 수정         |
 | `pnpm build`      | 웹 프로덕션 빌드                                        |
 
+### 앱 개발 환경 (iOS 실기기)
+
+스크린타임·라이브 액티비티·카카오/Apple 로그인은 **Expo Go와 시뮬레이터에서 동작하지 않습니다.**
+UI만 만들 때는 Expo Go로 충분하고, 네이티브 기능을 만질 때는 실기기 dev build가 필요합니다.
+
+```bash
+cd apps/mobile
+cp .env.example .env     # APPLE_TEAM_ID, KAKAO_NATIVE_APP_KEY 채우기 (비우면 해당 기능 없이 빌드)
+pnpm ios --device        # = expo run:ios --device. ios/를 생성(prebuild)하고 Xcode로 빌드해 아이폰에 설치
+```
+
+- 처음 한 번 `sudo xcodebuild -license accept`와 Xcode에서 Apple 계정 로그인이 필요합니다.
+- 네이티브 설정은 `apps/mobile/app.config.ts`에서만 바꿉니다. `ios/`, `android/`, `targets/`는 생성물이라 커밋하지 않습니다.
+- **Family Controls(스크린타임) 배포 권한은 Apple 승인 전까지** EAS 빌드(dev client 포함)가 안 되고 로컬 Xcode 빌드만 됩니다.
+  승인은 앱 + 확장 3개(`.ActivityMonitor`, `.ShieldAction`, `.ShieldConfiguration`) 번들 ID 모두 받아야 합니다.
+- 승인 후: `eas build --profile development-device --platform ios` (실기기), `development`는 시뮬레이터용.
+
+| 기능 (노션 명세)               | 라이브러리                                                        |
+| ------------------------------ | ----------------------------------------------------------------- |
+| 스크린타임 앱 선택·사용량·제한 | `react-native-device-activity`                                    |
+| 라이브 액티비티·위젯           | `expo-widgets`                                                    |
+| 소셜 로그인                    | `expo-apple-authentication`, `@react-native-kakao/user`           |
+| 미션 알림                      | `expo-notifications`                                              |
+| 일어나기 미션 걸음 수          | `expo-sensors` (Pedometer)                                        |
+| 토큰 / 설정 저장               | `expo-secure-store` / `@react-native-async-storage/async-storage` |
+
 ## 폴더 구조
 
 ```

@@ -1,16 +1,17 @@
 "use client";
 
 import { cn } from "../cn";
-import type { ButtonProps } from "./types";
+import type { ButtonProps, ButtonVariant } from "./types";
 
 type WebButtonProps = ButtonProps & {
   className?: string;
 };
 
-const variantClass = {
-  primary: "bg-primary text-primary-foreground",
-  secondary: "border border-border bg-background text-foreground",
-} as const;
+const variantClass: Record<ButtonVariant, string> = {
+  primary: "bg-bg-brand-solid text-fg-inverse-primary",
+  secondary: "bg-gray-100 text-fg-neutral-primary",
+  outline: "border border-fg-neutral-primary bg-bg-surface-primary text-fg-neutral-primary",
+};
 
 export function Button({
   label,
@@ -25,8 +26,8 @@ export function Button({
       onClick={onPress}
       disabled={disabled}
       className={cn(
-        "rounded-card px-4 py-3 font-semibold disabled:opacity-50",
-        variantClass[variant],
+        "flex h-52 w-full items-center justify-center rounded-16 px-16 text-title5_b_16",
+        disabled ? "bg-fg-neutral-disabled text-fg-inverse-secondary" : variantClass[variant],
         className,
       )}
     >

@@ -3,38 +3,294 @@
 @source "../../../../packages/ui/src";
 
 /*
- * 디자인 토큰
- * - 값의 원본은 packages/shared/src/tokens.ts (앱과 공유). 바꿀 땐 두 곳을 함께 바꾼다.
- * - Figma 디자인 시스템 토큰이 확정되면 아래 값을 교체한다.
- * - @theme에 정의한 값은 유틸리티로 바로 쓸 수 있다.
- *   예) --color-primary → bg-primary / text-primary, --radius-card → rounded-card
- * - 임의값(bg-[#123456])보다 토큰을 우선 사용한다.
+ * 디자인 토큰 — 원본은 packages/shared/src/tokens.ts (Figma "Design System" 페이지와 같은 이름·값).
+ * - 바꿀 땐 tokens.ts와 이 파일을 함께 바꾼다. 값이 어긋나면 globals.test.ts가 실패한다.
+ * - Tailwind 기본 색·글자 크기·반경·그림자는 끄고 디자인 시스템 값만 쓴다.
+ * - 간격 단위(--spacing)를 1px로 둬서 p-16 = 16px처럼 Figma 숫자를 그대로 쓴다.
+ * - 임의값(bg-[#123456])은 토큰이 없을 때만.
  */
 @theme {
-  /* color */
-  --color-background: #ffffff;
-  --color-foreground: #171717;
-  --color-primary: #2563eb;
-  --color-primary-foreground: #ffffff;
-  --color-muted: #f4f4f5;
-  --color-muted-foreground: #71717a;
-  --color-border: #e4e4e7;
-  --color-danger: #dc2626;
+  --color-*: initial;
+  --text-*: initial;
+  --font-weight-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --spacing: 1px;
 
-  /* radius */
-  --radius-card: 1rem;
+  /* color — semantic. 예) text-fg-neutral-primary, bg-bg-brand-solid, border-border-neutral-tertiary */
+  --color-fg-neutral-primary: #212324;
+  --color-fg-neutral-secondary: #4c4d4f;
+  --color-fg-neutral-tertiary: #808385;
+  --color-fg-neutral-disabled: #bec1c3;
+  --color-fg-inverse-primary: #fffffff5;
+  --color-fg-inverse-secondary: #ffffffde;
+  --color-fg-inverse-tertiary: #ffffff8c;
+  --color-fg-inverse-disabled: #ffffff3d;
+  --color-fg-brand-primary: #2e8bd7;
+  --color-fg-brand-contrast: #073f6e;
+  --color-fg-informative-primary: #2e8bd7;
+  --color-fg-informative-contrast: #073f6e;
+  --color-fg-positive-primary: #00a566;
+  --color-fg-positive-contrast: #0a2b24;
+  --color-fg-secondary-primary: #cc8008;
+  --color-fg-warning-primary: #cb332d;
+  --color-fg-warning-contrast: #6c1917;
+  --color-bg-neutral-primary: #ffffff;
+  --color-bg-neutral-secondary: #f8f8f8;
+  --color-bg-neutral-elevated-primary: #ffffff;
+  --color-bg-neutral-elevated-secondary: #f8f8f8;
+  --color-bg-surface-primary: #ffffff;
+  --color-bg-surface-default-pressed: #e8e8e8;
+  --color-bg-surface-secondary: #f8f8f8;
+  --color-bg-surface-secondary-pressed: #e8e8e8;
+  --color-bg-dimmer: #00000074;
+  --color-bg-brand-weak: #e9f4ff;
+  --color-bg-brand-weak-pressed: #cbd5de;
+  --color-bg-brand-solid: #4fa6f3;
+  --color-bg-brand-solid-pressed: #063760;
+  --color-bg-informative-weak: #f6fbff;
+  --color-bg-informative-weak-pressed: #cbd5de;
+  --color-bg-informative-solid: #4fa6f3;
+  --color-bg-informative-solid-pressed: #063760;
+  --color-bg-positive-weak: #edfaf6;
+  --color-bg-positive-weak-pressed: #bdd6cb;
+  --color-bg-positive-solid: #26d08f;
+  --color-bg-positive-solid-pressed: #09251f;
+  --color-bg-secondary-weak: #fff4de;
+  --color-bg-warning-weak: #fff4f3;
+  --color-bg-warning-weak-pressed: #dec7c6;
+  --color-bg-warning-solid: #ff4d44;
+  --color-bg-warning-solid-pressed: #5e1614;
+  --color-border-neutral-primary: #0000004c;
+  --color-border-neutral-secondary: #0000002c;
+  --color-border-neutral-tertiary: #00000021;
+  --color-border-neutral-disabled: #00000010;
+  --color-border-neutral-inverse-primary: #ffffff61;
+  --color-border-neutral-inverse-secondary: #ffffff3d;
+  --color-border-neutral-inverse-tertiary: #ffffff2e;
+  --color-border-neutral-inverse-disabled: #ffffff21;
+  --color-border-brand-weak: #baddff;
+  --color-border-brand-solid: #4fa6f3;
+  --color-border-informative-weak: #baddff;
+  --color-border-informative-solid: #4fa6f3;
+  --color-border-positive-weak: #8fedc4;
+  --color-border-positive-solid: #26d08f;
+  --color-border-warning-weak: #ffa39d;
+  --color-border-warning-solid: #ff4d44;
+
+  /* color — atomic(palette). semantic에 없는 값이 꼭 필요할 때만 */
+  --color-common-white: #ffffff;
+  --color-common-black: #000000;
+  --color-gray-50: #f8f8f8;
+  --color-gray-70: #f3f3f3;
+  --color-gray-100: #e8e9ea;
+  --color-gray-200: #dddee0;
+  --color-gray-300: #cdcfd1;
+  --color-gray-400: #bec1c3;
+  --color-gray-500: #a1a2a3;
+  --color-gray-600: #808385;
+  --color-gray-700: #636567;
+  --color-gray-800: #4c4d4f;
+  --color-gray-900: #212324;
+  --color-primary-50: #f6fbff;
+  --color-primary-100: #e9f4ff;
+  --color-primary-200: #d5eaff;
+  --color-primary-300: #baddff;
+  --color-primary-400: #9acdfe;
+  --color-primary-500: #75bbfd;
+  --color-primary-600: #4fa6f3;
+  --color-primary-700: #2e8bd7;
+  --color-primary-800: #1d69a5;
+  --color-primary-900: #073f6e;
+  --color-secondary-50: #fffbf2;
+  --color-secondary-100: #fff4de;
+  --color-secondary-200: #ffe8bc;
+  --color-secondary-300: #ffd98d;
+  --color-secondary-400: #ffc75b;
+  --color-secondary-500: #ffb835;
+  --color-secondary-600: #faa70e;
+  --color-secondary-700: #cc8008;
+  --color-secondary-800: #9a5b06;
+  --color-secondary-900: #6b3b06;
+  --color-green-50: #edfaf6;
+  --color-green-100: #d9f6e9;
+  --color-green-200: #c4f2dc;
+  --color-green-300: #8fedc4;
+  --color-green-400: #5fe2b0;
+  --color-green-500: #4bd9a3;
+  --color-green-600: #26d08f;
+  --color-green-700: #00a566;
+  --color-green-800: #00653f;
+  --color-green-900: #0a2b24;
+  --color-red-50: #fff4f3;
+  --color-red-100: #ffe5e3;
+  --color-red-200: #ffc8c4;
+  --color-red-300: #ffa39d;
+  --color-red-400: #ff766e;
+  --color-red-500: #ff6259;
+  --color-red-600: #ff4d44;
+  --color-red-700: #cb332d;
+  --color-red-800: #9a2420;
+  --color-red-900: #6c1917;
+  --color-black-alpha-50: #00000007;
+  --color-black-alpha-100: #0000000c;
+  --color-black-alpha-200: #00000010;
+  --color-black-alpha-300: #00000021;
+  --color-black-alpha-400: #0000002c;
+  --color-black-alpha-500: #0000004c;
+  --color-black-alpha-600: #00000074;
+  --color-black-alpha-700: #000000a2;
+  --color-black-alpha-800: #000000d0;
+  --color-black-alpha-900: #000000e3;
+  --color-white-alpha-50: #ffffff0d;
+  --color-white-alpha-100: #ffffff17;
+  --color-white-alpha-200: #ffffff21;
+  --color-white-alpha-300: #ffffff2e;
+  --color-white-alpha-400: #ffffff3d;
+  --color-white-alpha-500: #ffffff61;
+  --color-white-alpha-600: #ffffff8c;
+  --color-white-alpha-700: #ffffffb2;
+  --color-white-alpha-800: #ffffffde;
+  --color-white-alpha-900: #ffffffeb;
+  --color-white-alpha-1000: #fffffff5;
+  --color-primary-alpha-50: #2e8bd70d;
+  --color-primary-alpha-100: #2e8bd71a;
+  --color-primary-alpha-200: #2e8bd733;
+  --color-primary-alpha-300: #2e8bd74c;
+  --color-primary-alpha-400: #2e8bd766;
+  --color-primary-alpha-500: #2e8bd780;
+  --color-primary-alpha-600: #2e8bd799;
+  --color-primary-alpha-700: #2e8bd7b2;
+  --color-primary-alpha-800: #2e8bd7cc;
+  --color-primary-alpha-900: #2e8bd7e6;
+
+  /* typography. 예) text-title5_b_16 (크기·행간·자간·굵기가 함께 적용) */
+  --text-head1_b_44: 44px;
+  --text-head1_b_44--line-height: 57px;
+  --text-head1_b_44--letter-spacing: -0.44px;
+  --text-head1_b_44--font-weight: 700;
+  --text-head2_b_36: 36px;
+  --text-head2_b_36--line-height: 47px;
+  --text-head2_b_36--letter-spacing: -0.36px;
+  --text-head2_b_36--font-weight: 700;
+  --text-head3_b_32: 32px;
+  --text-head3_b_32--line-height: 42px;
+  --text-head3_b_32--letter-spacing: -0.32px;
+  --text-head3_b_32--font-weight: 700;
+  --text-title1_b_28: 28px;
+  --text-title1_b_28--line-height: 39px;
+  --text-title1_b_28--letter-spacing: -0.28px;
+  --text-title1_b_28--font-weight: 700;
+  --text-title2_b_24: 24px;
+  --text-title2_b_24--line-height: 34px;
+  --text-title2_b_24--letter-spacing: -0.24px;
+  --text-title2_b_24--font-weight: 700;
+  --text-title3_b_20: 20px;
+  --text-title3_b_20--line-height: 28px;
+  --text-title3_b_20--letter-spacing: -0.2px;
+  --text-title3_b_20--font-weight: 700;
+  --text-title4_b_18: 18px;
+  --text-title4_b_18--line-height: 25px;
+  --text-title4_b_18--letter-spacing: -0.18px;
+  --text-title4_b_18--font-weight: 700;
+  --text-title5_b_16: 16px;
+  --text-title5_b_16--line-height: 22px;
+  --text-title5_b_16--letter-spacing: -0.16px;
+  --text-title5_b_16--font-weight: 700;
+  --text-sub1_m_24: 24px;
+  --text-sub1_m_24--line-height: 34px;
+  --text-sub1_m_24--letter-spacing: -0.24px;
+  --text-sub1_m_24--font-weight: 500;
+  --text-sub2_m_20: 20px;
+  --text-sub2_m_20--line-height: 28px;
+  --text-sub2_m_20--letter-spacing: -0.2px;
+  --text-sub2_m_20--font-weight: 500;
+  --text-sub3_m_18: 18px;
+  --text-sub3_m_18--line-height: 25px;
+  --text-sub3_m_18--letter-spacing: -0.18px;
+  --text-sub3_m_18--font-weight: 500;
+  --text-sub4_b_14: 14px;
+  --text-sub4_b_14--line-height: 20px;
+  --text-sub4_b_14--letter-spacing: -0.14px;
+  --text-sub4_b_14--font-weight: 700;
+  --text-body1_m_16: 16px;
+  --text-body1_m_16--line-height: 24px;
+  --text-body1_m_16--letter-spacing: -0.16px;
+  --text-body1_m_16--font-weight: 500;
+  --text-body1_m_14: 14px;
+  --text-body1_m_14--line-height: 20px;
+  --text-body1_m_14--letter-spacing: -0.14px;
+  --text-body1_m_14--font-weight: 500;
+  --text-body2_r_16: 16px;
+  --text-body2_r_16--line-height: 24px;
+  --text-body2_r_16--letter-spacing: -0.16px;
+  --text-body2_r_16--font-weight: 400;
+  --text-body2_r_14: 14px;
+  --text-body2_r_14--line-height: 20px;
+  --text-body2_r_14--letter-spacing: -0.14px;
+  --text-body2_r_14--font-weight: 400;
+  --text-caption1_m_12: 12px;
+  --text-caption1_m_12--line-height: 16px;
+  --text-caption1_m_12--letter-spacing: 0px;
+  --text-caption1_m_12--font-weight: 500;
+  --text-caption2_r_12: 12px;
+  --text-caption2_r_12--line-height: 16px;
+  --text-caption2_r_12--letter-spacing: 0px;
+  --text-caption2_r_12--font-weight: 400;
+  --text-caption1_r_10: 10px;
+  --text-caption1_r_10--line-height: 16px;
+  --text-caption1_r_10--letter-spacing: 0px;
+  --text-caption1_r_10--font-weight: 400;
+
+  /* font weight. 예) font-medium */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+
+  /* radius. 예) rounded-16, rounded-pill */
+  --radius-0: 0px;
+  --radius-4: 4px;
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-20: 20px;
+  --radius-24: 24px;
+  --radius-28: 28px;
+  --radius-32: 32px;
+  --radius-36: 36px;
+  --radius-40: 40px;
+  --radius-pill: 9999px;
+
+  /* spacing. 예) p-16, gap-8, px-side-margin */
+  --spacing-side-margin: 20px;
+  --spacing-top-margin: 24px;
+  --spacing-bottom-margin: 24px;
+  --spacing-section-gap: 32px;
+  --spacing-content-gap: 16px;
+  --spacing-element-gap: 8px;
+  --spacing-bottom-nav-side-margin: 8px;
+  --spacing-bottom-nav-bottom-margin: 16px;
+  --spacing-bottom-nav-content-padding: 16px;
+
+  /* shadow. 예) shadow-normal */
+  --shadow-normal:
+    0px 0px 1px 0px rgba(0, 0, 0, 0.08), 0px 0px 1px 0px rgba(0, 0, 0, 0.08),
+    0px 1px 2px 0px rgba(0, 0, 0, 0.12);
+  --shadow-strong:
+    0px 0px 1px 0px rgba(0, 0, 0, 0.08), 0px 1px 4px 0px rgba(0, 0, 0, 0.08),
+    0px 2px 8px 0px rgba(0, 0, 0, 0.12);
 
   /* breakpoint: 모바일 우선. 서비스 최대 폭 */
   --container-app: 30rem;
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-*: initial;
+  --font-sans: var(--font-spoqa), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
   body {
-    @apply bg-background font-sans text-foreground;
+    @apply bg-bg-neutral-primary font-sans text-fg-neutral-primary;
   }
 }
