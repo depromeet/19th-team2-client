@@ -2,7 +2,10 @@ import { tokens } from "@team2/shared";
 import { Icon, Text } from "@team2/ui";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { enterStagger } from "@/components/motion";
+import { PressableScale } from "@/components/PressableScale";
 import { Screen } from "@/components/Screen";
 import { Toggle } from "@/components/Toggle";
 import { type MissionType, missions } from "@/features/mock/data";
@@ -12,7 +15,7 @@ const catImage = require("../../../assets/images/characters/cat.png");
 
 /** 3.1 미션 홈 */
 export default function MissionsScreen() {
-  const { enabledMissions, toggleMission } = useSettings();
+  const { enabledMissions, toggleMission, missionStats } = useSettings();
   const types = Object.keys(missions) as MissionType[];
   const enabledCount = types.filter((type) => enabledMissions[type]).length;
 
@@ -24,8 +27,8 @@ export default function MissionsScreen() {
 
       {/* 3.1.1 오늘 미션 현황 */}
       <View style={styles.stats}>
-        <StatRow label="오늘 받은 미션" value="3번" />
-        <StatRow label="멈추기 성공 횟수" value="2번" />
+        <StatRow label="오늘 받은 미션" value={`${missionStats.received}번`} />
+        <StatRow label="멈추기 성공 횟수" value={`${missionStats.stopped}번`} />
       </View>
 
       <View style={styles.heading}>
@@ -36,16 +39,20 @@ export default function MissionsScreen() {
       </View>
 
       <View style={styles.grid}>
-        {types.map((type) => {
+        {types.map((type, i) => {
           const on = enabledMissions[type];
           // 3.1.3 최소 1개는 켜져 있어야 랜덤 미션을 보낼 수 있어 마지막 하나는 끌 수 없게 한다 (미정 사항의 임시 처리).
           const locked = on && enabledCount === 1;
           return (
-            <View key={type} style={[styles.card, !on && styles.cardOff]}>
+            <Animated.View
+              key={type}
+              entering={enterStagger(i)}
+              style={[styles.card, !on && styles.cardOff]}
+            >
               <View style={styles.illustration}>
                 <Image source={catImage} style={styles.cat} contentFit="contain" />
                 {/* 3.1.4 미리 해보기: 꺼진 미션도 실행 가능, 기록에는 반영하지 않는다 */}
-                <Pressable
+                <PressableScale
                   accessibilityRole="button"
                   onPress={() =>
                     router.push({ pathname: "/mission/guide", params: { type, preview: "1" } })
@@ -55,7 +62,7 @@ export default function MissionsScreen() {
                   <Text variant="caption2_b_12" color="fg-neutral-secondary">
                     미리해보기
                   </Text>
-                </Pressable>
+                </PressableScale>
               </View>
               <View style={styles.cardFooter}>
                 <View style={styles.flex}>
@@ -72,7 +79,7 @@ export default function MissionsScreen() {
                   accessibilityLabel={`${missions[type].title} 켜기`}
                 />
               </View>
-            </View>
+            </Animated.View>
           );
         })}
       </View>

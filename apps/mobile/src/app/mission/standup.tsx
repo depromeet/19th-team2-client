@@ -3,13 +3,14 @@ import { Text } from "@team2/ui";
 import { Pedometer } from "expo-sensors";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { finishMission, MissionShell } from "@/features/mission/MissionShell";
+import { finishMission, MissionShell, useIsPreview } from "@/features/mission/MissionShell";
 import { Ring } from "@/features/mission/Ring";
 
 const GOAL = 10;
 
 /** 3.3.5 일어나기: 걸음 수를 자동으로 세서 10걸음이면 끝 */
 export default function StandUpScreen() {
+  const preview = useIsPreview();
   const [steps, setSteps] = useState(0);
   const [available, setAvailable] = useState(true);
 
@@ -26,8 +27,8 @@ export default function StandUpScreen() {
   }, []);
 
   useEffect(() => {
-    if (steps >= GOAL) finishMission("standup");
-  }, [steps]);
+    if (steps >= GOAL) finishMission("standup", preview);
+  }, [steps, preview]);
 
   return (
     <MissionShell title="자리에서 일어나기">

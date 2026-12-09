@@ -1,10 +1,10 @@
 import { tokens } from "@team2/shared";
 import { Text } from "@team2/ui";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Screen } from "@/components/Screen";
-import type { MissionType } from "@/features/mock/data";
+import { type MissionType, missions } from "@/features/mock/data";
 
 type MissionShellProps = {
   title: string;
@@ -30,10 +30,30 @@ export function MissionShell({ title, right, children, footer }: MissionShellPro
   );
 }
 
-export function SwitchMission() {
-  // 3.3.2 다른 미션으로 바꾸기. 바꾸기 횟수 제한은 미정이라 두지 않는다.
+/** 미리 해보기(3.1.4)로 들어왔는지. 미리 해보기는 결과를 기록하지 않는다 */
+export function useIsPreview(): boolean {
+  const { preview } = useLocalSearchParams<{ preview?: string }>();
+  return preview === "1";
+}
+
+/** 3.3.2 다른 미션으로 바꾸기: 켜 둔 미션 중 지금과 다른 것으로 안내 화면을 다시 띄운다. 횟수 제한은 미정이라 두지 않는다 */
+export function SwitchMission({ current }: { current?: MissionType }) {
+  const preview = useIsPreview();
+  const { type } = useLocalSearchParams<{ type?: MissionType }>();
+  const now = current ?? type;
+  const others = (Object.keys(missions) as MissionType[]).filter((t) => t !== now);
+  const next = others[Math.floor(Math.random() * others.length)] ?? "quiz";
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.switch}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={() =>
+        router.replace({
+          pathname: "/mission/guide",
+          params: { type: next, preview: preview ? "1" : undefined },
+        })
+      }
+      style={styles.switch}
+    >
       <Text variant="caption5_r_13" color="fg-neutral-tertiary">
         다른 미션으로 바꾸기
       </Text>
@@ -41,8 +61,11 @@ export function SwitchMission() {
   );
 }
 
-export function finishMission(type: MissionType) {
-  router.replace({ pathname: "/mission/result", params: { type } });
+export function finishMission(type: MissionType, preview: boolean) {
+  router.replace({
+    pathname: "/mission/result",
+    params: { type, preview: preview ? "1" : undefined },
+  });
 }
 
 const styles = StyleSheet.create({

@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import { PageDots } from "@/components/PageDots";
-import { finishMission, MissionShell } from "@/features/mission/MissionShell";
+import { finishMission, MissionShell, useIsPreview } from "@/features/mission/MissionShell";
 
 const breathImage = require("../../../assets/images/characters/breath.png");
 const CYCLES = 3;
@@ -17,6 +17,7 @@ const PHASE_SECONDS = 4;
 
 /** 3.3.3 숨 쉬기: 원 애니메이션에 맞춰 4초 들이쉬고·참고·내쉬기를 3번 */
 export default function BreathScreen() {
+  const preview = useIsPreview();
   const [cycle, setCycle] = useState(0);
   const [phase, setPhase] = useState(0);
   const [count, setCount] = useState(PHASE_SECONDS);
@@ -38,11 +39,11 @@ export default function BreathScreen() {
       setCount(PHASE_SECONDS);
       if (phase < PHASES.length - 1) return setPhase(phase + 1);
       setPhase(0);
-      if (cycle + 1 >= CYCLES) finishMission("breath");
+      if (cycle + 1 >= CYCLES) finishMission("breath", preview);
       else setCycle(cycle + 1);
     }, 1000);
     return () => clearTimeout(timer);
-  }, [count, phase, cycle]);
+  }, [count, phase, cycle, preview]);
 
   return (
     <MissionShell

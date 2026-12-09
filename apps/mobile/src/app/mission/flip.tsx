@@ -3,7 +3,7 @@ import { Text } from "@team2/ui";
 import { Accelerometer } from "expo-sensors";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { finishMission, MissionShell } from "@/features/mission/MissionShell";
+import { finishMission, MissionShell, useIsPreview } from "@/features/mission/MissionShell";
 import { Ring } from "@/features/mission/Ring";
 
 const SECONDS = 30;
@@ -12,6 +12,7 @@ const FACE_DOWN_Z = -0.8;
 
 /** 3.3.6 휴대폰 뒤집기: 뒤집어 둔 동안만 30초를 센다 */
 export default function FlipScreen() {
+  const preview = useIsPreview();
   const [faceDown, setFaceDown] = useState(false);
   const [left, setLeft] = useState(SECONDS);
 
@@ -23,13 +24,13 @@ export default function FlipScreen() {
 
   useEffect(() => {
     if (left <= 0) {
-      finishMission("flip");
+      finishMission("flip", preview);
       return;
     }
     if (!faceDown) return;
     const timer = setTimeout(() => setLeft(left - 1), 1000);
     return () => clearTimeout(timer);
-  }, [faceDown, left]);
+  }, [faceDown, left, preview]);
 
   return (
     <MissionShell title="휴대폰 뒤집기">
