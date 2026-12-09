@@ -1,8 +1,16 @@
 import { formatWon, tokens } from "@team2/shared";
 import { Button, Text } from "@team2/ui";
 import { router } from "expo-router";
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useRef, useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import { PageDots } from "@/components/PageDots";
 import { Screen } from "@/components/Screen";
 import { type MissionType, missions } from "@/features/mock/data";
@@ -12,6 +20,9 @@ const PAGES = 3;
 /** 0.2 서비스 소개: 시간=돈 → 미션 → 알림. 건너뛰기는 권한 안내로 */
 export default function IntroScreen() {
   const [page, setPage] = useState(0);
+  const { width } = useWindowDimensions();
+  const pager = useRef<ScrollViewInstance>(null);
+  const goTo = (next: number) => pager.current?.scrollTo({ x: next * width, animated: true });
   const goPermissions = () => router.replace("/permissions");
   const isLast = page === PAGES - 1;
 
@@ -37,12 +48,34 @@ export default function IntroScreen() {
           ) : null}
           <Button
             label={isLast ? "시작하기" : "다음"}
-            onPress={() => (isLast ? goPermissions() : setPage(page + 1))}
+            onPress={() => (isLast ? goPermissions() : goTo(page + 1))}
           />
         </>
       }
     >
-      {page === 0 ? <TimeIsMoney /> : page === 1 ? <MissionIntro /> : <AlertIntro />}
+      {/* 옆으로 넘기거나 다음 버튼으로 이동한다 */}
+      <ScrollView
+        ref={pager}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        style={[styles.pager, { width }]}
+        onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+      >
+        {[
+          <TimeIsMoney key="time" />,
+          <MissionIntro key="mission" />,
+          <AlertIntro key="alert" />,
+        ].map((content, i) => (
+          <View key={content.key} style={[styles.page, { width }]}>
+            {page === i ? (
+              <Animated.View entering={FadeInDown.duration(380)}>{content}</Animated.View>
+            ) : (
+              content
+            )}
+          </View>
+        ))}
+      </ScrollView>
     </Screen>
   );
 }
@@ -164,6 +197,8 @@ function AlertIntro() {
 }
 
 const styles = StyleSheet.create({
+  pager: { marginHorizontal: -tokens.spacing["side-margin"] },
+  page: { paddingHorizontal: tokens.spacing["side-margin"] },
   header: {
     height: 36,
     paddingHorizontal: tokens.spacing["side-margin"],

@@ -2,8 +2,12 @@ import { formatDuration, tokens } from "@team2/shared";
 import { Button, Text } from "@team2/ui";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { AppIcon } from "@/components/AppIcon";
 import { Checkbox } from "@/components/Checkbox";
+import { enterStagger } from "@/components/motion";
+import { PressableScale } from "@/components/PressableScale";
 import { Screen } from "@/components/Screen";
 import { StepBar } from "@/components/StepBar";
 import { TopBar } from "@/components/TopBar";
@@ -51,13 +55,10 @@ export default function SelectAppsScreen() {
         추천 · 내가 가장 오래 쓰는 앱
       </Text>
       <View style={styles.list}>
-        {recommendedApps.map((app) => (
-          <AppRow
-            key={app.id}
-            app={app}
-            checked={selected.includes(app.id)}
-            onPress={() => toggle(app.id)}
-          />
+        {recommendedApps.map((app, i) => (
+          <Animated.View key={app.id} entering={enterStagger(i)}>
+            <AppRow app={app} checked={selected.includes(app.id)} onPress={() => toggle(app.id)} />
+          </Animated.View>
         ))}
       </View>
     </Screen>
@@ -74,13 +75,13 @@ function AppRow({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       onPress={onPress}
       style={styles.row}
     >
-      <View style={styles.appIcon} />
+      <AppIcon app={app} />
       <View style={styles.rowTexts}>
         <Text variant="sub2_b_15">{app.name}</Text>
         <Text variant="caption5_r_13" color="fg-neutral-tertiary">
@@ -88,7 +89,7 @@ function AppRow({
         </Text>
       </View>
       <Checkbox checked={checked} />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -107,13 +108,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: tokens.spacing[16],
     borderRadius: tokens.radius[16],
     backgroundColor: tokens.color["bg-surface-primary"],
-  },
-  // 앱 아이콘은 스크린타임 연동 후 실제 아이콘으로 바뀐다.
-  appIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: tokens.radius[12],
-    backgroundColor: tokens.color["bg-surface-secondary"],
   },
   rowTexts: { flex: 1, gap: tokens.spacing[2] },
 });

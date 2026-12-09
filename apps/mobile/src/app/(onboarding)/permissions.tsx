@@ -3,7 +3,9 @@ import { Button, Icon, Text } from "@team2/ui";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
+import Animated, { ZoomIn } from "react-native-reanimated";
 import { Dialog } from "@/components/Dialog";
+import { enterStagger } from "@/components/motion";
 import { Screen } from "@/components/Screen";
 
 type Status = "idle" | "granted" | "denied";
@@ -58,18 +60,22 @@ export default function PermissionsScreen() {
         </Text>
       </View>
       <View style={styles.cards}>
-        <PermissionCard
-          icon="clock"
-          title="사용 시간 접근 (필수)"
-          description="관리할 앱을 얼마나 썼는지 재요"
-          status={screenTime}
-        />
-        <PermissionCard
-          icon="bell"
-          title="알림 (선택)"
-          description="미션과 사용 시간 알림을 보내요"
-          status={notification}
-        />
+        <Animated.View entering={enterStagger(0)}>
+          <PermissionCard
+            icon="clock"
+            title="사용 시간 접근 (필수)"
+            description="관리할 앱을 얼마나 썼는지 재요"
+            status={screenTime}
+          />
+        </Animated.View>
+        <Animated.View entering={enterStagger(1)}>
+          <PermissionCard
+            icon="bell"
+            title="알림 (선택)"
+            description="미션과 사용 시간 알림을 보내요"
+            status={notification}
+          />
+        </Animated.View>
       </View>
 
       <Dialog
@@ -130,15 +136,19 @@ function PermissionCard({
         </Text>
       </View>
       {status === "granted" ? (
-        <View style={styles.granted} accessibilityLabel="허용됨">
+        <Animated.View
+          entering={ZoomIn.springify().damping(12)}
+          style={styles.granted}
+          accessibilityLabel="허용됨"
+        >
           <Icon name="check" size={14} color="fg-inverse-primary" />
-        </View>
+        </Animated.View>
       ) : status === "denied" ? (
-        <View style={styles.denied}>
+        <Animated.View entering={ZoomIn.springify().damping(12)} style={styles.denied}>
           <Text variant="caption2_b_12" color="fg-inverse-primary">
             허용 안 됨
           </Text>
-        </View>
+        </Animated.View>
       ) : null}
     </View>
   );
