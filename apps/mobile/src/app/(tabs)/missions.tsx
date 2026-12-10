@@ -1,7 +1,6 @@
 import { tokens } from "@team2/shared";
 import { Text } from "@team2/ui";
 import { Image } from "expo-image";
-import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -10,6 +9,7 @@ import { PageDots } from "@/components/PageDots";
 import { PressableScale } from "@/components/PressableScale";
 import { Screen } from "@/components/Screen";
 import { Toggle } from "@/components/Toggle";
+import { openMission } from "@/features/mission/MissionShell";
 import { type MissionType, missions } from "@/features/mock/data";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
@@ -65,9 +65,7 @@ export default function MissionsScreen() {
             <Image source={catImage} style={styles.cat} contentFit="contain" />
             <PressableScale
               accessibilityRole="button"
-              onPress={() =>
-                router.push({ pathname: "/mission/guide", params: { type, preview: "1" } })
-              }
+              onPress={() => openMission(type, { preview: true })}
               style={styles.preview}
             >
               <Text variant="body1_m_14">미리해보기</Text>
@@ -95,7 +93,7 @@ export default function MissionsScreen() {
               <View style={styles.flex}>
                 <Text variant="body1_m_16">{`${missions[type].title} 미션`}</Text>
                 <Text variant="caption2_r_12" color="fg-neutral-tertiary">
-                  {missions[type].steps[0]}
+                  {missions[type].summary}
                 </Text>
               </View>
               <Toggle

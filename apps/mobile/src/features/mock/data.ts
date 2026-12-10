@@ -115,79 +115,49 @@ export const usageByPeriod: Record<Period, number> = {
   month: 2530,
 };
 
-export type MissionType = "quiz" | "breath" | "standup" | "flip";
+export type MissionType = "rest" | "typing" | "walk";
 
 export const missions: Record<
   MissionType,
-  { title: string; description: string; duration: string; steps: string[] }
+  { title: string; description: string; duration: string; summary: string }
 > = {
-  quiz: {
-    title: "상식 퀴즈",
-    description: "짧은 상식 퀴즈를 풀면서\n잠시 다른 생각을 해 보세요.",
-    duration: "1분",
-    steps: ["화면에 나오는 질문을 읽어요", "보기 중 정답을 선택해요", "퀴즈 3문제를 맞히면 끝나요"],
+  rest: {
+    title: "10초 쉬기",
+    description: "휴대폰을 내려놓고\n10초만 쉬어 가세요.",
+    duration: "10초",
+    summary: "원이 숨 쉬는 동안 10초를 기다려요",
   },
-  breath: {
-    title: "숨 쉬기",
-    description: "30초면 끝나요. 화면의 원을 따라\n천천히 숨을 쉬어 보세요.",
+  typing: {
+    title: "문장 따라 쓰기",
+    description: "화면에 뜨는 문장을\n그대로 따라 입력해 보세요.",
     duration: "30초",
-    steps: [
-      "원이 커지면 4초 동안 들이쉬어요",
-      "원이 멈추면 4초 동안 참아요",
-      "원이 작아지면 4초 동안 내쉬어요",
-    ],
+    summary: "화면에 뜨는 문장을 따라 입력해요",
   },
-  standup: {
-    title: "일어나기",
+  walk: {
+    title: "10걸음 걷기",
     description: "자리에서 일어나\n10걸음만 걸어 보세요.",
-    duration: "1분",
-    steps: ["자리에서 일어나요", "10걸음을 걸어요", "걸음 수는 자동으로 세요"],
-  },
-  flip: {
-    title: "휴대폰 뒤집기",
-    description: "30초면 끝나요.\n휴대폰을 뒤집고 30초만 쉬어 보세요.",
     duration: "30초",
-    steps: ["화면이 바닥을 향하도록 뒤집어 주세요", "뒤집은 상태로 30초간 유지해 주세요"],
+    summary: "걸음 수는 만보기가 자동으로 세요",
   },
 };
 
-/** 문제 풀. 미션마다 3문제를 무작위로 뽑는다 */
-export const quizPool = [
+/** 문장 따라 쓰기 미션의 문장. 줄바꿈은 화면 배치용이고 입력에서는 띄어쓰기·줄바꿈을 따지지 않는다 */
+export const typingQuotes: { lines: string[]; author?: string }[] = [
+  { lines: ["짧은 인생은", "시간 낭비에 의해", "더욱 짧아진다"], author: "새뮤얼 존슨" },
   {
-    question: "빛이 태양에서 지구까지\n오는 데 걸리는 시간은?",
-    options: ["약 8초", "약 8분", "약 8시간", "약 8일"],
-    answer: 1,
+    lines: [
+      "그대는 인생을",
+      "사랑하는가?",
+      "그렇다면 시간을",
+      "낭비하지 말라",
+      "시간은 인생을",
+      "구성한 재료니까",
+    ],
+    author: "벤자민 프랭클린",
   },
-  {
-    question: "우리나라에서 가장\n높은 산은?",
-    options: ["지리산", "설악산", "한라산", "백두산"],
-    answer: 2,
-  },
-  {
-    question: "물이 끓는 온도는\n몇 도일까요?",
-    options: ["50도", "80도", "100도", "120도"],
-    answer: 2,
-  },
-  {
-    question: "태양계에서 가장\n큰 행성은?",
-    options: ["지구", "토성", "목성", "해왕성"],
-    answer: 2,
-  },
-  {
-    question: "한글을 만든\n왕은?",
-    options: ["태조", "세종대왕", "정조", "광개토대왕"],
-    answer: 1,
-  },
-  {
-    question: "1년은 며칠일까요?\n(윤년 제외)",
-    options: ["360일", "364일", "365일", "366일"],
-    answer: 2,
-  },
+  { lines: ["하루 3시간의", "무의미한 스크롤은", "1년 뒤", "1095시간의", "후회로 돌아온다"] },
+  { lines: ["당신이 아낀", "그 시간으로", "진짜 당신을", "채우세요"] },
 ];
-
-export function pickQuiz(count = 3) {
-  return [...quizPool].sort(() => Math.random() - 0.5).slice(0, count);
-}
 
 export const profile = {
   nickname: "그만바",

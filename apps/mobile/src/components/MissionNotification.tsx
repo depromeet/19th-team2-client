@@ -1,12 +1,12 @@
 import { costOf, formatWon, tokens } from "@team2/shared";
 import { Text } from "@team2/ui";
-import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { SlideInUp, SlideOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/AppIcon";
 import { EASE_OUT } from "@/components/motion";
+import { openMission } from "@/features/mission/MissionShell";
 import { type MissionType, missions, recommendedApps } from "@/features/mock/data";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
@@ -39,8 +39,8 @@ export function MissionNotification() {
   const open = () => {
     setVisible(false);
     const types = (Object.keys(missions) as MissionType[]).filter((t) => enabledMissions[t]);
-    const type = types[Math.floor(Math.random() * types.length)] ?? "quiz";
-    router.push({ pathname: "/mission/guide", params: { type } });
+    const type = types[Math.floor(Math.random() * types.length)] ?? "rest";
+    openMission(type);
   };
 
   return (

@@ -7,6 +7,8 @@ import { SettingsProvider } from "@/features/settings/SettingsProvider";
 
 SplashScreen.preventAutoHideAsync();
 
+const missionScreens = ["mission/rest", "mission/typing", "mission/walk"] as const;
+
 export default function RootLayout() {
   // config plugin으로 임베드하면 Expo Go에서 폰트가 빠지므로, UI 작업을 Expo Go로도 할 수 있게 런타임에 로드한다.
   const [loaded, error] = useFonts({
@@ -29,12 +31,14 @@ export default function RootLayout() {
         <Stack.Screen name="(onboarding)/login" options={{ animation: "fade" }} />
         <Stack.Screen name="(onboarding)/intro" options={{ animation: "fade" }} />
         <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
-        {/* 미션은 알림을 눌러 끼어드는 흐름이라 아래에서 올라오고, 결과는 장면 전환처럼 */}
-        <Stack.Screen name="mission/guide" options={{ animation: "slide_from_bottom" }} />
-        <Stack.Screen
-          name="mission/result"
-          options={{ animation: "fade", gestureEnabled: false }}
-        />
+        {/* 미션은 알림을 눌러 끼어드는 흐름이라 아래에서 올라온다. 닫기·그만하기로만 끝내야 결과가 기록되므로 쓸어 닫기는 막는다 */}
+        {missionScreens.map((name) => (
+          <Stack.Screen
+            key={name}
+            name={name}
+            options={{ animation: "slide_from_bottom", gestureEnabled: false }}
+          />
+        ))}
       </Stack>
     </SettingsProvider>
   );

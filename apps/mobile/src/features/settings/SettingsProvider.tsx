@@ -48,10 +48,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     x: { ...defaultAppLimit, enabled: false },
   });
   const [enabledMissions, setEnabledMissions] = useState<Record<MissionType, boolean>>({
-    quiz: true,
-    breath: true,
-    standup: true,
-    flip: true,
+    rest: true,
+    typing: true,
+    walk: true,
   });
   const [liveActivity, setLiveActivity] = useState(true);
   const [missionStats, setMissionStats] = useState({ received: 3, stopped: 2 });
