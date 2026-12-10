@@ -139,7 +139,7 @@ function MissionIntro() {
             <View style={styles.missionTexts}>
               <Text variant="title3_b_20">{missions[type].title}</Text>
               <Text variant="body2_r_14" color="fg-neutral-secondary" numberOfLines={1}>
-                {missions[type].steps[0]}
+                {missions[type].summary}
               </Text>
             </View>
             <View style={styles.duration}>
