@@ -176,7 +176,7 @@ function AlertIntro() {
           <View>
             <Text variant="caption1_m_12">{`유튜브로 ${formatWon(10200, { signed: true })}`}</Text>
             <Text variant="caption1_r_10" color="fg-neutral-tertiary">
-              짧은 미션 해 볼까요?
+              30초 미션 해 볼까요?
             </Text>
           </View>
         </View>
