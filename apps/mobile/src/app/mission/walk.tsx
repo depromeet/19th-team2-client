@@ -152,7 +152,7 @@ export default function WalkScreen() {
           <Ring progress={ring1} size={ringSize} big={complete} />
           <Ring progress={ring2} size={ringSize} big />
           <Animated.View style={[styles.intro, introStyle]} accessibilityElementsHidden={count > 0}>
-            <Text variant="title2_b_24" color="fg-inverse-primary" align="center">
+            <Text variant="sub1_m_24" color="fg-inverse-primary" align="center">
               {available
                 ? "만보기가 켜져있어요\n10걸음 걷기 시작!"
                 : "화면을 눌러\n한 걸음씩 세어 보세요"}
