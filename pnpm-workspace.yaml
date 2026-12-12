@@ -14,6 +14,6 @@ catalog:
   expo-image: ~58.0.19
   react: 19.3.0
   react-dom: 19.3.0
-  react-native: 0.88.1
+  react-native: 0.88.2
   typescript: ~6.0.3
   vitest: ^5.1.0
