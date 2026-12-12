@@ -2,7 +2,7 @@ import { costOf, formatWon, tokens } from "@team2/shared";
 import { Button, Icon, Text } from "@team2/ui";
 import { router, useLocalSearchParams } from "expo-router";
 import { type ReactNode, useEffect } from "react";
-import { AccessibilityInfo, BackHandler, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, BackHandler, Text as RNText, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -11,7 +11,7 @@ import Animated, {
   withDelay,
   withTiming,
 } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { PressableScale } from "@/components/PressableScale";
 import { type MissionType, recommendedApps, usageByPeriod } from "@/features/mock/data";
 import { useSettings } from "@/features/settings/SettingsProvider";
@@ -58,6 +58,7 @@ export function MissionShell({
   children,
 }: MissionShellProps) {
   const preview = useIsPreview();
+  const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const { hourlyWage, recordMission } = useSettings();
   const appName = recommendedApps[0]?.name ?? "앱";
@@ -98,11 +99,12 @@ export function MissionShell({
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         {background}
       </View>
-      <SafeAreaView style={styles.flex} edges={["top", "bottom"]}>
+      <SafeAreaView style={styles.flex} edges={["top"]}>
         <View style={styles.topBar}>
           <View style={styles.waste}>
-            <Text variant="body1_m_16" color="fg-neutral-secondary">
-              오늘의 낭비
+            {/* 시안 색 black-alpha-700은 fg 토큰에 없어 겹친 글자로 칠한다 */}
+            <Text variant="body1_m_16">
+              <RNText style={styles.muted}>오늘의 낭비</RNText>
             </Text>
             <Text variant="title5_b_16" color="fg-warning-primary">
               {formatWon(costOf(usageByPeriod.day, hourlyWage), { signed: true })}
@@ -122,18 +124,28 @@ export function MissionShell({
         <View style={styles.flex}>{children}</View>
 
         <Animated.View
-          style={[styles.footer, footerStyle]}
+          // 시안: 아래 여백 24. 홈 인디케이터가 더 크면 그만큼 띄운다
+          style={[
+            styles.footer,
+            { paddingBottom: Math.max(tokens.spacing[24], insets.bottom) },
+            footerStyle,
+          ]}
           pointerEvents={complete ? "auto" : "none"}
           accessibilityElementsHidden={!complete}
           importantForAccessibility={complete ? "auto" : "no-hide-descendants"}
         >
-          <Text
-            variant="body1_m_14"
-            color={tone === "inverse" ? "fg-inverse-primary" : "fg-neutral-secondary"}
-            align="center"
-          >
-            계속 시간 낭비하러 가시겠어요?
-          </Text>
+          {tone === "inverse" ? (
+            // 시안의 overlay 블렌드: 흰 글자가 뒤 배경색을 띤다
+            <View style={styles.overlay}>
+              <Text variant="body1_m_14" color="fg-inverse-primary" align="center">
+                계속 시간 낭비하러 가시겠어요?
+              </Text>
+            </View>
+          ) : (
+            <Text variant="body1_m_14" align="center">
+              <RNText style={styles.muted}>계속 시간 낭비하러 가시겠어요?</RNText>
+            </Text>
+          )}
           {tone === "inverse" ? (
             <PressableScale
               accessibilityRole="button"
@@ -169,9 +181,10 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: tokens.spacing["side-margin"],
     paddingTop: tokens.spacing[12],
-    paddingBottom: tokens.spacing[12],
     gap: tokens.spacing[16],
   },
+  muted: { color: tokens.palette["black-alpha-700"] },
+  overlay: { mixBlendMode: "overlay" },
   whiteButton: {
     height: 52,
     borderRadius: tokens.radius[16],
