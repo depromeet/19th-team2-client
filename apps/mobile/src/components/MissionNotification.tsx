@@ -56,7 +56,7 @@ export function MissionNotification() {
             {`${app.name}으로 ${formatWon(costOf(app.todayMinutes, hourlyWage), { signed: true })}째`}
           </Text>
           <Text variant="caption2_r_12" color="fg-neutral-secondary">
-            30초 미션으로 잠깐 멈춰볼까요?
+            짧은 미션으로 잠깐 멈춰볼까요?
           </Text>
         </View>
         <Text variant="caption2_r_12" color="fg-neutral-tertiary">
