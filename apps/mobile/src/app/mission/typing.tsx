@@ -1,7 +1,15 @@
 import { tokens } from "@team2/shared";
 import { Text } from "@team2/ui";
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, Pressable, Text as RNText, StyleSheet, TextInput, View } from "react-native";
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  Text as RNText,
+  StyleSheet,
+  TextInput,
+  View,
+} from "react-native";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -10,6 +18,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isComposingToward } from "@/features/mission/hangul";
 import { MISSION_EASE, MissionShell } from "@/features/mission/MissionShell";
 import { typingQuotes } from "@/features/mock/data";
@@ -18,6 +27,12 @@ const AUTO_START_MS = 1500;
 const DISSOLVE_MS = 200;
 const DISSOLVE_GAP_MS = 40;
 const LONG_QUOTE_LINES = 6;
+/** 오늘의 낭비 줄 높이 (MissionShell topBar) */
+const TOP_BAR = 56;
+const STAGE_TOP = tokens.spacing[64] + tokens.spacing[40];
+/** 키보드 위로 남길 여백, 올려도 오늘의 낭비 줄을 덮지 않게 하는 한도 */
+const KEYBOARD_GAP = tokens.spacing[16];
+const MAX_LIFT = STAGE_TOP - tokens.spacing[16];
 
 type Phase = "intro" | "typing" | "complete";
 type LetterState = "pending" | "entered" | "wrong";
@@ -28,6 +43,7 @@ const normalize = (text: string) => text.normalize("NFC").replace(/\s/g, "");
 /** 문장 따라 쓰기: 안내 문구 → 흐린 문장 위에 따라 입력 → 다 맞으면 그만하기 */
 export default function TypingScreen() {
   const reduceMotion = useReducedMotion();
+  const insets = useSafeAreaInsets();
   const [quote] = useState(
     () => typingQuotes[Math.floor(Math.random() * typingQuotes.length)] ?? typingQuotes[0],
   );
@@ -115,6 +131,30 @@ export default function TypingScreen() {
     };
   });
 
+  // 긴 문장은 아래쪽 줄·저자·오류 문구가 키보드에 가릴 수 있어, 가리는 만큼만 문장을 올린다
+  const [keyboardTop, setKeyboardTop] = useState<number | null>(null);
+  const [contentHeight, setContentHeight] = useState(0);
+  useEffect(() => {
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const show = Keyboard.addListener(showEvent, (e) => setKeyboardTop(e.endCoordinates.screenY));
+    const hide = Keyboard.addListener(hideEvent, () => setKeyboardTop(null));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  const contentBottom = insets.top + TOP_BAR + STAGE_TOP + contentHeight;
+  const lift =
+    keyboardTop === null
+      ? 0
+      : Math.min(MAX_LIFT, Math.max(0, contentBottom + KEYBOARD_GAP - keyboardTop));
+  const lifted = useSharedValue(0);
+  useEffect(() => {
+    lifted.value = withTiming(lift, { duration: 250, easing: MISSION_EASE });
+  }, [lift, lifted]);
+  const stageStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -lifted.value }] }));
+
   const long = lines.length >= LONG_QUOTE_LINES;
 
   return (
@@ -127,7 +167,7 @@ export default function TypingScreen() {
       }
       complete={phase === "complete"}
     >
-      <View style={styles.stage}>
+      <Animated.View style={[styles.stage, stageStyle]}>
         <Animated.View
           style={[styles.layer, introStyle]}
           pointerEvents={phase === "intro" ? "auto" : "none"}
@@ -148,68 +188,73 @@ export default function TypingScreen() {
           pointerEvents={phase === "typing" ? "auto" : "none"}
           accessibilityElementsHidden={phase === "intro"}
         >
-          <View style={styles.writing}>
-            {slots.map((row, rowIndex) => (
-              <Text
-                // biome-ignore lint/suspicious/noArrayIndexKey: 문장 줄은 순서가 바뀌지 않는다
-                key={rowIndex}
-                variant={long ? "title1_b_28" : "head2_b_36"}
-                color="fg-inverse-disabled"
-                align="center"
-              >
-                {row.map(({ char, index }, charIndex) => {
-                  if (index === null) return char;
-                  const state = stateOf(index);
-                  return (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: 한 줄 안 글자 위치가 곧 정체성이다
-                    <RNText key={charIndex} style={letterStyles[state]}>
-                      {state === "pending" ? char : value[index]}
-                    </RNText>
-                  );
-                })}
-              </Text>
-            ))}
-            {overflow ? (
-              <Text
-                variant={long ? "title1_b_28" : "head2_b_36"}
-                color="fg-warning-primary"
-                align="center"
-              >
-                <RNText style={letterStyles.wrong}>{overflow}</RNText>
-              </Text>
-            ) : null}
-            {/* 보이지 않는 입력칸을 문장 위에 겹쳐서, 문장을 누르면 키보드가 올라온다 */}
-            <TextInput
-              ref={inputRef}
-              style={styles.input}
-              onChangeText={setRaw}
-              editable={phase === "typing"}
-              autoCorrect={false}
-              autoCapitalize="none"
-              autoComplete="off"
-              spellCheck={false}
-              caretHidden
-              contextMenuHidden
-              returnKeyType="done"
-              accessibilityLabel={`${lines.join(" ")}. 띄어쓰기와 줄바꿈은 자동으로 처리돼요. 문장부호를 포함해 그대로 입력하세요.`}
-            />
-          </View>
-          {quote?.author ? (
-            <View style={styles.author}>
-              <Text variant="body2_r_14" color="fg-inverse-secondary" align="center">
-                {quote.author}
-              </Text>
+          <View
+            style={styles.content}
+            onLayout={(e) => setContentHeight(e.nativeEvent.layout.height)}
+          >
+            <View style={styles.writing}>
+              {slots.map((row, rowIndex) => (
+                <Text
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 문장 줄은 순서가 바뀌지 않는다
+                  key={rowIndex}
+                  variant={long ? "title1_b_28" : "head2_b_36"}
+                  color="fg-inverse-disabled"
+                  align="center"
+                >
+                  {row.map(({ char, index }, charIndex) => {
+                    if (index === null) return char;
+                    const state = stateOf(index);
+                    return (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: 한 줄 안 글자 위치가 곧 정체성이다
+                      <RNText key={charIndex} style={letterStyles[state]}>
+                        {state === "pending" ? char : value[index]}
+                      </RNText>
+                    );
+                  })}
+                </Text>
+              ))}
+              {overflow ? (
+                <Text
+                  variant={long ? "title1_b_28" : "head2_b_36"}
+                  color="fg-warning-primary"
+                  align="center"
+                >
+                  <RNText style={letterStyles.wrong}>{overflow}</RNText>
+                </Text>
+              ) : null}
+              {/* 보이지 않는 입력칸을 문장 위에 겹쳐서, 문장을 누르면 키보드가 올라온다 */}
+              <TextInput
+                ref={inputRef}
+                style={styles.input}
+                onChangeText={setRaw}
+                editable={phase === "typing"}
+                autoCorrect={false}
+                autoCapitalize="none"
+                autoComplete="off"
+                spellCheck={false}
+                caretHidden
+                contextMenuHidden
+                returnKeyType="done"
+                accessibilityLabel={`${lines.join(" ")}. 띄어쓰기와 줄바꿈은 자동으로 처리돼요. 문장부호를 포함해 그대로 입력하세요.`}
+              />
             </View>
-          ) : null}
-          <View style={styles.feedback} accessibilityLiveRegion="polite">
-            {hasWrong ? (
-              <Text variant="body2_r_14" color="fg-warning-primary" align="center">
-                문장과 다른 글자가 있어요. 다시 확인해주세요.
-              </Text>
+            {quote?.author ? (
+              <View style={styles.author}>
+                <Text variant="body2_r_14" color="fg-inverse-secondary" align="center">
+                  {quote.author}
+                </Text>
+              </View>
             ) : null}
+            <View style={styles.feedback} accessibilityLiveRegion="polite">
+              {hasWrong ? (
+                <Text variant="body2_r_14" color="fg-warning-primary" align="center">
+                  문장과 다른 글자가 있어요. 다시 확인해주세요.
+                </Text>
+              ) : null}
+            </View>
           </View>
         </Animated.View>
-      </View>
+      </Animated.View>
     </MissionShell>
   );
 }
@@ -229,11 +274,12 @@ const styles = StyleSheet.create({
     experimental_backgroundImage: `radial-gradient(ellipse 74% 60% at 63% 42%, ${tokens.palette["secondary-500"]} 0%, ${tokens.palette["secondary-500"]}00 100%)`,
   },
   stage: {
-    marginTop: tokens.spacing[64] + tokens.spacing[40],
+    marginTop: STAGE_TOP,
     marginHorizontal: tokens.spacing["side-margin"],
     minHeight: 180,
   },
   layer: { ...StyleSheet.absoluteFill, alignItems: "center" },
+  content: { alignItems: "center" },
   writing: { maxWidth: 300 },
   input: { ...StyleSheet.absoluteFill, opacity: 0.01, color: "transparent" },
   author: { marginTop: tokens.spacing[16] },
