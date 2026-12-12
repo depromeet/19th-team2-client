@@ -143,7 +143,7 @@ export const missions: Record<
 
 /** 문장 따라 쓰기 미션의 문장. 줄바꿈은 화면 배치용이고 입력에서는 띄어쓰기·줄바꿈을 따지지 않는다 */
 export const typingQuotes: { lines: string[]; author?: string }[] = [
-  { lines: ["짧은 인생은", "시간 낭비에 의해", "더욱 짧아진다"], author: "새뮤얼 존슨" },
+  { lines: ["짧은 인생은", "시간 낭비에 의해", "더욱 짧아진다."], author: "새뮤얼 존슨" },
   {
     lines: [
       "그대는 인생을",

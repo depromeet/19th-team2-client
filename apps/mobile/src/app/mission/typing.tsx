@@ -29,7 +29,8 @@ const DISSOLVE_GAP_MS = 40;
 const LONG_QUOTE_LINES = 6;
 /** 오늘의 낭비 줄 높이 (MissionShell topBar) */
 const TOP_BAR = 56;
-const STAGE_TOP = tokens.spacing[64] + tokens.spacing[40];
+/** 시안: 안전 영역 위쪽에서 180px 아래에 문장이 시작한다 */
+const STAGE_TOP = 180 - TOP_BAR;
 /** 키보드 위로 남길 여백, 올려도 오늘의 낭비 줄을 덮지 않게 하는 한도 */
 const KEYBOARD_GAP = tokens.spacing[16];
 const MAX_LIFT = STAGE_TOP - tokens.spacing[16];
@@ -177,9 +178,12 @@ export default function TypingScreen() {
             accessibilityLabel="문장 따라 쓰기 시작"
             onPress={() => setPhase("typing")}
           >
-            <Text variant="title1_b_28" color="fg-inverse-primary" align="center">
-              {"화면에 뜨는 문장을\n따라 입력해주세요"}
-            </Text>
+            {/* 시안의 overlay 블렌드: 흰 글자가 뒤 배경색을 띠게 한다 */}
+            <View style={styles.overlay}>
+              <Text variant="title1_b_28" color="fg-inverse-primary" align="center">
+                {"화면에 뜨는 문장을\n따라 입력해주세요"}
+              </Text>
+            </View>
           </Pressable>
         </Animated.View>
 
@@ -239,8 +243,8 @@ export default function TypingScreen() {
               />
             </View>
             {quote?.author ? (
-              <View style={styles.author}>
-                <Text variant="body2_r_14" color="fg-inverse-secondary" align="center">
+              <View style={[styles.author, styles.overlay]}>
+                <Text variant="body1_m_14" color="fg-inverse-primary" align="center">
                   {quote.author}
                 </Text>
               </View>
@@ -283,5 +287,6 @@ const styles = StyleSheet.create({
   writing: { maxWidth: 300 },
   input: { ...StyleSheet.absoluteFill, opacity: 0.01, color: "transparent" },
   author: { marginTop: tokens.spacing[16] },
+  overlay: { mixBlendMode: "overlay" },
   feedback: { marginTop: tokens.spacing[20], minHeight: 20 },
 });
