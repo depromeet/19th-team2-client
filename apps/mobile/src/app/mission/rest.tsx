@@ -1,7 +1,8 @@
 import { tokens } from "@team2/shared";
 import { Text } from "@team2/ui";
+import { Image } from "expo-image";
 import { useEffect, useState } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -16,7 +17,9 @@ import { MISSION_EASE, MISSION_EASE_IN_OUT, MissionShell } from "@/features/miss
 
 const SECONDS = 10;
 const INTRO_MS = 1400;
-const ORB_MAX = 300;
+/** 시안 "Orb / Soft edge": 선형 그라데이션 원을 가장자리로 갈수록 흐려지게 가린 것. RN에는 마스크가 없어 합친 이미지로 쓴다 */
+const ORB = require("../../../assets/images/missions/rest/orb.png");
+const ORB_SIZE = 280;
 
 const enter = numberEnter({
   distance: 3,
@@ -30,7 +33,6 @@ type Phase = "intro" | "counting" | "complete";
 
 /** 10초 쉬기: 안내 문구 → 숨 쉬는 원 안에서 10초 카운트다운 → 그만하기 */
 export default function RestScreen() {
-  const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const [phase, setPhase] = useState<Phase>("intro");
   const [left, setLeft] = useState(SECONDS);
@@ -87,8 +89,6 @@ export default function RestScreen() {
     ],
   }));
 
-  const orbSize = Math.min(width * 0.78, ORB_MAX);
-
   return (
     <MissionShell
       background={<View style={styles.background} />}
@@ -105,8 +105,10 @@ export default function RestScreen() {
           </Text>
         </Animated.View>
 
-        <View style={{ width: orbSize, height: orbSize }}>
-          <Animated.View style={[styles.orb, orbStyle]} />
+        <View style={styles.orbWrap}>
+          <Animated.View style={[StyleSheet.absoluteFill, orbStyle]}>
+            <Image source={ORB} style={StyleSheet.absoluteFill} contentFit="contain" />
+          </Animated.View>
           {phase === "intro" ? null : (
             <View style={styles.count} accessibilityLiveRegion="polite">
               <Animated.View key={left} entering={enter} exiting={exit} style={styles.number}>
@@ -125,15 +127,11 @@ export default function RestScreen() {
 const styles = StyleSheet.create({
   background: {
     flex: 1,
-    experimental_backgroundImage: `radial-gradient(ellipse 95% 89% at 88% 8%, ${tokens.palette["primary-500"]} 0%, ${tokens.palette["primary-50"]} 100%)`,
+    experimental_backgroundImage: `radial-gradient(ellipse 94% 94% at 88% 8%, ${tokens.palette["primary-500"]} 0%, ${tokens.palette["primary-50"]} 100%)`,
   },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   intro: { position: "absolute", top: tokens.spacing[64], left: 0, right: 0 },
-  orb: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: tokens.radius.pill,
-    experimental_backgroundImage: `linear-gradient(169deg, ${tokens.palette["primary-500"]} 0%, ${tokens.palette["primary-500"]} 47%, ${tokens.palette["secondary-200"]} 100%)`,
-  },
+  orbWrap: { width: ORB_SIZE, height: ORB_SIZE },
   count: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   number: { position: "absolute" },
 });

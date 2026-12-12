@@ -68,12 +68,21 @@ export default function WalkScreen() {
     let subscription: { remove: () => void } | null = null;
     let cancelled = false;
     (async () => {
-      const ok = await Pedometer.isAvailableAsync();
+      const ok = await Pedometer.isAvailableAsync().catch(() => false);
       if (cancelled) return;
-      setAvailable(ok);
-      if (!ok) return;
-      await Pedometer.requestPermissionsAsync();
+      if (!ok) {
+        setAvailable(false);
+        return;
+      }
+      // 권한을 거부하면 걸음이 들어오지 않아 미션을 끝낼 수 없으니 화면 누르기로 센다
+      const { granted } = await Pedometer.requestPermissionsAsync().catch(() => ({
+        granted: false,
+      }));
       if (cancelled) return;
+      if (!granted) {
+        setAvailable(false);
+        return;
+      }
       subscription = Pedometer.watchStepCount((result) => setSteps(result.steps));
     })();
     return () => {
@@ -143,7 +152,7 @@ export default function WalkScreen() {
           <Ring progress={ring1} size={ringSize} big={complete} />
           <Ring progress={ring2} size={ringSize} big />
           <Animated.View style={[styles.intro, introStyle]} accessibilityElementsHidden={count > 0}>
-            <Text variant="title2_b_24" color="fg-inverse-primary" align="center">
+            <Text variant="sub1_m_24" color="fg-inverse-primary" align="center">
               {available
                 ? "만보기가 켜져있어요\n10걸음 걷기 시작!"
                 : "화면을 눌러\n한 걸음씩 세어 보세요"}

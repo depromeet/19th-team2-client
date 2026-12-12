@@ -30,7 +30,7 @@ export default function PermissionsScreen() {
     setModal(null);
     const ok = await askOs(
       "'pauz'이(가) 스크린 타임에 접근하려고 합니다",
-      "허용하면 이 앱이 사용자의 활동 데이터를 보고, 콘텐츠를 제한하며, 앱 및 웹사이트 사용을 제한할 수 있습니다.",
+      "권한을 허용하면 앱 사용 데이터를 확인하고, 콘텐츠 및 앱 사용을 제한할 수 있어요.",
       "허용 안 함",
       "허용",
     );
@@ -41,9 +41,9 @@ export default function PermissionsScreen() {
   const requestNotification = async () => {
     const ok = await askOs(
       "'pauz'에서 알림을 보내고자 합니다",
-      "경고, 사운드 및 아이콘 배지가 알림에 포함될 수 있습니다.",
-      "허용 안 함",
-      "허용",
+      "권한을 허용하면 알림, 사운드 및 앱 아이콘 배지를 통해 안내를 받을 수 있어요.",
+      "나중에 하기",
+      "설정 바로 가기",
     );
     setNotification(ok ? "granted" : "denied");
     if (ok) router.replace("/select-apps");
