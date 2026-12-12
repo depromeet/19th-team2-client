@@ -2,7 +2,7 @@ import { costOf, formatWon, tokens } from "@team2/shared";
 import { Button, Icon, Text } from "@team2/ui";
 import { router, useLocalSearchParams } from "expo-router";
 import { type ReactNode, useEffect } from "react";
-import { AccessibilityInfo, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, BackHandler, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -82,6 +82,16 @@ export function MissionShell({
     if (!preview) recordMission(stopped);
     router.back();
   };
+
+  // Android 뒤로가기도 닫기(X)와 같게 "계속 사용"으로 기록한다. iOS는 쓸어 닫기를 막아 두었다
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!preview) recordMission(false);
+      router.back();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [preview, recordMission]);
 
   return (
     <View style={styles.flex}>
