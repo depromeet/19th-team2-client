@@ -68,12 +68,21 @@ export default function WalkScreen() {
     let subscription: { remove: () => void } | null = null;
     let cancelled = false;
     (async () => {
-      const ok = await Pedometer.isAvailableAsync();
+      const ok = await Pedometer.isAvailableAsync().catch(() => false);
       if (cancelled) return;
-      setAvailable(ok);
-      if (!ok) return;
-      await Pedometer.requestPermissionsAsync();
+      if (!ok) {
+        setAvailable(false);
+        return;
+      }
+      // 권한을 거부하면 걸음이 들어오지 않아 미션을 끝낼 수 없으니 화면 누르기로 센다
+      const { granted } = await Pedometer.requestPermissionsAsync().catch(() => ({
+        granted: false,
+      }));
       if (cancelled) return;
+      if (!granted) {
+        setAvailable(false);
+        return;
+      }
       subscription = Pedometer.watchStepCount((result) => setSteps(result.steps));
     })();
     return () => {
