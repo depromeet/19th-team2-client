@@ -11,7 +11,7 @@ done
 
 if ! echo "$branch" | grep -Eq "$pattern"; then
   echo "✖ 브랜치 이름 규칙 위반: '$branch'"
-  echo "  형식: feat|fix|chore|docs|refactor/설명 (소문자 kebab-case, 예: feat/group-buy-detail)"
+  echo "  형식: feat|fix|chore|docs|refactor/설명 (소문자 kebab-case, 예: feat/mission-walk)"
   echo "  이름 변경: git branch -m <새-이름>"
   exit 1
 fi
