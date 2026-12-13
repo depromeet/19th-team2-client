@@ -26,10 +26,8 @@ export default function RootLayout() {
   return (
     <SettingsProvider>
       <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
-        {/* 단계가 바뀌는 지점(인트로→로그인→소개, 온보딩→탭)은 밀어내기보다 장면 전환처럼 보이게 */}
-        <Stack.Screen name="(onboarding)/splash" options={{ animation: "fade" }} />
-        <Stack.Screen name="(onboarding)/login" options={{ animation: "fade" }} />
-        <Stack.Screen name="(onboarding)/intro" options={{ animation: "fade" }} />
+        {/* 온보딩→탭은 밀어내기보다 장면 전환처럼 보이게. 온보딩 안쪽 전환은 (onboarding)/_layout.tsx에서 정한다 */}
+        <Stack.Screen name="(onboarding)" options={{ animation: "fade" }} />
         <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
         {/* 미션은 알림을 눌러 끼어드는 흐름이라 아래에서 올라온다. 닫기·그만하기로만 끝내야 결과가 기록되므로 쓸어 닫기는 막는다 */}
         {missionScreens.map((name) => (
