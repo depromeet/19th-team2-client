@@ -18,13 +18,16 @@ Codex는 이 파일을 직접 읽고, Claude Code는 `CLAUDE.md`에서 `@AGENTS.
 
 ## 제품 맥락
 
-- 사용자는 **X(트위터) 링크를 타고 로그인 없이** 공구 페이지로 처음 들어온다.
-  → 공구 상세 같은 진입 페이지는 Server Component로 렌더링하고, `generateMetadata`로
-  OG/Twitter 카드 메타데이터(title, description, image)를 반드시 채운다.
-  → 진입 페이지의 클라이언트 JS·첫 로딩 비용을 늘리는 변경은 이유를 PR에 적는다.
-- 배포는 Vercel(`apps/web`). PR마다 Preview URL이 생기며 디자인 QA에 쓴다.
-- 앱(`apps/mobile`)은 Expo. 웹과 **로직·타입·토큰·컴포넌트 props는 공유**하고, 렌더링만 플랫폼별로 나눈다.
-  웹에는 react-native-web을 넣지 않는다 (진입 페이지 JS·RSC 비용 때문).
+- 제품은 **pauz** 앱(`apps/mobile`, Expo): 다른 앱에 쓴 시간을 내 시급으로 바꿔 보여 주고,
+  정해 둔 시간이 지나면 짧은 미션(10초 쉬기·문장 따라 쓰기·10걸음 걷기)으로 잠깐 멈추게 한다.
+- 디자인 기준은 **Figma HandOff 시안**이다. 프로토타입·기존 구현과 시안이 다르면 시안에 맞춘다.
+  시안이 낡았거나(예: 예전 미션) 디자인 시스템에 없는 값이면 임의로 정하지 말고 사용자에게 알린다.
+- 웹(`apps/web`)은 **역할 미정**이다. Next.js 뼈대만 있고, 역할이 정해지면 이 절을 갱신한다.
+  웹을 만들게 되면 공개 진입 페이지는 Server Component + `generateMetadata`(OG)로 만들고, 배포는 Vercel(브랜치마다 Preview URL).
+- 웹과 앱은 **로직·타입·토큰·컴포넌트 props를 공유**하고, 렌더링만 플랫폼별로 나눈다.
+  웹에는 react-native-web을 넣지 않는다 (웹 JS·RSC 비용 때문).
+- 서버·스크린타임 연동 전이라 앱 데이터는 `apps/mobile/src/features/mock`과 `SettingsProvider`(메모리)에서 나온다.
+  연동할 때는 이 두 곳만 바꾸고 화면 코드는 그대로 두는 방향으로 만든다.
 
 ## Stack
 
@@ -36,6 +39,7 @@ pnpm workspace 모노레포.
 | `apps/mobile`     | Expo SDK 58 + Expo Router 앱                                          |
 | `packages/shared` | `@team2/shared` — 타입, API·queryOptions, 유틸, 디자인 토큰 (UI 없음) |
 | `packages/ui`     | `@team2/ui` — 공용 컴포넌트. `X.tsx`(웹) / `X.native.tsx`(앱)         |
+| `apps/ut`         | 11/28 UT용 정적 페이지. 워크스페이스 패키지 아님, UT 후 삭제          |
 
 ### Web (`apps/web`)
 
@@ -43,7 +47,7 @@ pnpm workspace 모노레포.
 - 스타일: Tailwind CSS v4 (디자인 토큰은 `src/app/globals.css`의 `@theme`에 정의)
 - 서버 상태: TanStack Query v5 (`src/lib/queryClient.ts`, `src/app/providers.tsx`)
 - 클라이언트 상태: **전역 상태 라이브러리 없음.** `useState`/URL 상태로 해결한다.
-  "로그인 전 담은 상품을 로그인 후에도 유지" 같은 요구가 생기면 그때 Zustand 도입을 제안한다 (임의 도입 금지).
+  여러 화면이 오래 공유해야 하는 상태가 생기면 그때 Zustand 도입을 제안한다 (임의 도입 금지).
 - 린트·포맷: **Biome** (`biome.json`) — ESLint/Prettier 사용 안 함. Tailwind 클래스 정렬도 Biome 규칙(`useTailwindSortedClasses`)이 처리.
 - 테스트: Vitest + Testing Library
 - 패키지 매니저: **pnpm** (`packageManager` 필드로 고정). npm/yarn 사용 금지. · Node 22 (`.nvmrc`)
@@ -52,10 +56,14 @@ pnpm workspace 모노레포.
 
 - Expo SDK 58 · React Native 0.88 · Expo Router (라우트는 `apps/mobile/src/app/`)
 - 스타일: 지금은 `StyleSheet` + `@team2/shared`의 `tokens`. (NativeWind는 Tailwind v4 지원판이 정식 출시되면 검토)
+- 상태: 앱 설정(시급·제한 앱·켜 둔 미션·미션 기록)은 `features/settings/SettingsProvider`(React Context). 전역 상태 라이브러리는 쓰지 않는다.
+- 모션: Reanimated. 공통 곡선·길이는 `src/components/motion.ts`, 미션 화면은 `MISSION_EASE`. 미션 화면은 `useReducedMotion()`을 따른다.
+- 미션: 화면은 `src/app/mission/<type>.tsx`, 공통 틀·기록은 `features/mission/MissionShell`. 새 미션 추가 순서는 README "apps/mobile > 미션".
+- 앱 폴더 구조·화면 흐름은 README "apps/mobile"에 있다.
 - **Expo는 SDK마다 API가 바뀐다.** 코드 작성 전 `https://docs.expo.dev/versions/v58.0.0/` 또는
   `https://docs.expo.dev/llms.txt`를 확인한다.
 - 네이티브 의존성은 `pnpm add` 대신 `apps/mobile`에서 `pnpm exec expo install <pkg>` (SDK 호환 버전 자동 선택).
-- `ios/`, `android/`는 생성물(CNG)이라 커밋·직접 수정 금지. 네이티브 설정은 `app.json`과 config plugin으로.
+- `ios/`, `android/`는 생성물(CNG)이라 커밋·직접 수정 금지. 네이티브 설정은 `app.json`(정적)과 `app.config.ts`(환경 변수·플러그인·App Group)로.
 - 여러 패키지가 함께 쓰는 버전(react, react-native, typescript, @types/react 등)은 `pnpm-workspace.yaml`의
   `catalog:`에서만 고친다. SDK를 올릴 때 `expo install --check`가 알려주는 버전을 catalog에 반영한다.
 - 빌드 설정은 `apps/mobile/eas.json` (development = dev client 빌드, preview = 내부 배포, production = 스토어).
@@ -105,13 +113,13 @@ src/
 
 ## Code conventions
 
-- 기본은 **Server Component**. 상태·이벤트·브라우저 API가 필요할 때만 `"use client"`, 범위는 잎(leaf) 컴포넌트로 좁힌다.
+- (웹) 기본은 **Server Component**. 상태·이벤트·브라우저 API가 필요할 때만 `"use client"`, 범위는 잎(leaf) 컴포넌트로 좁힌다.
 - 컴포넌트: `PascalCase.tsx`, named export. Next 라우트 파일(`page.tsx`, `layout.tsx` 등)만 default export.
 - 훅: `useXxx.ts` · 유틸: `camelCase.ts` · 테스트: 대상 옆 `*.test.ts(x)`.
 - `any` 금지 → `unknown` + 타입 가드. props 타입은 `type XxxProps = {...}`.
 - TanStack Query: 쿼리 키·fetch는 `features/<domain>/api/`에 `queryOptions()`로 정의해 재사용한다.
   컴포넌트에서 `useQuery({ queryKey: [...], queryFn })`를 직접 인라인으로 만들지 않는다.
-- 스타일: Tailwind 유틸리티 클래스만 사용 (CSS Modules/styled 금지). 색·반경 등은 `globals.css`의 `@theme` 토큰을 쓰고
+- (웹) 스타일: Tailwind 유틸리티 클래스만 사용 (CSS Modules/styled 금지). 색·반경 등은 `globals.css`의 `@theme` 토큰을 쓰고
   임의값(`bg-[#123456]`)은 토큰이 없을 때만. 조건부/외부 className 병합은 `cn()` (`@/lib/cn`, clsx + tailwind-merge).
 - 환경변수: 클라이언트 노출은 `NEXT_PUBLIC_` 접두사 필수. `.env*` 파일은 커밋/열람 금지.
 - 주석은 "왜"만 적고 "무엇"은 코드로 표현.
@@ -119,9 +127,9 @@ src/
 ## Git workflow (3인 협업)
 
 - `main` 하나 + 기능 브랜치. `main`은 **PR로만 병합**, **squash merge**.
-- 브랜치 이름: `feat/설명`, `fix/설명`, `chore/설명`, `docs/설명`, `refactor/설명` (예: `feat/group-buy-detail`).
+- 브랜치 이름: `feat/설명`, `fix/설명`, `chore/설명`, `docs/설명`, `refactor/설명` (예: `feat/mission-walk`).
   이슈 도구가 정해지면 이슈 번호를 붙인다.
-- 커밋 메시지: `feat:` `fix:` `chore:` `docs:` `refactor:` 접두어 (예: `feat: 공구 상세 페이지 추가`).
+- 커밋 메시지: `feat:` `fix:` `chore:` `docs:` `refactor:` 접두어 (예: `feat: 10걸음 걷기 미션 추가`).
   형식은 `.gitmessage` 템플릿 참고 (`<접두어>: <제목>` + 선택 본문 "왜" + 선택 꼬리말 `closes #N`).
   `pnpm install` 시 `git commit`에 템플릿이 자동 적용된다.
 - PR: `.github/pull_request_template.md`(무엇을 / 왜 / 확인 방법 / 스크린샷) 작성. **승인 1명 이상**이면 병합.

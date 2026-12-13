@@ -19,7 +19,7 @@ jobs:
           BRANCH: ${{ github.head_ref }}
         run: |
           if ! echo "$BRANCH" | grep -Eq '^(feat|fix|chore|docs|refactor)/[a-z0-9][a-z0-9._-]*$'; then
-            echo "::error::브랜치 이름 규칙 위반: '$BRANCH' (형식: feat|fix|chore|docs|refactor/설명, 예: feat/group-buy-detail)"
+            echo "::error::브랜치 이름 규칙 위반: '$BRANCH' (형식: feat|fix|chore|docs|refactor/설명, 예: feat/mission-walk)"
             exit 1
           fi
 
