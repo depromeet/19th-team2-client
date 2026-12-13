@@ -1,38 +1,41 @@
 # 19th-team2-client
 
-디프만 19기 2팀 프론트엔드 — X 링크로 로그인 없이 들어오는 공구 페이지 서비스
+디프만 19기 2팀 프론트엔드 — **pauz**: 다른 앱에 흘려보낸 시간을 내 시급으로 바꿔 보여 주고, 정해 둔 시간이 지나면 짧은 미션으로 잠깐 멈추게 하는 앱
+
+- 앱(`apps/mobile`): Expo로 만드는 pauz 본체. 지금 개발의 중심이다.
+- 웹(`apps/web`): **역할 미정.** Next.js 뼈대(빈 화면, 토큰, Provider)만 있다. 역할이 정해지면 이 문서와 `AGENTS.md`를 갱신한다.
+- UT(`apps/ut`): 11/28 UT용 정적 페이지. UT가 끝나면 지운다 ([apps/ut/README.md](apps/ut/README.md)).
 
 ## 기술 스택
 
-| 항목            | 선택                                 | 이유                                                                   |
-| --------------- | ------------------------------------ | ---------------------------------------------------------------------- |
-| 프레임워크      | Next.js 16 (App Router) + TypeScript | 첫 화면이 X 링크 진입 공구 페이지 → 링크 미리보기(OG)와 첫 로딩이 중요 |
-| 패키지 매니저   | pnpm                                 |                                                                        |
-| 스타일          | Tailwind CSS v4                      | 디자인 시스템 토큰을 옮기기 쉬움                                       |
-| 서버 상태       | TanStack Query v5                    |                                                                        |
-| 클라이언트 상태 | 없음 (필요 시 Zustand)               | 로그인 전 담은 상품을 로그인 후에도 유지해야 하면 도입                 |
-| 린트·포맷       | Biome                                | 도구·설정이 하나. Tailwind 클래스 정렬도 Biome 규칙으로 처리           |
-| 테스트          | Vitest + Testing Library             |                                                                        |
-| 배포            | Vercel                               | PR마다 Preview URL → 디자인 QA                                         |
-| 앱              | Expo SDK 58 + Expo Router            | 웹과 로직·토큰·컴포넌트 props 공유, 렌더링만 네이티브로                |
-| 레포            | pnpm workspace 모노레포              | `apps/web`, `apps/mobile`, `packages/shared`, `packages/ui`            |
+| 항목            | 선택                                 | 이유                                                                     |
+| --------------- | ------------------------------------ | ------------------------------------------------------------------------ |
+| 앱              | Expo SDK 58 + Expo Router            | 스크린타임·라이브 액티비티 등 네이티브 기능을 config plugin으로 다룬다   |
+| 웹              | Next.js 16 (App Router) + TypeScript | 역할은 미정. 웹이 필요해지면 Server Component·OG 메타데이터를 바로 쓴다  |
+| 패키지 매니저   | pnpm                                 |                                                                          |
+| 스타일          | 앱 `StyleSheet` + 토큰 / 웹 Tailwind v4 | 같은 디자인 토큰(`@team2/shared`)을 양쪽에서 쓴다                     |
+| 서버 상태       | TanStack Query v5 (웹)               | 앱은 서버 연동 전이라 아직 없음                                          |
+| 클라이언트 상태 | 전역 상태 라이브러리 없음            | 앱 설정은 React Context(`SettingsProvider`), 웹은 `useState`/URL         |
+| 린트·포맷       | Biome                                | 도구·설정이 하나. Tailwind 클래스 정렬도 Biome 규칙으로 처리             |
+| 테스트          | Vitest + Testing Library             | 웹, `@team2/shared`, `@team2/ui`                                         |
+| 배포            | 앱 EAS / 웹 Vercel                   | 웹은 브랜치마다 Preview URL (아래 [CI](#ci))                             |
+| 레포            | pnpm workspace 모노레포              | `apps/mobile`, `apps/web`, `packages/shared`, `packages/ui`              |
 
 ## 시작하기
 
 ```bash
 corepack enable          # pnpm 버전은 package.json의 packageManager로 고정
-pnpm install             # pre-commit 훅(husky)도 함께 설치됨
-cp .env.example .env.local
-pnpm dev                 # 웹 (http://localhost:3000)
+pnpm install             # pre-commit·pre-push 훅(husky)도 함께 설치됨
 pnpm dev:mobile          # 앱 (Expo Go 앱으로 QR 스캔, 또는 i / a 키로 시뮬레이터)
+pnpm dev                 # 웹 (http://localhost:3000)
 ```
 
 VS Code는 추천 확장(Biome, Tailwind CSS IntelliSense)을 설치하면 저장 시 자동 포맷됩니다.
 
 | 명령              | 설명                                                    |
 | ----------------- | ------------------------------------------------------- |
+| `pnpm dev:mobile` | 앱 개발 서버 (Expo Go)                                  |
 | `pnpm dev`        | 웹 개발 서버                                            |
-| `pnpm dev:mobile` | 앱 개발 서버 (Expo)                                     |
 | `pnpm check`      | typecheck + Biome 검사 + 테스트 (PR 전 필수, CI와 동일) |
 | `pnpm lint:fix`   | 포맷·import 정렬·Tailwind 클래스 정렬 자동 수정         |
 | `pnpm build`      | 웹 프로덕션 빌드                                        |
@@ -48,8 +51,9 @@ cp .env.example .env     # APPLE_TEAM_ID, KAKAO_NATIVE_APP_KEY 채우기 (비우
 pnpm ios --device        # = expo run:ios --device. ios/를 생성(prebuild)하고 Xcode로 빌드해 아이폰에 설치
 ```
 
-- 처음 한 번 `sudo xcodebuild -license accept`와 Xcode에서 Apple 계정 로그인이 필요합니다.
-- 네이티브 설정은 `apps/mobile/app.config.ts`에서만 바꿉니다. `ios/`, `android/`, `targets/`는 생성물이라 커밋하지 않습니다.
+- 처음 한 번 `sudo xcodebuild -license accept`와 Xcode에서 Apple 계정 로그인이 필요합니다. 라이선스에 동의하지 않으면 시뮬레이터 실행과 `brew install`도 막힙니다.
+- 앱 기본 정보(이름, 번들 ID, 아이콘, 스플래시)는 `app.json`, 환경 변수에 따라 바뀌는 플러그인·App Group은 `app.config.ts`에서 정합니다.
+  `ios/`, `android/`, `targets/`는 생성물이라 커밋하지 않습니다.
 - **Family Controls(스크린타임) 배포 권한은 Apple 승인 전까지** EAS 빌드(dev client 포함)가 안 되고 로컬 Xcode 빌드만 됩니다.
   승인은 앱 + 확장 3개(`.ActivityMonitor`, `.ShieldAction`, `.ShieldConfiguration`) 번들 ID 모두 받아야 합니다.
 - 승인 후: `eas build --profile development-device --platform ios` (실기기), `development`는 시뮬레이터용.
@@ -60,18 +64,19 @@ pnpm ios --device        # = expo run:ios --device. ios/를 생성(prebuild)하�
 | 라이브 액티비티·위젯           | `expo-widgets`                                                    |
 | 소셜 로그인                    | `expo-apple-authentication`, `@react-native-kakao/user`           |
 | 미션 알림                      | `expo-notifications`                                              |
-| 일어나기 미션 걸음 수          | `expo-sensors` (Pedometer)                                        |
+| 10걸음 걷기 미션 걸음 수       | `expo-sensors` (Pedometer)                                        |
 | 토큰 / 설정 저장               | `expo-secure-store` / `@react-native-async-storage/async-storage` |
 
 ## 폴더 구조
 
 ```
 apps/
-  web/                  # Next.js (Vercel 배포, Root Directory = apps/web)
-  mobile/               # Expo 앱
+  mobile/               # Expo 앱 (pauz)
+  web/                  # Next.js (역할 미정, Vercel 배포 · Root Directory = apps/web)
+  ut/                   # UT용 정적 페이지 (워크스페이스 패키지 아님, UT 후 삭제)
 packages/
-  shared/               # @team2/shared — 타입, API·queryOptions, 유틸, 디자인 토큰 (UI 없음)
-  ui/                   # @team2/ui — 공용 컴포넌트
+  shared/               # @team2/shared — 디자인 토큰, 금액·시간 계산 (React/RN 의존 없음)
+  ui/                   # @team2/ui — 웹·앱 공용 컴포넌트
     src/Button/
       types.ts          # 웹·앱 공통 props
       Button.tsx        # 웹 (button + Tailwind)  ← Next가 선택
@@ -79,7 +84,64 @@ packages/
 ```
 
 - 디자인 토큰 원본은 `packages/shared/src/tokens.ts`. 웹 `globals.css`의 `@theme`도 같은 값이어야 하고, 어긋나면 웹 테스트가 실패합니다.
-- 웹에는 react-native-web을 쓰지 않습니다. 진입 페이지 첫 로딩과 Server Component를 지키기 위해서입니다.
+- 웹에는 react-native-web을 쓰지 않습니다. 웹 첫 로딩과 Server Component를 지키기 위해서입니다.
+
+### packages
+
+| 패키지           | 내용                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| `@team2/shared`  | `tokens`(색 palette·semantic, 글자 스타일, 간격, 반경, 그림자), `costOf`·`formatWon`·`formatDuration`, `MINIMUM_WAGE` |
+| `@team2/ui`      | `Text`(variant = Figma 글자 스타일), `Button`, `Icon`, `SelectCard`. 앱 전용 컴포넌트는 `apps/mobile/src/components` |
+
+- 글자는 `Text`의 `variant`로만 정합니다 (크기·행간·자간 직접 지정 금지). 색은 semantic(`fg-*`/`bg-*`/`border-*`)을 먼저 씁니다.
+- 토큰에 없는 색이 시안에 있으면(예: 다이내믹 아일랜드 같은 시스템 UI) 쓰는 파일에 상수로 두고 이유를 주석으로 남깁니다.
+
+### apps/mobile
+
+```
+src/
+  app/                    # Expo Router 라우트. 화면 조합만, 로직은 features로
+    _layout.tsx           # 폰트 로드, SettingsProvider, 루트 Stack (미션 화면 전환 옵션)
+    index.tsx             # 시작 지점 → /splash
+    (onboarding)/         # splash → login → intro → permissions → select-apps → hourly-wage → done
+    (tabs)/               # dashboard(홈) · apps · missions · my + 미션 알림 배너
+    app-limit/            # 제한 앱 추가(new) · 상세([id])
+    my/                   # 계정, 시급 수정
+    mission/              # rest(10초 쉬기) · typing(문장 따라 쓰기) · walk(10걸음 걷기)
+  components/             # 도메인 무관 앱 공용 UI (Screen, TopBar, Toggle, Dialog, motion.ts ...)
+  features/
+    settings/             # SettingsProvider(시급·제한 앱·켜 둔 미션·미션 기록), WageForm
+    app-limit/            # AppLimitForm (앱 추가·상세가 함께 쓰는 폼)
+    mission/              # MissionShell(미션 공통 틀), openMission, 숫자 전환·한글 조합 유틸
+    mock/                 # 서버·스크린타임 연동 전 가짜 데이터 (앱 목록, 사용 시간, 미션 정의, 명언)
+  hooks/                  # useCountUp 등
+assets/images/            # 앱 아이콘, 캐릭터, 미션 배경·스프라이트
+targets/                  # (생성물) 스크린타임 확장 3개 — react-native-device-activity가 만든다
+```
+
+**화면 흐름**: `index` → 온보딩(스플래시·로그인·서비스 소개·권한·제한 앱 선택·시급·완료) → 탭(홈·앱·미션·마이).
+탭 화면 위에 미션 알림(`MissionNotification`)이 뜨고, "잠깐 멈추기"를 누르면 켜 둔 미션 중 하나가 아래에서 올라옵니다.
+
+**상태와 데이터**
+
+- 서버·스크린타임 연동 전이라 설정은 `SettingsProvider`(React Context)에서 메모리로만 들고, 앱을 다시 켜면 초기값으로 돌아갑니다.
+  연동되면 이 Provider의 저장 방식과 `features/mock`만 바꾸고 화면 코드는 그대로 두는 것이 목표입니다.
+- 금액은 항상 `costOf(분, 시급)`으로 계산하고 `formatWon`으로 보여 줍니다.
+
+**미션**
+
+- 미션 종류는 `features/mock/data.ts`의 `MissionType`과 `missions`(제목·설명·소요 시간·요약)에서 정합니다.
+- 화면은 `app/mission/<type>.tsx` 하나씩이고, 모두 `MissionShell`로 감쌉니다. `MissionShell`이 맡는 것:
+  - 위: "오늘의 낭비" 금액과 닫기(X)
+  - 아래: 미션을 마치면 올라오는 "계속 시간 낭비하러 가시겠어요?"와 "{앱} 그만하기"
+  - 기록: 닫기·Android 뒤로가기는 "계속 사용", 그만하기는 "멈추기"로 `recordMission`에 남김
+- 미션은 `openMission(type, { preview })`로 엽니다. 미션 탭의 "미리해보기"는 `preview`라 기록하지 않습니다.
+- 루트 Stack에서 미션 화면은 아래에서 올라오고 쓸어 닫기를 막습니다 (닫기·그만하기로만 끝나야 결과가 기록되므로).
+- 새 미션을 추가할 때: `MissionType`·`missions`에 항목 추가 → `app/mission/<type>.tsx` 작성 → `MissionShell`의 `routes`와 `_layout.tsx`의 `missionScreens`에 등록 → `SettingsProvider`의 `enabledMissions` 초기값에 추가.
+
+**모션**: 공통 곡선·길이는 `components/motion.ts`(짧은 ease-out, 튕기는 스프링은 쓰지 않음). 미션 화면은 프로토타입 기준 곡선 `MISSION_EASE`(`cubic-bezier(0.23, 1, 0.32, 1)`)를 씁니다. 미션 화면은 `useReducedMotion()`이 켜져 있으면 위치·크기 변화를 빼고 투명도만 바꿉니다.
+
+**네이티브 확장**: 위젯·라이브 액티비티(`expo-widgets`)와 스크린타임 확장(`react-native-device-activity`)이 같은 App Group(`group.com.depromeet.team2`)으로 데이터를 주고받습니다. App Group은 `app.config.ts` 한 곳에서 정합니다.
 
 ### apps/web
 
@@ -87,8 +149,9 @@ packages/
 src/
   app/                  # 라우트 전용 (page, layout, loading, error). 조합만 하고 로직은 features로
     providers.tsx       # QueryClientProvider 등 클라이언트 Provider
-  components/ui/        # 도메인과 무관한 공용 UI (Button, Input, Modal ...)
-  features/<domain>/    # 도메인별 모듈 (예: group-buy, auth, cart)
+    globals.css         # Tailwind @theme (= @team2/shared 토큰, globals.test.ts가 검사)
+  components/ui/        # 도메인과 무관한 공용 UI
+  features/<domain>/    # 도메인별 모듈
     components/         # 이 도메인에서만 쓰는 컴포넌트
     api/                # fetch 함수, queryOptions, server actions
     hooks/              # 이 도메인 전용 훅
@@ -97,30 +160,42 @@ src/
   test/                 # 테스트 setup
 ```
 
-- import는 `@/` 별칭 사용 (`@/features/group-buy/api/...`). `../../` 같은 상위 상대경로는 Biome가 막습니다.
-- 한 도메인에서만 쓰던 것이 다른 도메인에서도 필요해지면 `components/ui` 또는 `lib`으로 옮깁니다.
+- import는 `@/` 별칭 사용. `../../` 같은 상위 상대경로는 Biome가 막습니다 (앱도 같음).
+- 한 도메인에서만 쓰던 것이 다른 도메인에서도 필요해지면 `components/ui` 또는 `lib`으로, 앱과도 함께 쓰면 `packages/`로 옮깁니다.
 
 ## 네이밍
 
-| 대상          | 규칙                      | 예                                                  |
-| ------------- | ------------------------- | --------------------------------------------------- |
-| 컴포넌트 파일 | PascalCase, named export  | `GroupBuyCard.tsx` → `export function GroupBuyCard` |
-| 라우트 파일   | Next 규칙, default export | `page.tsx`, `layout.tsx`                            |
-| 훅            | `use` + camelCase         | `useCartItems.ts`                                   |
-| 유틸          | camelCase                 | `formatPrice.ts`                                    |
-| 도메인 폴더   | kebab-case                | `features/group-buy/`                               |
-| 테스트        | 대상 옆 `*.test.ts(x)`    | `formatPrice.test.ts`                               |
-| props 타입    | `컴포넌트명Props`         | `type GroupBuyCardProps = {...}`                    |
+| 대상          | 규칙                          | 예                                                    |
+| ------------- | ----------------------------- | ----------------------------------------------------- |
+| 컴포넌트 파일 | PascalCase, named export      | `MissionShell.tsx` → `export function MissionShell`   |
+| 라우트 파일   | 라우터 규칙, default export   | 웹 `page.tsx`, 앱 `app/mission/walk.tsx`              |
+| 훅            | `use` + camelCase             | `useCountUp.ts`                                       |
+| 유틸          | camelCase                     | `countTransition.ts`                                  |
+| 도메인 폴더   | kebab-case                    | `features/app-limit/`                                 |
+| 테스트        | 대상 옆 `*.test.ts(x)`        | `money.test.ts`                                       |
+| props 타입    | `컴포넌트명Props`             | `type MissionShellProps = {...}`                      |
+
+## CI
+
+| 워크플로             | 하는 일                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `ci.yml` branch-name | PR 브랜치 이름 규칙 검사                                                                         |
+| `ci.yml` check       | `pnpm check`(전체 typecheck·Biome·테스트) + 웹 빌드                                              |
+| `ci.yml` mobile      | `expo-doctor`(SDK 기대 버전과 맞는지) + `expo export`(번들이 만들어지는지)                       |
+| `mirror.yml`         | 모든 브랜치를 개인 계정 미러 레포로 push. Vercel Hobby가 org private 레포를 배포하지 못해 미러에 연결해 Preview URL을 만든다 |
+
+- `expo-doctor`가 실패하면 보통 Expo가 SDK 패치 버전을 올린 것입니다. `apps/mobile`에서 `pnpm exec expo install --fix`로 맞추고, 여러 패키지가 함께 쓰는 버전(react-native 등)은 `pnpm-workspace.yaml`의 `catalog:`에 반영합니다.
 
 ## 협업 규칙
 
-- **브랜치**: `main` 하나 + 기능 브랜치. `feat/설명`, `fix/설명` (이슈 도구가 정해지면 이슈 번호 추가)
-  - 소문자 kebab-case. 이슈 번호는 `feat/12-group-buy-detail`처럼 접두어 뒤에 붙입니다.
+- **브랜치**: `main` 하나 + 기능 브랜치. `feat/설명`, `fix/설명`, `chore/설명`, `docs/설명`, `refactor/설명`
+  - 소문자 kebab-case. 이슈 번호는 `feat/12-mission-walk`처럼 접두어 뒤에 붙입니다.
   - `pre-push` 훅과 CI(`branch-name` job)가 이름을 검사하고, 훅은 `main`으로의 직접 push를 막습니다.
 - **병합**: PR로만, squash merge, 승인 1명 이상
 - **커밋**: `feat:` `fix:` `chore:` `docs:` `refactor:` 접두어 — `git commit`(에디터)을 실행하면 `.gitmessage` 템플릿이 열립니다 (`pnpm install` 때 자동 설정)
 - **PR**: 템플릿(무엇을 / 왜 / 확인 방법 / 스크린샷) 작성
 - **리뷰**: 요청 후 24시간 안에
+- **디자인 기준**: Figma HandOff 시안이 기준입니다. 프로토타입·구현과 시안이 다르면 시안에 맞추고, 시안이 낡았으면 디자이너에게 갱신을 요청합니다.
 
 ## AI 에이전트 (Claude Code / Codex)
 
