@@ -8,18 +8,18 @@
 
 ## 기술 스택
 
-| 항목            | 선택                                 | 이유                                                                     |
-| --------------- | ------------------------------------ | ------------------------------------------------------------------------ |
-| 앱              | Expo SDK 58 + Expo Router            | 스크린타임·라이브 액티비티 등 네이티브 기능을 config plugin으로 다룬다   |
-| 웹              | Next.js 16 (App Router) + TypeScript | 역할은 미정. 웹이 필요해지면 Server Component·OG 메타데이터를 바로 쓴다  |
-| 패키지 매니저   | pnpm                                 |                                                                          |
-| 스타일          | 앱 `StyleSheet` + 토큰 / 웹 Tailwind v4 | 같은 디자인 토큰(`@team2/shared`)을 양쪽에서 쓴다                     |
-| 서버 상태       | TanStack Query v5 (웹)               | 앱은 서버 연동 전이라 아직 없음                                          |
-| 클라이언트 상태 | 전역 상태 라이브러리 없음            | 앱 설정은 React Context(`SettingsProvider`), 웹은 `useState`/URL         |
-| 린트·포맷       | Biome                                | 도구·설정이 하나. Tailwind 클래스 정렬도 Biome 규칙으로 처리             |
-| 테스트          | Vitest + Testing Library             | 웹, `@team2/shared`, `@team2/ui`                                         |
-| 배포            | 앱 EAS / 웹 Vercel                   | 웹은 브랜치마다 Preview URL (아래 [CI](#ci))                             |
-| 레포            | pnpm workspace 모노레포              | `apps/mobile`, `apps/web`, `packages/shared`, `packages/ui`              |
+| 항목            | 선택                                    | 이유                                                                    |
+| --------------- | --------------------------------------- | ----------------------------------------------------------------------- |
+| 앱              | Expo SDK 58 + Expo Router               | 스크린타임·라이브 액티비티 등 네이티브 기능을 config plugin으로 다룬다  |
+| 웹              | Next.js 16 (App Router) + TypeScript    | 역할은 미정. 웹이 필요해지면 Server Component·OG 메타데이터를 바로 쓴다 |
+| 패키지 매니저   | pnpm                                    |                                                                         |
+| 스타일          | 앱 `StyleSheet` + 토큰 / 웹 Tailwind v4 | 같은 디자인 토큰(`@team2/shared`)을 양쪽에서 쓴다                       |
+| 서버 상태       | TanStack Query v5 (웹)                  | 앱은 서버 연동 전이라 아직 없음                                         |
+| 클라이언트 상태 | 전역 상태 라이브러리 없음               | 앱 설정은 React Context(`SettingsProvider`), 웹은 `useState`/URL        |
+| 린트·포맷       | Biome                                   | 도구·설정이 하나. Tailwind 클래스 정렬도 Biome 규칙으로 처리            |
+| 테스트          | Vitest + Testing Library                | 웹, `@team2/shared`, `@team2/ui`                                        |
+| 배포            | 앱 EAS / 웹 Vercel                      | 웹은 브랜치마다 Preview URL (아래 [CI](#ci))                            |
+| 레포            | pnpm workspace 모노레포                 | `apps/mobile`, `apps/web`, `packages/shared`, `packages/ui`             |
 
 ## 시작하기
 
@@ -88,10 +88,10 @@ packages/
 
 ### packages
 
-| 패키지           | 내용                                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------ |
-| `@team2/shared`  | `tokens`(색 palette·semantic, 글자 스타일, 간격, 반경, 그림자), `costOf`·`formatWon`·`formatDuration`, `MINIMUM_WAGE` |
-| `@team2/ui`      | `Text`(variant = Figma 글자 스타일), `Button`, `Icon`, `SelectCard`. 앱 전용 컴포넌트는 `apps/mobile/src/components` |
+| 패키지          | 내용                                                                                                                  |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `@team2/shared` | `tokens`(색 palette·semantic, 글자 스타일, 간격, 반경, 그림자), `costOf`·`formatWon`·`formatDuration`, `MINIMUM_WAGE` |
+| `@team2/ui`     | `Text`(variant = Figma 글자 스타일), `Button`, `Icon`, `SelectCard`. 앱 전용 컴포넌트는 `apps/mobile/src/components`  |
 
 - 글자는 `Text`의 `variant`로만 정합니다 (크기·행간·자간 직접 지정 금지). 색은 semantic(`fg-*`/`bg-*`/`border-*`)을 먼저 씁니다.
 - 토큰에 없는 색이 시안에 있으면(예: 다이내믹 아일랜드 같은 시스템 UI) 쓰는 파일에 상수로 두고 이유를 주석으로 남깁니다.
@@ -165,23 +165,23 @@ src/
 
 ## 네이밍
 
-| 대상          | 규칙                          | 예                                                    |
-| ------------- | ----------------------------- | ----------------------------------------------------- |
-| 컴포넌트 파일 | PascalCase, named export      | `MissionShell.tsx` → `export function MissionShell`   |
-| 라우트 파일   | 라우터 규칙, default export   | 웹 `page.tsx`, 앱 `app/mission/walk.tsx`              |
-| 훅            | `use` + camelCase             | `useCountUp.ts`                                       |
-| 유틸          | camelCase                     | `countTransition.ts`                                  |
-| 도메인 폴더   | kebab-case                    | `features/app-limit/`                                 |
-| 테스트        | 대상 옆 `*.test.ts(x)`        | `money.test.ts`                                       |
-| props 타입    | `컴포넌트명Props`             | `type MissionShellProps = {...}`                      |
+| 대상          | 규칙                        | 예                                                  |
+| ------------- | --------------------------- | --------------------------------------------------- |
+| 컴포넌트 파일 | PascalCase, named export    | `MissionShell.tsx` → `export function MissionShell` |
+| 라우트 파일   | 라우터 규칙, default export | 웹 `page.tsx`, 앱 `app/mission/walk.tsx`            |
+| 훅            | `use` + camelCase           | `useCountUp.ts`                                     |
+| 유틸          | camelCase                   | `countTransition.ts`                                |
+| 도메인 폴더   | kebab-case                  | `features/app-limit/`                               |
+| 테스트        | 대상 옆 `*.test.ts(x)`      | `money.test.ts`                                     |
+| props 타입    | `컴포넌트명Props`           | `type MissionShellProps = {...}`                    |
 
 ## CI
 
-| 워크플로             | 하는 일                                                                                          |
-| -------------------- | ------------------------------------------------------------------------------------------------ |
-| `ci.yml` branch-name | PR 브랜치 이름 규칙 검사                                                                         |
-| `ci.yml` check       | `pnpm check`(전체 typecheck·Biome·테스트) + 웹 빌드                                              |
-| `ci.yml` mobile      | `expo-doctor`(SDK 기대 버전과 맞는지) + `expo export`(번들이 만들어지는지)                       |
+| 워크플로             | 하는 일                                                                                                                      |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml` branch-name | PR 브랜치 이름 규칙 검사                                                                                                     |
+| `ci.yml` check       | `pnpm check`(전체 typecheck·Biome·테스트) + 웹 빌드                                                                          |
+| `ci.yml` mobile      | `expo-doctor`(SDK 기대 버전과 맞는지) + `expo export`(번들이 만들어지는지)                                                   |
 | `mirror.yml`         | 모든 브랜치를 개인 계정 미러 레포로 push. Vercel Hobby가 org private 레포를 배포하지 못해 미러에 연결해 Preview URL을 만든다 |
 
 - `expo-doctor`가 실패하면 보통 Expo가 SDK 패치 버전을 올린 것입니다. `apps/mobile`에서 `pnpm exec expo install --fix`로 맞추고, 여러 패키지가 함께 쓰는 버전(react-native 등)은 `pnpm-workspace.yaml`의 `catalog:`에 반영합니다.

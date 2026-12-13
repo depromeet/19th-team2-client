@@ -30,16 +30,19 @@ packages/ui/src/<Name>/
 ## 작성 규칙
 
 공통
+
 - named export, `type <Name>Props = {...}`, `@/` 경로 별칭.
 - 디자인 기준은 Figma HandOff 시안. 글자는 `Text`의 `variant`로만, 색은 semantic 토큰(`fg-*`/`bg-*`/`border-*`)을 먼저 쓴다.
   토큰·글자 스타일에 없는 값이 필요하면 임의로 만들지 말고 사용자에게 알린다.
 
 웹 (`apps/web`, `*.tsx`)
+
 - 기본 Server Component. 상태/이벤트/브라우저 API가 필요할 때만 `"use client"`, 그리고 클라이언트 범위를 가능한 한 잎(leaf) 컴포넌트로 좁힌다.
 - 스타일은 Tailwind. 외부 클래스 주입은 `className?: string` prop으로 받는다.
 - 접근성: 인터랙티브 요소는 시맨틱 태그(`button`, `a`) 사용, 아이콘 버튼엔 `aria-label`.
 
 앱 (`apps/mobile`, `*.native.tsx`)
+
 - 스타일은 `StyleSheet` + `@team2/shared`의 `tokens`(간격·반경·색). 화면 틀은 `@/components/Screen`·`TopBar`를 쓴다.
 - 누르는 요소는 `@/components/PressableScale`(눌림 효과)에 `accessibilityRole`·`accessibilityLabel`을 단다.
 - 등장 모션은 `@/components/motion`(`enterStagger`, `fadeIn`)을 쓰고, 큰 움직임은 `useReducedMotion()`일 때 뺀다.
