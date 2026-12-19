@@ -167,6 +167,8 @@ export default function MissionsScreen() {
                 })}
               </Animated.View>
             )}
+            {/* 끝까지 당겨 늘어날 때(iOS 바운스) 아래가 검정으로 갈라져 보이지 않게 같은 색을 이어 붙인다 */}
+            <View style={styles.overscroll} />
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -228,7 +230,8 @@ const styles = StyleSheet.create({
     paddingLeft: tokens.spacing["side-margin"],
     paddingRight: tokens.spacing[8],
   },
-  container: { paddingTop: tokens.spacing[16], paddingBottom: TAB_BAR_HEIGHT },
+  // 미션 영역(탭·목록)이 화면 끝까지 이어지도록 아래 여백은 목록 안에 둔다
+  container: { flexGrow: 1, paddingTop: tokens.spacing[16] },
   section: { paddingHorizontal: tokens.spacing["side-margin"], marginBottom: tokens.spacing[32] },
   banner: {
     height: 280,
@@ -269,10 +272,19 @@ const styles = StyleSheet.create({
   },
   tabOn: { borderBottomWidth: 1, borderBottomColor: tokens.palette["gray-100"] },
   content: {
+    flexGrow: 1,
     minHeight: 452,
     paddingTop: tokens.spacing[32],
-    paddingBottom: tokens.spacing[64],
+    paddingBottom: tokens.spacing[64] + TAB_BAR_HEIGHT,
     paddingHorizontal: tokens.spacing["side-margin"],
+    backgroundColor: tokens.palette["gray-900"],
+  },
+  overscroll: {
+    position: "absolute",
+    bottom: -1000,
+    left: 0,
+    right: 0,
+    height: 1000,
     backgroundColor: tokens.palette["gray-900"],
   },
   grid: { flexDirection: "row", flexWrap: "wrap", columnGap: tokens.spacing[12], rowGap: 12 },
