@@ -44,7 +44,10 @@ enum PauzSelection {
   }
 
   static func encode(_ selection: FamilyActivitySelection) -> String? {
-    guard let data = try? JSONEncoder().encode(selection) else { return nil }
+    // 같은 앱이면 같은 문자열이 나와야 이미 고른 앱을 걸러낼 수 있어 키 순서를 고정한다
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    guard let data = try? encoder.encode(selection) else { return nil }
     return data.base64EncodedString()
   }
 }

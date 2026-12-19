@@ -41,9 +41,16 @@ type MissionData = { type?: unknown; appId?: unknown };
 export function useMissionNotificationTap() {
   useEffect(() => {
     if (screenTimeMode !== "ios") return;
+    let handled: string | null = null;
     const open = (response: Notifications.NotificationResponse | null) => {
-      const data = response?.notification.request.content.data as MissionData | undefined;
+      if (!response) return;
+      const { identifier, content } = response.notification.request;
+      const data = content.data as MissionData | undefined;
       if (data?.type !== "mission" || typeof data.appId !== "string") return;
+      // 앱을 켠 알림은 시작 시 조회와 리스너 양쪽으로 올 수 있고, 지우지 않으면 다음 실행 때 또 열린다
+      if (identifier === handled) return;
+      handled = identifier;
+      Notifications.clearLastNotificationResponseAsync().catch(() => {});
       router.push({ pathname: "/mission/start", params: { app: data.appId } });
     };
     Notifications.getLastNotificationResponseAsync().then(open);

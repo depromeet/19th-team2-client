@@ -157,7 +157,11 @@ function configureMissionNotification(
 
 /** 4.1 알림 주기 감시를 지금 설정에 맞춘다. 앱별 알림 OFF·삭제된 앱은 감시하지 않는다 */
 export async function syncMonitoring({ apps, limits, hourlyWage }: MonitoringInput) {
-  if (getAuthorization() !== "granted") return;
+  if (getAuthorization() !== "granted") {
+    // 사용 정보 접근을 끄면 감시 서비스는 아무것도 못 읽으면서 상태 알림만 남는다
+    if (screenTimeMode === "android") PauzScreenTime?.stopMonitoring();
+    return;
+  }
   const watched = apps.filter((app) => limits[app.id]?.enabled);
 
   if (screenTimeMode === "android" && PauzScreenTime) {
@@ -188,6 +192,16 @@ export async function syncMonitoring({ apps, limits, hourlyWage }: MonitoringInp
   }
 
   if (!ios) return;
+  // iOS는 앱이 꺼져도 감시가 이어진다. 다시 걸면 지난 이벤트가 한꺼번에 울리고, 그사이 닿은 알림 하나를 놓칠 수 있어
+  // 설정이 그대로면 건드리지 않는다
+  const signature = JSON.stringify([
+    hourlyWage,
+    watched.map((app) => [app.id, app.selection, limits[app.id]]),
+  ]);
+  const running = new Set(ios.getActivities());
+  const allRunning = watched.every((app) => !app.selection || running.has(activityName(app.id)));
+  if (allRunning && ios.userDefaultsGet<string>(SIGNATURE_KEY) === signature) return;
+
   const wanted = new Set(watched.map((app) => activityName(app.id)));
   const stale = ios
     .getActivities()
@@ -225,7 +239,10 @@ export async function syncMonitoring({ apps, limits, hourlyWage }: MonitoringInp
       })),
     );
   }
+  ios.userDefaultsSet(SIGNATURE_KEY, signature);
 }
+
+const SIGNATURE_KEY = "pauz-monitor-signature";
 
 const snoozeKey = (appId: string) => `pauz-snooze-${appId}`;
 

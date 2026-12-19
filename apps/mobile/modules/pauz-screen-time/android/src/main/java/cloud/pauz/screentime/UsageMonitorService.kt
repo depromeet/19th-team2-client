@@ -11,8 +11,8 @@ import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
-import android.os.Looper
 import android.os.PowerManager
 
 /**
@@ -22,7 +22,9 @@ import android.os.PowerManager
 // start()가 Android 8 미만에서는 서비스를 띄우지 않는다
 @android.annotation.TargetApi(Build.VERSION_CODES.O)
 class UsageMonitorService : Service() {
-  private val handler = Handler(Looper.getMainLooper())
+  // 하루치 사용 이벤트를 읽어 무거울 수 있어, 앱 화면이 도는 메인 스레드와 나눈다
+  private val thread = HandlerThread("pauz-usage-monitor").apply { start() }
+  private val handler = Handler(thread.looper)
   private val tick = object : Runnable {
     override fun run() {
       runCatching { check() }
@@ -53,6 +55,7 @@ class UsageMonitorService : Service() {
 
   override fun onDestroy() {
     handler.removeCallbacks(tick)
+    thread.quitSafely()
     super.onDestroy()
   }
 
@@ -68,11 +71,12 @@ class UsageMonitorService : Service() {
       if (app.intervalMinutes <= 0) continue
       val minutes = ((usage[app.id] ?: continue) / 60_000L).toInt()
       if (prefs.getBoolean("snooze_${day}_${app.id}", false)) continue
-      val reached = minutes / app.intervalMinutes
-      val key = "notified_${day}_${app.id}"
-      if (reached <= prefs.getInt(key, 0)) continue
-      prefs.edit().putInt(key, reached).apply()
-      notify(config, app, reached * app.intervalMinutes)
+      val reachedMinutes = minutes / app.intervalMinutes * app.intervalMinutes
+      // 횟수가 아니라 마지막으로 알린 사용 시간을 기억해야, 오늘 중간에 알림 주기를 바꿔도 다음 배수에서 알린다
+      val key = "notified_minutes_${day}_${app.id}"
+      if (reachedMinutes <= prefs.getInt(key, 0)) continue
+      prefs.edit().putInt(key, reachedMinutes).apply()
+      notify(config, app, reachedMinutes)
     }
   }
 
