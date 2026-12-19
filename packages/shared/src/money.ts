@@ -10,6 +10,11 @@ export function formatWon(amount: number, options: { signed?: boolean } = {}): s
   return `${sign}${withCommas(amount)}원`;
 }
 
+/** 12000 → "₩12,000" (최종 시안의 금액 표기) */
+export function formatCurrency(amount: number): string {
+  return `${amount < 0 ? "-" : ""}₩${withCommas(amount)}`;
+}
+
 /** 숫자만 콤마로 묶는다. 입력칸 표시용 */
 export function formatNumber(n: number): string {
   return withCommas(n);

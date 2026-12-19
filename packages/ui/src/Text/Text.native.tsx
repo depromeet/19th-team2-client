@@ -1,7 +1,7 @@
 import { tokens } from "@team2/shared";
 import { Text as RNText } from "react-native";
 import { fontFamilyByWeight } from "../font";
-import type { TextProps } from "./types";
+import { resolveColor, type TextProps } from "./types";
 
 type NativeTextProps = TextProps & {
   numberOfLines?: number;
@@ -24,7 +24,7 @@ export function Text({
         fontSize: style.fontSize,
         lineHeight: style.lineHeight,
         letterSpacing: style.letterSpacing,
-        color: tokens.color[color],
+        color: resolveColor(color),
         textAlign: align,
       }}
     >
