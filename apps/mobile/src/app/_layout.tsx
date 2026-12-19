@@ -48,8 +48,6 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: "transparent" },
           }}
         />
-        {/* 미션을 마치면 MissionShell의 완료 영역에서 바로 끝나서, 지금은 이 화면으로 오는 길이 없다 */}
-        <Stack.Screen name="mission/end" options={{ animation: "fade", gestureEnabled: false }} />
       </Stack>
     </SettingsProvider>
   );

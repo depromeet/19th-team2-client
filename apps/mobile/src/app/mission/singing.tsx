@@ -17,8 +17,8 @@ import { useSounds } from "@/features/mission/missions/useSounds";
 const VIDEO = require("../../../assets/missions/singing-bowl.mp4");
 const SOUNDS = { bowl: require("../../../assets/missions/sounds/bowl.m4a") };
 
-/** 검은 원이 다 퍼지는 시간. 다 퍼지면 미션을 마친다 */
-const REVEAL_MS = 6000;
+/** 검은 원이 다 퍼지는 시간. 다 퍼지면 미션을 마친다. 원본은 6초지만 안내 문구의 "10초"에 맞췄다 */
+const REVEAL_MS = 10_000;
 /** 영상·안내 문구는 3초 뒤에 2초 동안 나타난다 */
 const VIDEO_DELAY_MS = 3000;
 const VIDEO_FADE_MS = 2000;

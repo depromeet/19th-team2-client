@@ -12,7 +12,6 @@ type PauzScreenTimeModule = {
   getUsageMinutes(ids: string[], froms: number[]): Record<string, number>;
   startMonitoring(configJson: string): void;
   stopMonitoring(): void;
-  snoozeToday(appId: string): void;
   // iOS
   splitSelection(selection: string): string[];
 };

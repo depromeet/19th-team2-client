@@ -70,7 +70,6 @@ class UsageMonitorService : Service() {
     for (app in config.apps) {
       if (app.intervalMinutes <= 0) continue
       val minutes = ((usage[app.id] ?: continue) / 60_000L).toInt()
-      if (prefs.getBoolean("snooze_${day}_${app.id}", false)) continue
       val reachedMinutes = minutes / app.intervalMinutes * app.intervalMinutes
       // 횟수가 아니라 마지막으로 알린 사용 시간을 기억해야, 오늘 중간에 알림 주기를 바꿔도 다음 배수에서 알린다
       val key = "notified_minutes_${day}_${app.id}"

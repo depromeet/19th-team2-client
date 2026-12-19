@@ -66,7 +66,6 @@ pnpm ios --device        # = expo run:ios --device. ios/를 생성(prebuild)하�
 | 소셜 로그인          | `expo-apple-authentication`, `@react-native-kakao/user`               |
 | 미션 알림            | `expo-notifications`                                                  |
 | 미션 그림·소리·영상  | `@shopify/react-native-skia` / `expo-audio` / `expo-video`            |
-| 만보기 권한 상태     | `expo-sensors` (Pedometer)                                            |
 | 토큰 / 설정 저장     | `expo-secure-store` / `@react-native-async-storage/async-storage`     |
 
 ## 폴더 구조

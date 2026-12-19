@@ -1,6 +1,5 @@
 import * as Notifications from "expo-notifications";
 import { useFocusEffect } from "expo-router";
-import { Pedometer } from "expo-sensors";
 import { useCallback, useEffect, useState } from "react";
 import { AppState, Linking } from "react-native";
 import {
@@ -9,7 +8,7 @@ import {
   screenTimeMode,
 } from "@/features/screen-time/screenTime";
 
-export type PermissionId = "screenTime" | "notifications" | "motion";
+export type PermissionId = "screenTime" | "notifications";
 
 export type Permission = {
   id: PermissionId;
@@ -32,30 +31,18 @@ const definitions: Omit<Permission, "granted">[] = [
     description: "사용 시간과 미션을 알림으로 안내해요.",
     required: true,
   },
-  {
-    id: "motion",
-    title: "만보기",
-    description: "미션을 진행할 때 사용해요.",
-    required: false,
-  },
 ];
 
 // 목업(Expo Go)에는 스크린타임이 없어 예시 상태를 보여 준다
 const mockGranted: Record<PermissionId, boolean> = {
   screenTime: true,
   notifications: true,
-  motion: false,
 };
 
 async function readGranted(): Promise<Record<PermissionId, boolean>> {
   if (screenTimeMode === "mock") return mockGranted;
-  const [notifications, motion] = await Promise.all([
-    Notifications.getPermissionsAsync().then((p) => p.granted),
-    Pedometer.getPermissionsAsync()
-      .then((p) => p.granted)
-      .catch(() => false),
-  ]);
-  return { screenTime: getAuthorization() === "granted", notifications, motion };
+  const notifications = (await Notifications.getPermissionsAsync()).granted;
+  return { screenTime: getAuthorization() === "granted", notifications };
 }
 
 /** 3.4 권한 상태. 화면에 들어오거나 시스템 설정에서 돌아오면 다시 읽는다 */

@@ -212,14 +212,11 @@ export async function syncMonitoring({ apps, limits, hourlyWage }: MonitoringInp
   }
 
   // 감시를 다시 걸면 이미 지난 사용 시간 이벤트가 한꺼번에 울린다. 그때 지난 알림까지 보내지 않도록 잠깐 막는다
-  const soon = Date.now() + 60_000;
+  const neverTriggerBefore = new Date(Date.now() + 60_000);
   for (const app of watched) {
     const limit = limits[app.id] as AppLimit;
     if (!app.selection) continue;
     const name = activityName(app.id);
-    // "오늘은 받지 않기"를 누른 앱은 다시 걸어도 내일까지 막아 둔다
-    const snoozedUntil = ios.userDefaultsGet<number>(snoozeKey(app.id)) ?? 0;
-    const neverTriggerBefore = new Date(Math.max(soon, snoozedUntil));
     for (const minutes of notifyThresholds(limit.intervalMinutes)) {
       configureMissionNotification(ios, app.id, minutes, hourlyWage, neverTriggerBefore);
     }
@@ -243,17 +240,3 @@ export async function syncMonitoring({ apps, limits, hourlyWage }: MonitoringInp
 }
 
 const SIGNATURE_KEY = "pauz-monitor-signature";
-
-const snoozeKey = (appId: string) => `pauz-snooze-${appId}`;
-
-/** 2.4.2 "오늘은 받지 않기": 이 앱의 미션 알림을 내일 0시까지 보내지 않는다 */
-export function snoozeToday(appId: string, limit: AppLimit, hourlyWage: number) {
-  if (screenTimeMode === "android") PauzScreenTime?.snoozeToday(appId);
-  if (!ios) return;
-  const tomorrow = new Date();
-  tomorrow.setHours(24, 0, 0, 0);
-  ios.userDefaultsSet(snoozeKey(appId), tomorrow.getTime());
-  for (const minutes of notifyThresholds(limit.intervalMinutes)) {
-    configureMissionNotification(ios, appId, minutes, hourlyWage, tomorrow);
-  }
-}
