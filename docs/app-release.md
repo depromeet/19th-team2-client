@@ -38,8 +38,8 @@ pauz(`apps/mobile`)를 App Store·Google Play에 올릴 때 미리 알아야 할
 
 ### 식별자는 한 번 정하면 못 바꾼다
 
-- iOS `bundleIdentifier`·Android `package`는 지금 `com.depromeet.team2`이다 (`app.json`). **스토어에 한 번 올리면 바꿀 수 없으니** 첫 제출 전에 최종 이름(예: `com.<계정 주인 도메인>.pauz`)으로 정한다.
-- App Group(`group.com.depromeet.team2`, `app.config.ts`)도 같이 맞춘다. 위젯·스크린타임 확장이 같은 값을 써야 한다.
+- iOS `bundleIdentifier`·Android `package`는 `cloud.pauz.app`이다 (`app.json`). **스토어에 한 번 올리면 바꿀 수 없으니** 첫 제출 전에 다시 확인한다.
+- App Group은 `group.cloud.pauz.app`이다 (`app.config.ts`). 위젯·스크린타임 확장이 같은 값을 써야 한다.
 - 버전은 `app.json`의 `version`, 빌드 번호는 EAS가 올린다 (`eas.json`: `appVersionSource: remote`, production `autoIncrement`).
 
 ## 2. App Store (iOS)
