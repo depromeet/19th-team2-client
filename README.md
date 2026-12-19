@@ -58,14 +58,15 @@ pnpm ios --device        # = expo run:ios --device. ios/를 생성(prebuild)하�
   승인은 앱 + 확장 3개(`.ActivityMonitor`, `.ShieldAction`, `.ShieldConfiguration`) 번들 ID 모두 받아야 합니다.
 - 승인 후: `eas build --profile development-device --platform ios` (실기기), `development`는 시뮬레이터용.
 
-| 기능 (노션 명세)               | 라이브러리                                                        |
-| ------------------------------ | ----------------------------------------------------------------- |
-| 스크린타임 앱 선택·사용량·제한 | `react-native-device-activity`                                    |
-| 라이브 액티비티·위젯           | `expo-widgets`                                                    |
-| 소셜 로그인                    | `expo-apple-authentication`, `@react-native-kakao/user`           |
-| 미션 알림                      | `expo-notifications`                                              |
-| 10걸음 걷기 미션 걸음 수       | `expo-sensors` (Pedometer)                                        |
-| 토큰 / 설정 저장               | `expo-secure-store` / `@react-native-async-storage/async-storage` |
+| 기능 (노션 명세)         | 라이브러리                                                            |
+| ------------------------ | --------------------------------------------------------------------- |
+| 스크린타임 (iOS)         | `react-native-device-activity` + 로컬 모듈 `modules/pauz-screen-time` |
+| 스크린타임 (Android)     | 로컬 모듈 `modules/pauz-screen-time` (UsageStatsManager)              |
+| 라이브 액티비티·위젯     | `expo-widgets`                                                        |
+| 소셜 로그인              | `expo-apple-authentication`, `@react-native-kakao/user`               |
+| 미션 알림                | `expo-notifications`                                                  |
+| 10걸음 걷기 미션 걸음 수 | `expo-sensors` (Pedometer)                                            |
+| 토큰 / 설정 저장         | `expo-secure-store` / `@react-native-async-storage/async-storage`     |
 
 ## 폴더 구조
 
@@ -113,9 +114,11 @@ src/
     settings/             # SettingsProvider(시급·제한 앱·켜 둔 미션·미션 기록), WageForm
     app-limit/            # AppLimitForm (앱 추가·상세가 함께 쓰는 폼)
     mission/              # MissionShell(미션 공통 틀), openMission, 숫자 전환·한글 조합 유틸
-    mock/                 # 서버·스크린타임 연동 전 가짜 데이터 (앱 목록, 사용 시간, 미션 정의, 명언)
+    screen-time/          # 스크린타임 공통 인터페이스(권한·앱 선택·오늘 사용 시간·알림 감시)와 훅
+    mock/                 # 서버 연동 전 가짜 데이터. 네이티브 모듈이 없는 Expo Go에서는 스크린타임도 이걸로 대신한다
   hooks/                  # useCountUp 등
 assets/images/            # 앱 아이콘, 캐릭터, 미션 배경·스프라이트
+modules/pauz-screen-time/ # 로컬 Expo 모듈. Android: 사용 시간·설치 앱·알림 감시 서비스, iOS: 앱 선택 나누기·앱 이름/아이콘 뷰
 targets/                  # (생성물) 스크린타임 확장 3개 — react-native-device-activity가 만든다
 ```
 
@@ -124,8 +127,13 @@ targets/                  # (생성물) 스크린타임 확장 3개 — react-na
 
 **상태와 데이터**
 
-- 서버·스크린타임 연동 전이라 설정은 `SettingsProvider`(React Context)에서 메모리로만 들고, 앱을 다시 켜면 초기값으로 돌아갑니다.
-  연동되면 이 Provider의 저장 방식과 `features/mock`만 바꾸고 화면 코드는 그대로 두는 것이 목표입니다.
+- 설정은 `SettingsProvider`(React Context)에서 듭니다. 서버 연동 전이라 대부분 메모리에만 있고, 앱을 다시 켜면 초기값으로 돌아갑니다.
+  실제 스크린타임을 쓸 때는 앱이 꺼져도 네이티브 감시가 계속되므로 등록 앱·알림 설정·시급만 AsyncStorage에 저장합니다.
+- 스크린타임은 `features/screen-time/screenTime.ts` 하나로 읽습니다. `screenTimeMode`가 `android`·`ios`·`mock` 중 무엇인지에 따라 구현이 바뀌고, 화면은 모릅니다.
+  - Android: 사용 정보 접근 권한(설정 화면에서 켬)으로 오늘 사용 시간을 읽고, 포그라운드 서비스가 30초마다 알림 주기 도달을 확인해 알림을 보냅니다. 알림을 누르면 `/mission/start` 딥링크로 미션이 열립니다.
+  - iOS: 앱이 사용 시간·앱 이름을 읽을 수 없습니다. 사용 시간은 "N분 사용" 이벤트가 울린 기록으로 추정하고, 알림은 확장(ActivityMonitor)이 보냅니다. 앱 이름·아이콘은 `AppIcon`·`AppName`이 시스템 Label로 그립니다.
+  - mock: Expo Go처럼 네이티브 모듈이 없을 때. 예시 앱과 `features/mock` 사용 시간을 씁니다.
+- 로컬 모듈은 Expo Go에 없어서, 실제 스크린타임은 개발 빌드(`pnpm android`, `pnpm ios --device`)에서만 확인할 수 있습니다.
 - 금액은 항상 `costOf(분, 시급)`으로 계산하고 `formatWon`으로 보여 줍니다.
 
 **미션**
