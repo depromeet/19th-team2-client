@@ -119,25 +119,43 @@ export type MissionType = "rest" | "typing" | "walk";
 
 export const missions: Record<
   MissionType,
-  { title: string; description: string; duration: string; summary: string }
+  {
+    title: string;
+    description: string;
+    duration: string;
+    summary: string;
+    /** 미션 시작 시트의 진행 순서. 시안은 자리표시 문장뿐이라 임시 문구다 */
+    steps: string[];
+  }
 > = {
   rest: {
     title: "10초 쉬기",
     description: "휴대폰을 내려놓고\n10초만 쉬어 가세요.",
     duration: "10초",
     summary: "원이 숨 쉬는 동안 10초를 기다려요",
+    steps: [
+      "① 휴대폰을 내려놓고 편하게 앉아요",
+      "② 원이 커지고 작아지는 대로 숨 쉬어요",
+      "③ 10초가 지나면 끝나요",
+    ],
   },
   typing: {
     title: "문장 따라 쓰기",
     description: "화면에 뜨는 문장을\n그대로 따라 입력해 보세요.",
     duration: "30초",
     summary: "화면에 뜨는 문장을 따라 입력해요",
+    steps: [
+      "① 화면에 뜬 문장을 읽어요",
+      "② 같은 문장을 그대로 입력해요",
+      "③ 띄어쓰기는 달라도 괜찮아요",
+    ],
   },
   walk: {
     title: "10걸음 걷기",
     description: "자리에서 일어나\n10걸음만 걸어 보세요.",
     duration: "30초",
     summary: "걸음 수는 만보기가 자동으로 세요",
+    steps: ["① 자리에서 일어나요", "② 휴대폰을 들고 10걸음 걸어요", "③ 걸음 수는 만보기가 세요"],
   },
 };
 
