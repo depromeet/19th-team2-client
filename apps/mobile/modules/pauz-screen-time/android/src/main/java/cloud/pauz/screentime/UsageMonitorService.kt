@@ -1,0 +1,138 @@
+package cloud.pauz.screentime
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
+
+/**
+ * 4.1 미션 알림. 앱별 오늘 사용 시간이 알림 주기의 배수에 닿을 때마다 알림을 보낸다.
+ * Android는 다른 앱 사용 시점을 알려 주는 콜백이 없어서, 화면이 켜져 있는 동안 주기적으로 확인한다.
+ */
+// start()가 Android 8 미만에서는 서비스를 띄우지 않는다
+@android.annotation.TargetApi(Build.VERSION_CODES.O)
+class UsageMonitorService : Service() {
+  private val handler = Handler(Looper.getMainLooper())
+  private val tick = object : Runnable {
+    override fun run() {
+      runCatching { check() }
+      handler.postDelayed(this, CHECK_EVERY_MS)
+    }
+  }
+
+  override fun onBind(intent: Intent?): IBinder? = null
+
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    ensureChannels(this)
+    val notification = Notification.Builder(this, CHANNEL_STATUS)
+      .setSmallIcon(applicationInfo.icon)
+      .setContentTitle("사용 시간을 확인하고 있어요")
+      .setContentText("정해 둔 시간이 되면 잠깐 멈추도록 알려드려요")
+      .setOngoing(true)
+      .setContentIntent(openAppIntent())
+      .build()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      startForeground(STATUS_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+    } else {
+      startForeground(STATUS_ID, notification)
+    }
+    handler.removeCallbacks(tick)
+    handler.post(tick)
+    return START_STICKY
+  }
+
+  override fun onDestroy() {
+    handler.removeCallbacks(tick)
+    super.onDestroy()
+  }
+
+  private fun check() {
+    val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+    if (!power.isInteractive) return
+    val config = MonitorConfig.load(this) ?: return stopSelf()
+    val starts = config.apps.mapNotNull { app -> config.startFor(app)?.let { app.id to it } }.toMap()
+    val usage = UsageCalculator.foregroundMillis(this, starts)
+    val prefs = MonitorConfig.prefs(this)
+    val day = MonitorConfig.todayKey()
+    for (app in config.apps) {
+      if (app.intervalMinutes <= 0) continue
+      val minutes = ((usage[app.id] ?: continue) / 60_000L).toInt()
+      if (prefs.getBoolean("snooze_${day}_${app.id}", false)) continue
+      val reached = minutes / app.intervalMinutes
+      val key = "notified_${day}_${app.id}"
+      if (reached <= prefs.getInt(key, 0)) continue
+      prefs.edit().putInt(key, reached).apply()
+      notify(config, app, reached * app.intervalMinutes)
+    }
+  }
+
+  private fun notify(config: MonitorConfig, app: MonitoredApp, minutes: Int) {
+    fun fill(template: String) = template
+      .replace("{app}", app.name)
+      .replace("{duration}", MonitorConfig.formatDuration(minutes))
+      .replace("{money}", MonitorConfig.formatWon(minutes, config.hourlyWage))
+    val tap = Intent(Intent.ACTION_VIEW, Uri.parse(app.url)).setPackage(packageName)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val notification = Notification.Builder(this, CHANNEL_MISSION)
+      .setSmallIcon(applicationInfo.icon)
+      .setContentTitle(fill(config.title))
+      .setContentText(fill(config.body))
+      .setAutoCancel(true)
+      .setCategory(Notification.CATEGORY_REMINDER)
+      .setContentIntent(
+        PendingIntent.getActivity(
+          this,
+          app.id.hashCode(),
+          tap,
+          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        ),
+      )
+      .build()
+    val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    manager.notify(app.id.hashCode(), notification)
+  }
+
+  private fun openAppIntent(): PendingIntent? {
+    val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return null
+    return PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE)
+  }
+
+  companion object {
+    private const val CHECK_EVERY_MS = 30_000L
+    private const val STATUS_ID = 7301
+    private const val CHANNEL_STATUS = "pauz-usage-status"
+    private const val CHANNEL_MISSION = "pauz-mission"
+
+    fun ensureChannels(context: Context) {
+      val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      manager.createNotificationChannel(
+        NotificationChannel(CHANNEL_STATUS, "사용 시간 확인", NotificationManager.IMPORTANCE_MIN),
+      )
+      manager.createNotificationChannel(
+        NotificationChannel(CHANNEL_MISSION, "미션 알림", NotificationManager.IMPORTANCE_HIGH),
+      )
+    }
+
+    /** 알림 채널·포그라운드 서비스가 없는 Android 7 이하에서는 알림 감시를 하지 않는다 (사용 시간 조회는 된다) */
+    val supported get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+
+    fun start(context: Context) {
+      if (!supported) return
+      context.startForegroundService(Intent(context, UsageMonitorService::class.java))
+    }
+
+    fun stop(context: Context) {
+      context.stopService(Intent(context, UsageMonitorService::class.java))
+    }
+  }
+}
