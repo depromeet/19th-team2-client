@@ -1,71 +1,97 @@
 import { tokens } from "@team2/shared";
-import { Icon, type IconName, Text } from "@team2/ui";
+import { Icon, type IconName } from "@team2/ui";
+import { BlurView } from "expo-blur";
 import type { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 
 // expo-router가 bottom-tabs 타입을 다시 내보내지 않아 Tabs의 tabBar prop에서 꺼낸다.
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 
 const tabs: Record<string, { label: string; icon: IconName; selectedIcon: IconName }> = {
   dashboard: { label: "홈", icon: "home", selectedIcon: "home-solid" },
-  apps: { label: "앱", icon: "apps", selectedIcon: "apps-solid" },
   missions: { label: "미션", icon: "flag", selectedIcon: "flag-solid" },
   my: { label: "마이", icon: "my", selectedIcon: "my-solid" },
 };
 
-/** Figma GNB(type=shadow): 360x68, 항목 83x56 */
+/** 탭 화면 콘텐츠가 떠 있는 탭바에 가리지 않도록 아래에 남길 높이 (Figma gnb/Default 84) */
+export const TAB_BAR_HEIGHT = 84;
+
+/** Figma gnb/Default (type=shadow): 화면 아래에 떠 있는 280x52 알약, 아이콘만 */
 export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   return (
-    <View style={[styles.bar, { paddingBottom: insets.bottom + tokens.spacing[6] }]}>
-      {state.routes.map((route, index) => {
-        const tab = tabs[route.name];
-        if (!tab) return null;
-        const selected = state.index === index;
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            onPress={() => {
-              if (!selected) navigateToTab(route.key);
-            }}
-            style={({ pressed }) => [styles.item, pressed && styles.pressed]}
-          >
-            <Icon
-              name={selected ? tab.selectedIcon : tab.icon}
-              color={selected ? "fg-neutral-secondary" : "fg-neutral-tertiary"}
-            />
-            <Text
-              variant="caption1_m_12"
-              color={selected ? "fg-neutral-secondary" : "fg-neutral-tertiary"}
+    <View
+      pointerEvents="box-none"
+      style={[
+        styles.wrap,
+        { paddingBottom: Math.max(tokens.spacing[32], insets.bottom + tokens.spacing[8]) },
+      ]}
+    >
+      <View style={styles.bar}>
+        {/* Figma background blur 60. Android는 흐릴 화면을 BlurTargetView로 감싸야 해서 반투명 바탕만 쓴다 */}
+        {Platform.OS === "ios" ? (
+          <BlurView intensity={60} tint="dark" style={StyleSheet.absoluteFill} />
+        ) : null}
+        <View style={styles.fill} />
+        {state.routes.map((route, index) => {
+          const tab = tabs[route.name];
+          if (!tab) return null;
+          const selected = state.index === index;
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected }}
+              onPress={() => {
+                if (!selected) navigateToTab(route.key);
+              }}
+              style={({ pressed }) => [styles.item, pressed && styles.pressed]}
             >
-              {tab.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+              <Icon
+                name={selected ? tab.selectedIcon : tab.icon}
+                color={selected ? "white-alpha-900" : "white-alpha-600"}
+              />
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrap: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: "center",
+    paddingHorizontal: tokens.spacing[40],
+  },
   bar: {
+    width: 280,
     flexDirection: "row",
-    justifyContent: "center",
-    gap: tokens.spacing[4],
-    paddingTop: tokens.spacing[6],
-    paddingHorizontal: tokens.spacing[8],
-    backgroundColor: tokens.color["bg-surface-primary"],
-    boxShadow: tokens.shadow.strong,
+    padding: tokens.spacing[4],
+    borderRadius: tokens.radius.pill,
+    overflow: "hidden",
+    // Figma는 white-alpha/100→50→100 세로 그라데이션 선. RN은 그라데이션 테두리가 없어 가운데 색으로 그린다
+    borderWidth: tokens.stroke["1_2"],
+    borderColor: tokens.palette["white-alpha-50"],
+  },
+  // Figma: black-alpha/800 위에 white-alpha/100을 한 겹 더 깐다
+  fill: {
+    position: "absolute",
+    inset: 0,
+    backgroundColor: tokens.palette["black-alpha-800"],
+    experimental_backgroundImage: `linear-gradient(${tokens.palette["white-alpha-100"]}, ${tokens.palette["white-alpha-100"]})`,
   },
   item: {
     flex: 1,
-    height: 56,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
-    gap: tokens.spacing[4],
-    borderRadius: tokens.radius[12],
+    borderRadius: tokens.radius.pill,
   },
-  pressed: { backgroundColor: tokens.color["bg-surface-default-pressed"] },
+  pressed: { backgroundColor: tokens.palette["white-alpha-100"] },
 });
