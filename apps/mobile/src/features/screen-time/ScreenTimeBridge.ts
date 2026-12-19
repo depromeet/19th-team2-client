@@ -2,6 +2,7 @@ import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import { AppState } from "react-native";
+import { missionMessage } from "@/features/screen-time/missionMessage";
 import { screenTimeMode, syncMonitoring } from "@/features/screen-time/screenTime";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
@@ -12,14 +13,15 @@ export function ScreenTimeBridge() {
   return null;
 }
 
-/** 등록 앱·알림 설정·시급이 바뀌면 네이티브 감시를 다시 맞춘다 (4.1) */
+/** 등록 앱·알림 설정·시급·알림 문구가 바뀌면 네이티브 감시를 다시 맞춘다 (4.1) */
 export function useScreenTimeSync() {
-  const { registeredApps, limits, hourlyWage, loaded } = useSettings();
+  const { registeredApps, limits, hourlyWage, nickname, enabledMissions, loaded } = useSettings();
+  const message = missionMessage(nickname, Object.values(enabledMissions).some(Boolean));
 
   useEffect(() => {
     if (screenTimeMode === "mock" || !loaded) return;
     const sync = () => {
-      syncMonitoring({ apps: registeredApps, limits, hourlyWage }).catch(() => {});
+      syncMonitoring({ apps: registeredApps, limits, hourlyWage, message }).catch(() => {});
     };
     sync();
     // Android는 시스템이 감시 서비스를 멈췄거나 권한을 다시 켰을 수 있어, 앱으로 돌아올 때마다 맞춘다.
@@ -29,7 +31,7 @@ export function useScreenTimeSync() {
       if (state === "active") sync();
     });
     return () => subscription.remove();
-  }, [registeredApps, limits, hourlyWage, loaded]);
+  }, [registeredApps, limits, hourlyWage, message, loaded]);
 }
 
 type MissionData = { type?: unknown; appId?: unknown };

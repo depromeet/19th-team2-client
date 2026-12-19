@@ -37,11 +37,12 @@ type Settings = {
   registeredApps: TrackedApp[];
   /** 기기에 저장해 둔 설정을 다 읽었는지. 읽기 전에 네이티브 감시를 바꾸면 안 된다 */
   loaded: boolean;
+  /** 지금 설정을 기기에 저장한다. 실패하면 예외를 던진다 (온보딩 완료) */
+  save: () => Promise<void>;
   limits: Record<string, AppLimit>;
   setLimit: (appId: string, limit: AppLimit) => void;
   removeLimit: (appId: string) => void;
   enabledMissions: Record<MissionType, boolean>;
-  toggleMission: (type: MissionType) => void;
   /** 2.1 미션 카드에서 랜덤 미션에 추가·제외 */
   setMissionEnabled: (type: MissionType, on: boolean) => void;
   /** 2.1 "모든 미션 추가하기" */
@@ -63,6 +64,7 @@ type Stored = {
   limits: Record<string, AppLimit>;
   hourlyWage: number;
 };
+const store = (stored: Stored) => AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
 
 // 목업(Expo Go)은 예시 앱이 등록된 상태로 시작한다. 실제 스크린타임은 온보딩에서 고른 앱만 쓴다.
 const initialApps: Record<string, TrackedApp> = native
@@ -102,13 +104,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!native || !hydrated) return;
-    const stored: Stored = { apps, limits, hourlyWage };
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(stored)).catch(() => {});
+    store({ apps, limits, hourlyWage }).catch(() => {});
   }, [apps, limits, hourlyWage, hydrated]);
   const [enabledMissions, setEnabledMissions] = useState<Record<MissionType, boolean>>({
-    rest: true,
-    typing: true,
-    walk: true,
+    singing: true,
+    cat: true,
+    pop: true,
+    tree: true,
   });
   const [liveActivity, setLiveActivity] = useState(true);
   const [missionStats, setMissionStats] = useState({ received: 3, stopped: 2 });
@@ -130,6 +132,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setApps((prev) => ({ ...prev, ...Object.fromEntries(picked.map((app) => [app.id, app])) })),
       registeredApps,
       loaded: hydrated,
+      save: () => (native ? store({ apps, limits, hourlyWage }) : Promise.resolve()),
       limits,
       setLimit: (appId, limit) => setLimits((prev) => ({ ...prev, [appId]: limit })),
       removeLimit: (appId) =>
@@ -138,7 +141,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           return rest;
         }),
       enabledMissions,
-      toggleMission: (type) => setEnabledMissions((prev) => ({ ...prev, [type]: !prev[type] })),
       setMissionEnabled: (type, on) => setEnabledMissions((prev) => ({ ...prev, [type]: on })),
       enableAllMissions: () =>
         setEnabledMissions(

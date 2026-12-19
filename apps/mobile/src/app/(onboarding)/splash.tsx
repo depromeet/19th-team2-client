@@ -1,14 +1,17 @@
 import { tokens } from "@team2/shared";
-import { Text } from "@team2/ui";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
-import { Logo } from "@/components/Logo";
-import { fadeIn } from "@/components/motion";
 import { Screen } from "@/components/Screen";
+import { Brand } from "@/features/onboarding/Brand";
 
-/** 0.1.1 인트로: 로고를 잠깐 보여준 뒤 로그인으로 */
+// Figma는 흐린 보라 타원 두 개를 13%·8%로 겹친다. 흐림까지 합친 모양을 원형 그라데이션으로 옮겼다 (팔레트에 없는 시안 값)
+const ATMOSPHERE = [
+  "radial-gradient(ellipse 83% 53% at 50% 49%, #6543D312 0%, #452B980C 40%, #14094300 100%)",
+  "radial-gradient(ellipse 72% 47% at 50% 65%, #9C71F60F 0%, #6D44E009 35%, #36197D00 100%)",
+].join(", ");
+
+/** 0.1.1 스플래시: 로고를 잠깐 보여준 뒤 로그인으로 */
 export default function SplashScreen() {
   useEffect(() => {
     const timer = setTimeout(() => router.replace("/login"), 1200);
@@ -16,21 +19,18 @@ export default function SplashScreen() {
   }, []);
 
   return (
-    <Screen background="bg-neutral-primary">
-      <View style={styles.center}>
-        <Animated.View entering={fadeIn()}>
-          <Logo width={156} />
-        </Animated.View>
-        <Animated.View entering={fadeIn(250)}>
-          <Text variant="body2_r_14" color="fg-neutral-tertiary">
-            흘려보낸 시간을 돈으로 보여 드릴게요
-          </Text>
-        </Animated.View>
-      </View>
+    <Screen
+      background="common-black"
+      backgroundImage={ATMOSPHERE}
+      // 로그인 화면으로 바뀔 때 로고가 움직이지 않도록 로그인 버튼 영역만큼 비워 둔다
+      footer={<View style={styles.loginSpace} />}
+    >
+      <Brand />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: tokens.spacing[16] },
+  // 안내 32 + 버튼 52 × 2 + 사이 12 × 2
+  loginSpace: { height: 32 + 52 * 2 + tokens.spacing[12] * 2 },
 });

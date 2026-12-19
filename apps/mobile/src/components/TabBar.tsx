@@ -18,14 +18,9 @@ const tabs: Record<string, { label: string; icon: IconName; selectedIcon: IconNa
 export const TAB_BAR_HEIGHT = 84;
 
 const ITEM_HEIGHT = 44;
-// 탭 높이 + 안쪽 여백 + 테두리
-const BAR_HEIGHT = ITEM_HEIGHT + tokens.spacing[4] * 2 + tokens.stroke["1_2"] * 2;
 // 홈 인디케이터가 있으면 바가 그만큼 더 올라간다
 const barBottom = (bottomInset: number) =>
   Math.max(tokens.spacing[32], bottomInset + tokens.spacing[8]);
-
-/** 탭바가 실제로 차지하는 높이. 토스트처럼 탭바 바로 위에 띄울 때 쓴다 */
-export const tabBarOffset = (bottomInset: number) => BAR_HEIGHT + barBottom(bottomInset);
 
 // 탭 안의 하위 화면 중 시안에 탭바가 없는 것: 아래 고정 버튼이 있거나 긴 문서
 const HIDDEN_ON = new Set(["/my/wage", "/my/nickname", "/my/terms", "/my/privacy"]);

@@ -46,12 +46,5 @@ class PauzScreenTimeModule : Module() {
       MonitorConfig.clear(context)
       UsageMonitorService.stop(context)
     }
-
-    /** 2.4.2 "오늘은 받지 않기" */
-    Function("snoozeToday") { appId: String ->
-      MonitorConfig.prefs(context).edit()
-        .putBoolean("snooze_${MonitorConfig.todayKey()}_$appId", true)
-        .apply()
-    }
   }
 }

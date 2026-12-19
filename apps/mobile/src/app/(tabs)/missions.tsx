@@ -45,7 +45,7 @@ export default function MissionsScreen() {
     toast.show(
       adding
         ? { icon: "check-circle", text: "랜덤 미션에 추가했어요" }
-        : { icon: "delete", text: "랜덤 미션에서 제외했어요" },
+        : { icon: "delete", text: "랜덤 미션에서 제외했어요", dark: true },
     );
   };
 

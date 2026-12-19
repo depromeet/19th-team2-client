@@ -58,15 +58,15 @@ pnpm ios --device        # = expo run:ios --device. ios/를 생성(prebuild)하�
   승인은 앱 + 확장 3개(`.ActivityMonitor`, `.ShieldAction`, `.ShieldConfiguration`) 번들 ID 모두 받아야 합니다.
 - 승인 후: `eas build --profile development-device --platform ios` (실기기), `development`는 시뮬레이터용.
 
-| 기능 (노션 명세)         | 라이브러리                                                            |
-| ------------------------ | --------------------------------------------------------------------- |
-| 스크린타임 (iOS)         | `react-native-device-activity` + 로컬 모듈 `modules/pauz-screen-time` |
-| 스크린타임 (Android)     | 로컬 모듈 `modules/pauz-screen-time` (UsageStatsManager)              |
-| 라이브 액티비티·위젯     | `expo-widgets`                                                        |
-| 소셜 로그인              | `expo-apple-authentication`, `@react-native-kakao/user`               |
-| 미션 알림                | `expo-notifications`                                                  |
-| 10걸음 걷기 미션 걸음 수 | `expo-sensors` (Pedometer)                                            |
-| 토큰 / 설정 저장         | `expo-secure-store` / `@react-native-async-storage/async-storage`     |
+| 기능 (노션 명세)     | 라이브러리                                                            |
+| -------------------- | --------------------------------------------------------------------- |
+| 스크린타임 (iOS)     | `react-native-device-activity` + 로컬 모듈 `modules/pauz-screen-time` |
+| 스크린타임 (Android) | 로컬 모듈 `modules/pauz-screen-time` (UsageStatsManager)              |
+| 라이브 액티비티·위젯 | `expo-widgets`                                                        |
+| 소셜 로그인          | `expo-apple-authentication`, `@react-native-kakao/user`               |
+| 미션 알림            | `expo-notifications`                                                  |
+| 미션 그림·소리·영상  | `@shopify/react-native-skia` / `expo-audio` / `expo-video`            |
+| 토큰 / 설정 저장     | `expo-secure-store` / `@react-native-async-storage/async-storage`     |
 
 ## 폴더 구조
 
@@ -104,26 +104,28 @@ src/
   app/                    # Expo Router 라우트. 화면 조합만, 로직은 features로
     _layout.tsx           # 폰트 로드, SettingsProvider, 루트 Stack (미션 화면 전환 옵션)
     index.tsx             # 시작 지점 → /splash
-    (onboarding)/         # splash → login → intro → permissions → select-apps → hourly-wage → done
+    (onboarding)/         # splash → login → permissions → select-apps → hourly-wage → done (+ 약관·처리방침)
     (tabs)/               # dashboard(홈) · apps · missions · my + 미션 알림 배너
     app-limit/            # 제한 앱 추가(new) · 상세([id])
     my/                   # 계정, 시급 수정
-    mission/              # rest(10초 쉬기) · typing(문장 따라 쓰기) · walk(10걸음 걷기)
-  components/             # 도메인 무관 앱 공용 UI (Screen, TopBar, Toggle, Dialog, motion.ts ...)
+    mission/              # singing(싱잉볼) · cat(고양이 쓰다듬기) · pop(뽁뽁이) · tree(트리 꾸미기)
+  components/             # 도메인 무관 앱 공용 UI (Screen, DetailNav, ActionButton, Toggle, Dialog, motion.ts ...)
   features/
-    settings/             # SettingsProvider(시급·제한 앱·켜 둔 미션·미션 기록), WageForm
+    settings/             # SettingsProvider(시급·제한 앱·켜 둔 미션·미션 기록), wageError(시급 범위)
+    onboarding/           # 온보딩 공통 머리글(단계 점·제목·로고)
     app-limit/            # AppLimitForm (앱 추가·상세가 함께 쓰는 폼)
-    mission/              # MissionShell(미션 공통 틀), openMission, 숫자 전환·한글 조합 유틸
+    mission/              # MissionShell(미션 공통 틀), openMission. missions/에 미션별 그리기(Skia)·소리
     screen-time/          # 스크린타임 공통 인터페이스(권한·앱 선택·오늘 사용 시간·알림 감시)와 훅
     mock/                 # 서버 연동 전 가짜 데이터. 네이티브 모듈이 없는 Expo Go에서는 스크린타임도 이걸로 대신한다
   hooks/                  # useCountUp 등
-assets/images/            # 앱 아이콘, 캐릭터, 미션 배경·스프라이트
+assets/images/            # 앱 아이콘, 로고, 화면 그림
+assets/missions/          # 미션 그림·영상·효과음
 modules/pauz-screen-time/ # 로컬 Expo 모듈. Android: 사용 시간·설치 앱·알림 감시 서비스, iOS: 앱 선택 나누기·앱 이름/아이콘 뷰
 targets/                  # (생성물) 스크린타임 확장 3개 — react-native-device-activity가 만든다
 ```
 
-**화면 흐름**: `index` → 온보딩(스플래시·로그인·서비스 소개·권한·제한 앱 선택·시급·완료) → 탭(홈·앱·미션·마이).
-탭 화면 위에 미션 알림(`MissionNotification`)이 뜨고, "잠깐 멈추기"를 누르면 켜 둔 미션 중 하나가 아래에서 올라옵니다.
+**화면 흐름**: `index` → 온보딩(스플래시·로그인·권한·제한 앱 선택·시급·완료) → 탭(홈·앱·미션·마이).
+탭 화면 위에 미션 알림(`MissionNotification`)이 뜨고, 누르면 켜 둔 미션 중 하나가 아래에서 올라옵니다.
 
 **상태와 데이터**
 
@@ -138,11 +140,13 @@ targets/                  # (생성물) 스크린타임 확장 3개 — react-na
 
 **미션**
 
-- 미션 종류는 `features/mock/data.ts`의 `MissionType`과 `missions`(제목·설명·소요 시간·요약)에서 정합니다.
+- 미션 종류는 `features/mock/data.ts`의 `MissionType`과 `missions`(제목·소요 시간·요약·진행 순서)에서 정합니다.
 - 화면은 `app/mission/<type>.tsx` 하나씩이고, 모두 `MissionShell`로 감쌉니다. `MissionShell`이 맡는 것:
   - 위: "오늘의 낭비" 금액과 닫기(X)
   - 아래: 미션을 마치면 올라오는 "계속 시간 낭비하러 가시겠어요?"와 "{앱} 그만하기"
   - 기록: 닫기·Android 뒤로가기는 "계속 사용", 그만하기는 "멈추기"로 `recordMission`에 남김
+- 미션 본문은 화면 전체를 채우고, `useMissionStage()`로 시작 여부(`started`)를 읽고 끝나면 `complete()`를 부릅니다.
+- 고양이·뽁뽁이·트리는 핸드오프 HTML의 canvas 그리기를 `features/mission/missions/*Game.ts`에 Skia로 옮긴 것입니다. 수치는 원본과 같게 둡니다.
 - 미션은 `openMission(type, { preview })`로 엽니다. 미션 탭의 "미리해보기"는 `preview`라 기록하지 않습니다.
 - 루트 Stack에서 미션 화면은 아래에서 올라오고 쓸어 닫기를 막습니다 (닫기·그만하기로만 끝나야 결과가 기록되므로).
 - 새 미션을 추가할 때: `MissionType`·`missions`에 항목 추가 → `app/mission/<type>.tsx` 작성 → `MissionShell`의 `routes`와 `_layout.tsx`의 `missionScreens`에 등록 → `SettingsProvider`의 `enabledMissions` 초기값에 추가.
@@ -176,9 +180,9 @@ src/
 | 대상          | 규칙                        | 예                                                  |
 | ------------- | --------------------------- | --------------------------------------------------- |
 | 컴포넌트 파일 | PascalCase, named export    | `MissionShell.tsx` → `export function MissionShell` |
-| 라우트 파일   | 라우터 규칙, default export | 웹 `page.tsx`, 앱 `app/mission/walk.tsx`            |
+| 라우트 파일   | 라우터 규칙, default export | 웹 `page.tsx`, 앱 `app/mission/cat.tsx`             |
 | 훅            | `use` + camelCase           | `useCountUp.ts`                                     |
-| 유틸          | camelCase                   | `countTransition.ts`                                |
+| 유틸          | camelCase                   | `screenTime.ts`                                     |
 | 도메인 폴더   | kebab-case                  | `features/app-limit/`                               |
 | 테스트        | 대상 옆 `*.test.ts(x)`      | `money.test.ts`                                     |
 | props 타입    | `컴포넌트명Props`           | `type MissionShellProps = {...}`                    |

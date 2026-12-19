@@ -1,4 +1,4 @@
-import { costOf, formatDuration, formatWon } from "@team2/shared";
+import { costOf, formatDuration, formatNumber } from "@team2/shared";
 import { requireOptionalNativeModule } from "expo";
 import * as Linking from "expo-linking";
 import { Platform } from "react-native";
@@ -124,14 +124,17 @@ type MonitoringInput = {
   apps: TrackedApp[];
   limits: Record<string, AppLimit>;
   hourlyWage: number;
+  /** 알림 문구 (missionMessage) */
+  message: string;
 };
 
-/** iOS 확장이 사용 시간 N분에 도달하면 보내는 미션 알림. 문구는 Figma 미션 알림(다이내믹 아일랜드)과 같다 */
+/** iOS 확장이 사용 시간 N분에 도달하면 보내는 미션 알림 */
 function configureMissionNotification(
   api: DeviceActivityApi,
   appId: string,
   minutes: number,
   hourlyWage: number,
+  message: string,
   neverTriggerBefore: Date,
 ) {
   api.configureActions({
@@ -143,9 +146,9 @@ function configureMissionNotification(
         type: "sendNotification",
         neverTriggerBefore,
         payload: {
-          title: `${formatWon(costOf(minutes, hourlyWage))}이 사라졌어요`,
+          title: `-${formatNumber(costOf(minutes, hourlyWage))}₩`,
           // iOS는 앱 이름을 알 수 없어 넣지 않는다
-          body: `${formatDuration(minutes)} 경과. 잠깐 멈추고 미션을 해볼까요?`,
+          body: `${formatDuration(minutes)} · ${message}`,
           sound: "default",
           // expo-notifications는 userInfo.body를 알림 data로 읽는다
           userInfo: { body: { type: "mission", appId } },
@@ -156,7 +159,7 @@ function configureMissionNotification(
 }
 
 /** 4.1 알림 주기 감시를 지금 설정에 맞춘다. 앱별 알림 OFF·삭제된 앱은 감시하지 않는다 */
-export async function syncMonitoring({ apps, limits, hourlyWage }: MonitoringInput) {
+export async function syncMonitoring({ apps, limits, hourlyWage, message }: MonitoringInput) {
   if (getAuthorization() !== "granted") {
     // 사용 정보 접근을 끄면 감시 서비스는 아무것도 못 읽으면서 상태 알림만 남는다
     if (screenTimeMode === "android") PauzScreenTime?.stopMonitoring();
@@ -173,8 +176,8 @@ export async function syncMonitoring({ apps, limits, hourlyWage }: MonitoringInp
       JSON.stringify({
         hourlyWage,
         // {money}·{duration}·{app}은 네이티브가 알림을 보낼 때 채운다
-        title: "{money}이 사라졌어요",
-        body: "{app} · {duration} 경과. 잠깐 멈추고 미션을 해볼까요?",
+        title: "-{money}",
+        body: `{app} {duration} · ${message}`,
         apps: watched.map((app) => {
           const limit = limits[app.id] as AppLimit;
           return {
@@ -196,6 +199,7 @@ export async function syncMonitoring({ apps, limits, hourlyWage }: MonitoringInp
   // 설정이 그대로면 건드리지 않는다
   const signature = JSON.stringify([
     hourlyWage,
+    message,
     watched.map((app) => [app.id, app.selection, limits[app.id]]),
   ]);
   const running = new Set(ios.getActivities());
@@ -212,16 +216,13 @@ export async function syncMonitoring({ apps, limits, hourlyWage }: MonitoringInp
   }
 
   // 감시를 다시 걸면 이미 지난 사용 시간 이벤트가 한꺼번에 울린다. 그때 지난 알림까지 보내지 않도록 잠깐 막는다
-  const soon = Date.now() + 60_000;
+  const neverTriggerBefore = new Date(Date.now() + 60_000);
   for (const app of watched) {
     const limit = limits[app.id] as AppLimit;
     if (!app.selection) continue;
     const name = activityName(app.id);
-    // "오늘은 받지 않기"를 누른 앱은 다시 걸어도 내일까지 막아 둔다
-    const snoozedUntil = ios.userDefaultsGet<number>(snoozeKey(app.id)) ?? 0;
-    const neverTriggerBefore = new Date(Math.max(soon, snoozedUntil));
     for (const minutes of notifyThresholds(limit.intervalMinutes)) {
-      configureMissionNotification(ios, app.id, minutes, hourlyWage, neverTriggerBefore);
+      configureMissionNotification(ios, app.id, minutes, hourlyWage, message, neverTriggerBefore);
     }
     await ios.startMonitoring(
       name,
@@ -243,17 +244,3 @@ export async function syncMonitoring({ apps, limits, hourlyWage }: MonitoringInp
 }
 
 const SIGNATURE_KEY = "pauz-monitor-signature";
-
-const snoozeKey = (appId: string) => `pauz-snooze-${appId}`;
-
-/** 2.4.2 "오늘은 받지 않기": 이 앱의 미션 알림을 내일 0시까지 보내지 않는다 */
-export function snoozeToday(appId: string, limit: AppLimit, hourlyWage: number) {
-  if (screenTimeMode === "android") PauzScreenTime?.snoozeToday(appId);
-  if (!ios) return;
-  const tomorrow = new Date();
-  tomorrow.setHours(24, 0, 0, 0);
-  ios.userDefaultsSet(snoozeKey(appId), tomorrow.getTime());
-  for (const minutes of notifyThresholds(limit.intervalMinutes)) {
-    configureMissionNotification(ios, appId, minutes, hourlyWage, tomorrow);
-  }
-}

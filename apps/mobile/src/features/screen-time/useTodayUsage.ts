@@ -1,7 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
-import { type MockApp, usageByPeriod } from "@/features/mock/data";
+import { type MockApp, mockTodayMinutes } from "@/features/mock/data";
 import { getTodayUsage, screenTimeMode } from "@/features/screen-time/screenTime";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
@@ -23,7 +23,7 @@ const mockMinutes = (app: object) => (app as Partial<MockApp>).todayMinutes ?? 0
 export function useTodayUsage(): TodayUsage {
   const { registeredApps, apps, limits } = useSettings();
   const [byApp, setByApp] = useState<Record<string, number>>({});
-  const [mockTotal, setMockTotal] = useState(usageByPeriod.day);
+  const [mockTotal, setMockTotal] = useState(mockTodayMinutes);
 
   const read = useCallback(() => {
     if (screenTimeMode === "mock") return true;

@@ -1,4 +1,4 @@
-import { costOf, formatDuration, formatWon, tokens } from "@team2/shared";
+import { costOf, formatCurrency, formatDuration, tokens } from "@team2/shared";
 import { Text } from "@team2/ui";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
@@ -12,20 +12,17 @@ type AppCardProps = {
   /** 오늘 유효 사용 시간 (분) */
   minutes: number;
   hourlyWage: number;
-  /** 알림이 꺼진 앱은 금액을 보라 대신 흰색으로 */
-  enabled: boolean;
   onPress: () => void;
   accessibilityLabel?: string;
   /** 오른쪽 벨 버튼 또는 선택 체크 */
   trailing: ReactNode;
 };
 
-/** 08 전체 앱 제어의 앱 한 줄 (gray/700, 반경 16) */
+/** 08 앱 관리·앱 편집의 앱 한 줄 (gray/800, 반경 16) */
 export function AppCard({
   app,
   minutes,
   hourlyWage,
-  enabled,
   onPress,
   accessibilityLabel,
   trailing,
@@ -38,17 +35,17 @@ export function AppCard({
       onPress={onPress}
       style={styles.card}
     >
-      <AppIcon app={app} size={28} />
+      <AppIcon app={app} size={36} />
       <View style={styles.text}>
-        <AppName app={app} variant="body1_m_16" color="common-white" />
+        <AppName app={app} variant="body1_m_16" color="gray-50" />
         <View style={styles.usage}>
           {used ? (
             <>
+              <Text variant="caption2_r_12" color="primary-200">
+                {formatCurrency(costOf(minutes, hourlyWage))}
+              </Text>
               <Text variant="caption2_r_12" color="gray-400">
                 {formatDuration(minutes)}
-              </Text>
-              <Text variant="caption2_r_12" color={enabled ? "primary-200" : "common-white"}>
-                {formatWon(costOf(minutes, hourlyWage), { signed: true })}
               </Text>
             </>
           ) : (
@@ -70,8 +67,8 @@ const styles = StyleSheet.create({
     gap: tokens.spacing[8],
     padding: tokens.spacing[16],
     borderRadius: tokens.radius[16],
-    backgroundColor: tokens.palette["gray-700"],
+    backgroundColor: tokens.palette["gray-800"],
   },
   text: { flex: 1, gap: tokens.spacing[2] },
-  usage: { flexDirection: "row", gap: tokens.spacing[4] },
+  usage: { flexDirection: "row", gap: tokens.spacing[2] },
 });

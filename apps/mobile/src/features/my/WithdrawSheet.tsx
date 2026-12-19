@@ -5,7 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { ActionButton } from "@/components/ActionButton";
 import { BottomSheet } from "@/components/BottomSheet";
 
-/** 14 회원 탈퇴 확인. 시안 본문은 자리표시 문장이라 임시 문구를 넣었다 */
+/** 13 회원 탈퇴 확인 */
 export function WithdrawSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   return (
     <BottomSheet
@@ -29,7 +29,7 @@ export function WithdrawSheet({ visible, onClose }: { visible: boolean; onClose:
     >
       <View style={styles.body}>
         <Text variant="body2_r_16" color="gray-200">
-          {"탈퇴하면 시급, 등록한 앱, 미션 기록이\n모두 지워지고 되돌릴 수 없어요."}
+          {"탈퇴하면 사용 기록과 설정이 모두 삭제되며,\n복구할 수 없어요."}
         </Text>
       </View>
     </BottomSheet>

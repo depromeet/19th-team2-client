@@ -1,8 +1,16 @@
 import { costOf, formatWon, tokens } from "@team2/shared";
 import { Icon, Text } from "@team2/ui";
 import { router, useLocalSearchParams, usePathname } from "expo-router";
-import { type ReactNode, useEffect, useState } from "react";
-import { BackHandler, Text as RNText, StyleSheet, View } from "react-native";
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { BackHandler, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -10,7 +18,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/ActionButton";
 import { BottomSheet } from "@/components/BottomSheet";
 import { PressableScale } from "@/components/PressableScale";
@@ -24,15 +32,16 @@ export const MISSION_EASE = Easing.bezier(0.23, 1, 0.32, 1);
 export const MISSION_EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
 
 const routes = {
-  rest: "/mission/rest",
-  typing: "/mission/typing",
-  walk: "/mission/walk",
+  singing: "/mission/singing",
+  cat: "/mission/cat",
+  pop: "/mission/pop",
+  tree: "/mission/tree",
 } as const satisfies Record<MissionType, string>;
 
 type MissionOptions = {
   /** 미리 해보기(3.1.4)는 결과를 기록하지 않는다 */
   preview?: boolean;
-  /** 알림을 보낸 앱. 미션 종료 화면의 "이제 {앱}을 그만 볼까요?"에 쓴다 */
+  /** 알림을 보낸 앱. 완료 버튼 "{앱} 그만하기"에 쓴다 */
   app?: string;
   /** 알림으로 들어오면 미션이 시작 화면 자리를 대신한다 */
   replace?: boolean;
@@ -43,13 +52,13 @@ const missionParams = ({ preview, app }: MissionOptions) => ({
   ...(app ? { app } : {}),
 });
 
-/** 미션 화면을 연다 */
 /** 미션을 닫는다. 꺼져 있던 앱을 알림으로 켜면 미션이 첫 화면이라 홈으로 보낸다 */
 export function leaveMission() {
   if (router.canGoBack()) router.back();
   else router.replace("/dashboard");
 }
 
+/** 미션 화면을 연다 */
 export function openMission(type: MissionType, options: MissionOptions = {}) {
   const href = { pathname: routes[type], params: missionParams(options) };
   if (options.replace) router.replace(href);
@@ -80,56 +89,81 @@ export function useIsPreview(): boolean {
   return preview === "1";
 }
 
+type MissionStage = {
+  /** 시작 시트에서 "시작하기"를 눌렀는지. 그 전에는 미션이 시트 아래에 멈춰 있다 */
+  started: boolean;
+  /** 미션을 마쳤는지 (완료 영역이 올라와 있다) */
+  done: boolean;
+  /** 미션을 마쳤을 때 부른다. 완료 영역(멘트 + "{앱} 그만하기")이 올라온다 */
+  complete: () => void;
+  /** 상단 내비게이션 높이. 미션은 화면 전체를 채우고, 진행 막대·점수만 이 아래에 둔다 */
+  navHeight: number;
+};
+
+const MissionStageContext = createContext<MissionStage | null>(null);
+
+export function useMissionStage(): MissionStage {
+  const stage = use(MissionStageContext);
+  if (!stage) throw new Error("useMissionStage는 MissionShell 안에서만 쓸 수 있다");
+  return stage;
+}
+
+/** 시안 nav-bar: 52 + 아래 여백 16, 위는 상태 표시줄 + 2 */
+const NAV_HEIGHT = 68;
+/** 완료 영역이 올라오는 거리와 길이 (mission-ui.css .completion) */
+const COMPLETION_RISE = 80;
+const COMPLETION_MS = 1500;
+
 type MissionShellProps = {
-  /** 화면 전체를 채우는 배경 (그라데이션·이미지) */
-  background: ReactNode;
-  /** 미션을 마쳤는지. 마치면 미션 종료 화면으로 넘어간다 */
-  complete: boolean;
-  /** 미션 본문. 시작 시트에서 "시작하기"를 누른 뒤에 나타난다 */
+  /** 미션 본문. 화면 전체를 채우고, 시작 시트가 그 위에 겹쳐 뜬다 */
   children: ReactNode;
 };
 
 function useMissionType(): MissionType {
   const type = usePathname().split("/").pop();
-  return type && type in missions ? (type as MissionType) : "rest";
+  return type && type in missions ? (type as MissionType) : "singing";
 }
 
 /**
- * 미션 진행 화면 공통 틀: 시작 시트(2.3) → 오늘의 낭비 + 닫기, 본문 → 마치면 미션 종료 화면(2.4).
- * 닫기는 계속 사용으로 기록한다 (3.4.2). 미리 해보기는 시작 시트 없이 바로 시작하고 기록하지 않는다.
+ * 미션 진행 화면 공통 틀 (핸드오프 mission-ui.css, Figma 327:782 header · 327:785 cta-btn).
+ * 미션이 화면 전체를 채우고, 위에 오늘의 낭비 + 닫기, 마치면 아래에 완료 영역이 겹쳐 뜬다.
+ * 시작 전에는 2.3.1 시작 시트가 미션 위에 겹친다.
+ * 닫기(X)·뒤로가기는 계속 사용, "{앱} 그만하기"는 멈추기로 기록한다. 미리 해보기는 기록하지 않는다.
  */
-export function MissionShell({ background, complete, children }: MissionShellProps) {
+export function MissionShell({ children }: MissionShellProps) {
   const preview = useIsPreview();
   const type = useMissionType();
-  const app = useMissionApp();
+  const appId = useMissionApp();
   const usage = useTodayUsage();
+  const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
-  const { hourlyWage, recordMission, enabledMissions } = useSettings();
+  const { apps, hourlyWage, recordMission, enabledMissions } = useSettings();
   const [started, setStarted] = useState(preview);
+  const [done, setDone] = useState(false);
+  // iOS는 앱 이름을 읽을 수 없다
+  const appName = (appId && apps[appId]?.name) || "앱";
+  const navHeight = NAV_HEIGHT + insets.top;
 
-  useEffect(() => {
-    if (!complete) return;
-    const timer = setTimeout(
-      () => router.replace({ pathname: "/mission/end", params: missionParams({ preview, app }) }),
-      600,
-    );
-    return () => clearTimeout(timer);
-  }, [complete, preview, app]);
-
-  const leave = () => {
-    if (!preview) recordMission(false);
-    leaveMission();
-  };
+  // 닫히는 동안 한 번 더 누르면 기록과 뒤로가기가 두 번 되므로 처음 한 번만 받는다
+  const left = useRef(false);
+  const leave = useCallback(
+    (stopped: boolean) => {
+      if (left.current) return;
+      left.current = true;
+      if (!preview) recordMission(stopped);
+      leaveMission();
+    },
+    [preview, recordMission],
+  );
 
   // Android 뒤로가기도 닫기(X)와 같게 "계속 사용"으로 기록한다. iOS는 쓸어 닫기를 막아 두었다
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (!preview) recordMission(false);
-      leaveMission();
+      leave(false);
       return true;
     });
     return () => subscription.remove();
-  }, [preview, recordMission]);
+  }, [leave]);
 
   // 시작하기 버튼이 왼쪽부터 차오르고, 다 차면 저절로 시작한다
   const fill = useSharedValue(0);
@@ -150,43 +184,84 @@ export function MissionShell({ background, complete, children }: MissionShellPro
   );
   const shuffle = () => {
     const next = others[Math.floor(Math.random() * others.length)];
-    if (next) openMission(next, { app, replace: true });
+    if (next) openMission(next, { app: appId, replace: true });
   };
 
+  const rise = useSharedValue(0);
+  useEffect(() => {
+    if (!done) return;
+    rise.value = withTiming(1, {
+      duration: reduceMotion ? 250 : COMPLETION_MS,
+      easing: MISSION_EASE,
+    });
+  }, [done, rise, reduceMotion]);
+  const completionStyle = useAnimatedStyle(() => ({
+    opacity: rise.value,
+    transform: [{ translateY: reduceMotion ? 0 : (1 - rise.value) * COMPLETION_RISE }],
+  }));
+
+  const complete = useCallback(() => setDone(true), []);
+  const stage: MissionStage = { started, done, complete, navHeight };
+
   return (
-    <View style={styles.flex}>
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        {background}
+    <View style={styles.root}>
+      <MissionStageContext value={stage}>
+        <View style={StyleSheet.absoluteFill}>{children}</View>
+      </MissionStageContext>
+
+      <View
+        pointerEvents="box-none"
+        style={[styles.nav, { minHeight: navHeight, paddingTop: insets.top + 2 }]}
+      >
+        <View style={styles.waste} pointerEvents="none">
+          <Text variant="sub3_m_18" color="gray-50">
+            오늘의 낭비
+          </Text>
+          <Text variant="body1_m_16" color="red-500">
+            {formatWon(costOf(usage.total, hourlyWage), { signed: true })}
+          </Text>
+        </View>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="미션 닫기"
+          onPress={() => leave(false)}
+          scale={0.88}
+          style={styles.close}
+        >
+          <Icon name="x" color="gray-300" />
+        </PressableScale>
       </View>
-      <SafeAreaView style={styles.flex} edges={["top", "bottom"]}>
-        <View style={styles.topBar}>
-          <View style={styles.waste}>
-            {/* 시안 색 black-alpha-700은 fg 토큰에 없어 겹친 글자로 칠한다 */}
-            <Text variant="body1_m_16">
-              <RNText style={styles.muted}>오늘의 낭비</RNText>
-            </Text>
-            <Text variant="title5_b_16" color="fg-warning-primary">
-              {formatWon(costOf(usage.total, hourlyWage), { signed: true })}
+
+      {done ? (
+        <Animated.View
+          style={[
+            styles.completion,
+            { paddingBottom: Math.max(tokens.spacing[32], insets.bottom) },
+            completionStyle,
+          ]}
+        >
+          <View style={styles.completionText}>
+            <Text variant="body2_r_16" color="gray-200" align="center">
+              계속 시간 낭비하러 가시겠어요?
             </Text>
           </View>
           <PressableScale
             accessibilityRole="button"
-            accessibilityLabel="미션 닫기"
-            onPress={leave}
-            scale={0.88}
-            style={styles.close}
+            onPress={() => leave(true)}
+            scale={0.97}
+            style={styles.finish}
           >
-            <Icon name="x" color="fg-neutral-primary" />
+            <Text variant="body1_m_16" color="gray-800">
+              {`${appName} 그만하기`}
+            </Text>
           </PressableScale>
-        </View>
-
-        <View style={styles.flex}>{started ? children : null}</View>
-      </SafeAreaView>
+        </Animated.View>
+      ) : null}
 
       {/* 2.3 미션 시작 시트 */}
       <BottomSheet
         visible={!started}
-        onClose={leave}
+        onClose={() => leave(false)}
         title={missions[type].title}
         closeButton
         tone="half-secondary"
@@ -233,18 +308,46 @@ export function MissionShell({ background, complete, children }: MissionShellPro
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  topBar: {
-    height: 56,
+  root: { flex: 1, backgroundColor: tokens.palette["gray-1000"] },
+  nav: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
     paddingLeft: tokens.spacing["side-margin"],
     paddingRight: tokens.spacing[8],
+    paddingBottom: 18,
     flexDirection: "row",
     alignItems: "center",
     gap: tokens.spacing[8],
+    experimental_backgroundImage: `linear-gradient(180deg, ${tokens.palette["gray-700"]} 0%, ${tokens.palette["gray-1000"]}00 100%)`,
   },
-  waste: { flex: 1, flexDirection: "row", alignItems: "center", gap: tokens.spacing[4] },
-  close: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
-  muted: { color: tokens.palette["black-alpha-700"] },
+  waste: { flex: 1, flexDirection: "row", alignItems: "center", gap: tokens.spacing[8] },
+  close: {
+    width: 48,
+    height: 48,
+    borderRadius: tokens.radius[16],
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  completion: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingTop: tokens.spacing[32],
+    paddingHorizontal: tokens.spacing["side-margin"],
+    experimental_backgroundImage: `linear-gradient(180deg, ${tokens.palette["gray-1000"]}00 0%, ${tokens.palette["gray-700"]} 100%)`,
+  },
+  completionText: { marginBottom: tokens.spacing[12] },
+  finish: {
+    height: 52,
+    paddingHorizontal: tokens.spacing[16],
+    borderRadius: tokens.radius[16],
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: tokens.palette["white-alpha-1000"],
+  },
   sheetBody: {
     gap: tokens.spacing[20],
     paddingHorizontal: tokens.spacing[20],

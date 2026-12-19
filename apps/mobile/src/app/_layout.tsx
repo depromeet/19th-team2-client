@@ -2,13 +2,14 @@ import { fontFamilyByWeight } from "@team2/ui";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { ScreenTimeBridge } from "@/features/screen-time/ScreenTimeBridge";
 import { SettingsProvider } from "@/features/settings/SettingsProvider";
 
 SplashScreen.preventAutoHideAsync();
 
-const missionScreens = ["mission/rest", "mission/typing", "mission/walk"] as const;
+const missionScreens = ["mission/singing", "mission/cat", "mission/pop", "mission/tree"] as const;
 
 export default function RootLayout() {
   // config plugin으로 임베드하면 Expo Go에서 폰트가 빠지므로, UI 작업을 Expo Go로도 할 수 있게 런타임에 로드한다.
@@ -26,6 +27,8 @@ export default function RootLayout() {
 
   return (
     <SettingsProvider>
+      {/* 모든 화면이 어두운 배경이라 시계·배터리를 흰색으로 둔다 */}
+      <StatusBar style="light" />
       <ScreenTimeBridge />
       <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
         {/* 온보딩→탭은 밀어내기보다 장면 전환처럼 보이게. 온보딩 안쪽 전환은 (onboarding)/_layout.tsx에서 정한다 */}
@@ -48,8 +51,6 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: "transparent" },
           }}
         />
-        {/* 미션을 마치면 같은 자리에서 종료 화면으로 바뀐다 */}
-        <Stack.Screen name="mission/end" options={{ animation: "fade", gestureEnabled: false }} />
       </Stack>
     </SettingsProvider>
   );

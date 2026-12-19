@@ -7,9 +7,8 @@ import { Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { DetailNav } from "@/components/DetailNav";
 import { MenuCard, MenuRow } from "@/components/MenuCard";
-import { type NoticeMessage, NoticeToast } from "@/components/NoticeToast";
 import { TAB_BAR_HEIGHT } from "@/components/TabBar";
-import { useToast } from "@/components/Toast";
+import { Toast, useToast } from "@/components/Toast";
 import { Dropdown, DropdownItem } from "@/features/my/Dropdown";
 
 // 문의 메일 주소가 아직 정해지지 않아 받는 사람 없이 메일 앱을 연다. 정해지면 여기에 넣는다.
@@ -30,12 +29,8 @@ function openMail(onFail: () => void) {
 /** 09 문의하기 */
 export default function InquiryScreen() {
   const [open, setOpen] = useState(false);
-  const toast = useToast<NoticeMessage>();
-  const mailFailed = () =>
-    toast.show({
-      title: "메일 앱을 열 수 없어요",
-      description: "기기에 메일 앱이 있는지 확인해 주세요",
-    });
+  const toast = useToast();
+  const mailFailed = () => toast.show({ icon: "alert", text: "메일 앱을 열 수 없어요" });
   return (
     <SafeAreaView style={styles.root} edges={["top"]}>
       <DetailNav title="문의하기" />
@@ -72,7 +67,7 @@ export default function InquiryScreen() {
           </MenuCard>
         </View>
       </ScrollView>
-      <NoticeToast message={toast.message} aboveTabBar />
+      <Toast message={toast.message} />
     </SafeAreaView>
   );
 }

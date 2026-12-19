@@ -9,16 +9,18 @@ import { EASE_OUT } from "@/components/motion";
 export type ToastMessage = {
   icon: Extract<IconName, "alert" | "check-circle" | "delete">;
   text: string;
+  /** Figma: 미션 제외 토스트만 gray/900 바탕 */
+  dark?: boolean;
 };
 
 const SHOW_MS = 2000;
 
 /** 잠깐 보여 줄 토스트 상태. show를 다시 부르면 시간이 처음부터 다시 흐른다 */
-export function useToast<T = ToastMessage>(duration = SHOW_MS) {
-  const [message, setMessage] = useState<T | null>(null);
+export function useToast(duration = SHOW_MS) {
+  const [message, setMessage] = useState<ToastMessage | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const show = useCallback(
-    (next: T) => {
+    (next: ToastMessage) => {
       if (timer.current) clearTimeout(timer.current);
       setMessage(next);
       timer.current = setTimeout(() => setMessage(null), duration);
@@ -44,7 +46,7 @@ export function Toast({ message }: { message: ToastMessage | null }) {
         key={message.text}
         entering={FadeInUp.duration(220).easing(EASE_OUT)}
         exiting={FadeOutUp.duration(180)}
-        style={[styles.toast, message.icon === "delete" && styles.toastDark]}
+        style={[styles.toast, message.dark && styles.toastDark]}
         accessibilityLiveRegion="polite"
       >
         <Icon name={message.icon} />
@@ -59,8 +61,6 @@ export function Toast({ message }: { message: ToastMessage | null }) {
 
 const styles = StyleSheet.create({
   wrap: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 10 },
-  // Figma: 제외 토스트만 gray/900 바탕
-  toastDark: { backgroundColor: tokens.palette["gray-900"] },
   toast: {
     flexDirection: "row",
     alignItems: "center",
@@ -72,4 +72,5 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.palette["gray-800"],
     experimental_backgroundImage: `linear-gradient(90deg, ${tokens.palette["primary-alpha-300"]} 0%, ${tokens.palette["primary-alpha-50"]} 100%)`,
   },
+  toastDark: { backgroundColor: tokens.palette["gray-900"] },
 });

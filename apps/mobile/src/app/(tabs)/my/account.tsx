@@ -38,7 +38,7 @@ export default function AccountScreen() {
           </MenuCard>
           <MenuCard title="계정">
             <MenuRow label="로그아웃" onPress={() => router.replace("/login")} />
-            <MenuRow label="회원 탈퇴" muted onPress={() => setWithdrawing(true)} />
+            <MenuRow label="회원 탈퇴" onPress={() => setWithdrawing(true)} />
           </MenuCard>
         </View>
       </ScrollView>

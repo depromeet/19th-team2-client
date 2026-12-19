@@ -33,7 +33,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ["expo-widgets", { groupIdentifier: APP_GROUP }],
     "expo-secure-store",
     ["expo-notifications", {}],
-    ["expo-sensors", { motionPermission: "미션 중 걸음 수를 세기 위해 동작 정보에 접근해요." }],
     ...optionalPlugins,
   ],
 });
