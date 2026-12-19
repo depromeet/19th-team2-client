@@ -90,11 +90,7 @@ export default function RestScreen() {
   }));
 
   return (
-    <MissionShell
-      background={<View style={styles.background} />}
-      complete={phase === "complete"}
-      tone="neutral"
-    >
+    <MissionShell background={<View style={styles.background} />} complete={phase === "complete"}>
       <View style={styles.center}>
         <Animated.View
           style={[styles.intro, introStyle]}

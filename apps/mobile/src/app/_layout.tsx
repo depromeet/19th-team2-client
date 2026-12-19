@@ -37,6 +37,8 @@ export default function RootLayout() {
             options={{ animation: "slide_from_bottom", gestureEnabled: false }}
           />
         ))}
+        {/* 미션을 마치면 같은 자리에서 종료 화면으로 바뀐다 */}
+        <Stack.Screen name="mission/end" options={{ animation: "fade", gestureEnabled: false }} />
       </Stack>
     </SettingsProvider>
   );

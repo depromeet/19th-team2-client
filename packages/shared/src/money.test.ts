@@ -1,6 +1,7 @@
 import {
   costOf,
   daysPerYear,
+  formatCurrency,
   formatDuration,
   formatNumber,
   formatWon,
@@ -29,5 +30,12 @@ describe("money", () => {
 
   it("하루 사용 시간을 1년 중 화면 속에서 보낸 날로 바꾼다", () => {
     expect(daysPerYear(75)).toBe(19);
+  });
+});
+
+describe("formatCurrency", () => {
+  it("₩ 기호를 앞에 붙이고 콤마로 묶는다", () => {
+    expect(formatCurrency(100000)).toBe("₩100,000");
+    expect(formatCurrency(0)).toBe("₩0");
   });
 });

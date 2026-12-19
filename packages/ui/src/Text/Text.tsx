@@ -1,6 +1,6 @@
 import type { TypographyVariant } from "@team2/shared";
 import { cn } from "../cn";
-import type { TextColor, TextProps } from "./types";
+import { resolveColor, type TextColor, type TextProps } from "./types";
 
 type WebTextProps = TextProps & {
   as?: "p" | "span" | "h1" | "h2" | "h3" | "label";
@@ -30,7 +30,7 @@ const variantClass: Record<TypographyVariant, string> = {
   caption1_r_10: "text-caption1_r_10",
 };
 
-const colorClass: Record<TextColor, string> = {
+const colorClass: Partial<Record<TextColor, string>> = {
   "fg-neutral-primary": "text-fg-neutral-primary",
   "fg-neutral-secondary": "text-fg-neutral-secondary",
   "fg-neutral-tertiary": "text-fg-neutral-tertiary",
@@ -68,6 +68,8 @@ export function Text({
         align && alignClass[align],
         className,
       )}
+      // palette 색은 Tailwind 클래스 목록에 없어서 style로 넣는다.
+      style={colorClass[color] ? undefined : { color: resolveColor(color) }}
     >
       {children}
     </Component>

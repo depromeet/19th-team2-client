@@ -28,6 +28,10 @@ type Settings = {
   removeLimit: (appId: string) => void;
   enabledMissions: Record<MissionType, boolean>;
   toggleMission: (type: MissionType) => void;
+  /** 2.1 미션 카드에서 랜덤 미션에 추가·제외 */
+  setMissionEnabled: (type: MissionType, on: boolean) => void;
+  /** 2.1 "모든 미션 추가하기" */
+  enableAllMissions: () => void;
   liveActivity: boolean;
   setLiveActivity: (on: boolean) => void;
   /** 3.1.1 오늘 받은 미션 수와 멈추기 성공 횟수 */
@@ -68,6 +72,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         }),
       enabledMissions,
       toggleMission: (type) => setEnabledMissions((prev) => ({ ...prev, [type]: !prev[type] })),
+      setMissionEnabled: (type, on) => setEnabledMissions((prev) => ({ ...prev, [type]: on })),
+      enableAllMissions: () =>
+        setEnabledMissions(
+          (prev) =>
+            Object.fromEntries(Object.keys(prev).map((type) => [type, true])) as Record<
+              MissionType,
+              boolean
+            >,
+        ),
       liveActivity,
       setLiveActivity,
       missionStats,
