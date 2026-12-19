@@ -13,6 +13,8 @@ type ActionButtonProps = {
   icon?: ReactNode;
   accessibilityLabel?: string;
   flex?: boolean;
+  /** Figma status=disabled: 흐린 바탕 + gray/500 글자 */
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
 };
@@ -31,6 +33,7 @@ export function ActionButton({
   icon,
   accessibilityLabel,
   flex = false,
+  disabled = false,
   style,
   children,
 }: ActionButtonProps) {
@@ -39,17 +42,22 @@ export function ActionButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
+      disabled={disabled}
+      accessibilityState={{ disabled }}
       style={[
         styles.button,
         icon ? styles.iconOnly : null,
-        fills[type],
+        disabled ? styles.disabled : fills[type],
         flex && styles.flex,
         style,
       ]}
     >
       {children}
       {icon ?? (
-        <Text variant="body1_m_16" color={type === "alpha" ? "gray-50" : "primary-50"}>
+        <Text
+          variant="body1_m_16"
+          color={disabled ? "gray-500" : type === "alpha" ? "gray-50" : "primary-50"}
+        >
           {label}
         </Text>
       )}
@@ -68,4 +76,5 @@ const styles = StyleSheet.create({
   },
   iconOnly: { width: 52, paddingHorizontal: 0 },
   flex: { flex: 1 },
+  disabled: { backgroundColor: tokens.palette["white-alpha-50"] },
 });

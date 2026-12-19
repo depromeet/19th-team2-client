@@ -1,6 +1,6 @@
 import { MINIMUM_WAGE } from "@team2/shared";
 import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
-import type { MissionType } from "@/features/mock/data";
+import { type MissionType, profile } from "@/features/mock/data";
 
 export type AppLimit = {
   /** 제한 켜짐 */
@@ -21,6 +21,9 @@ export const defaultAppLimit: AppLimit = {
 };
 
 type Settings = {
+  /** 4.1 닉네임 (마이 > 계정 관리 > 닉네임 수정) */
+  nickname: string;
+  setNickname: (nickname: string) => void;
   hourlyWage: number;
   setHourlyWage: (wage: number) => void;
   limits: Record<string, AppLimit>;
@@ -44,6 +47,7 @@ const SettingsContext = createContext<Settings | null>(null);
 
 // 서버·스크린타임 연동 전까지 앱 안에서만 유지하는 설정. 연동되면 이 Provider의 저장 방식만 바꾼다.
 export function SettingsProvider({ children }: { children: ReactNode }) {
+  const [nickname, setNickname] = useState(profile.nickname);
   const [hourlyWage, setHourlyWage] = useState(MINIMUM_WAGE);
   const [limits, setLimits] = useState<Record<string, AppLimit>>({
     instagram: defaultAppLimit,
@@ -61,6 +65,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Settings>(
     () => ({
+      nickname,
+      setNickname,
       hourlyWage,
       setHourlyWage,
       limits,
@@ -90,7 +96,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           stopped: prev.stopped + (stopped ? 1 : 0),
         })),
     }),
-    [hourlyWage, limits, enabledMissions, liveActivity, missionStats],
+    [nickname, hourlyWage, limits, enabledMissions, liveActivity, missionStats],
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
