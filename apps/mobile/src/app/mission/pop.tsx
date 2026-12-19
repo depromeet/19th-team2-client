@@ -74,7 +74,7 @@ function Pop() {
       if (result.kind === "none") continue;
       setTouched(true);
       if (result.kind === "squish") {
-        sounds.play("creak", 0.35);
+        sounds.play("creak");
         vibrate(8);
         setToast({ x: result.x, y: result.y, key: now });
       } else {

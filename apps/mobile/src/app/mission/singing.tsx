@@ -16,6 +16,8 @@ import { useSounds } from "@/features/mission/missions/useSounds";
 
 const VIDEO = require("../../../assets/missions/singing-bowl.mp4");
 const SOUNDS = { bowl: require("../../../assets/missions/sounds/bowl.m4a") };
+// 다시 울려도 앞선 여운이 뚝 끊기지 않게 두 개를 번갈아 튼다
+const VOICES = { bowl: 2 };
 
 /** 검은 원이 다 퍼지는 시간. 다 퍼지면 미션을 마친다. 원본은 6초지만 안내 문구의 "10초"에 맞췄다 */
 const REVEAL_MS = 10_000;
@@ -36,7 +38,7 @@ function Singing() {
   const { started, done, complete } = useMissionStage();
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
-  const sounds = useSounds(SOUNDS);
+  const sounds = useSounds(SOUNDS, VOICES);
   const [revealed, setRevealed] = useState(false);
   const player = useVideoPlayer(VIDEO, (p) => {
     p.muted = true;
