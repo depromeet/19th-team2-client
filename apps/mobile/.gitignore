@@ -47,3 +47,6 @@ yarn-error.*
 # CNG 생성물 — app.config.ts와 config plugin으로만 관리
 /ios
 /android
+
+# 로컬 모듈(modules/*/android)을 Gradle로 빌드하면 생기는 캐시
+.gradle/
