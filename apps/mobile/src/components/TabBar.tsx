@@ -1,7 +1,7 @@
 import { tokens } from "@team2/shared";
 import { Icon, type IconName } from "@team2/ui";
 import { BlurView } from "expo-blur";
-import type { Tabs } from "expo-router";
+import { type Tabs, usePathname } from "expo-router";
 import type { ComponentProps } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 
@@ -17,8 +17,13 @@ const tabs: Record<string, { label: string; icon: IconName; selectedIcon: IconNa
 /** 탭 화면 콘텐츠가 떠 있는 탭바에 가리지 않도록 아래에 남길 높이 (Figma gnb/Default 84) */
 export const TAB_BAR_HEIGHT = 84;
 
+// 탭 안의 하위 화면 중 시안에 탭바가 없는 것: 아래 고정 버튼이 있거나 긴 문서
+const HIDDEN_ON = new Set(["/my/wage", "/my/nickname", "/my/terms", "/my/privacy"]);
+
 /** Figma gnb/Default (type=shadow): 화면 아래에 떠 있는 280x52 알약, 아이콘만 */
 export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
+  const pathname = usePathname();
+  if (HIDDEN_ON.has(pathname)) return null;
   return (
     <View
       pointerEvents="box-none"
