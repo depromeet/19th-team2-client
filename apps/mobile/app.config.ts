@@ -21,6 +21,8 @@ const optionalPlugins: PluginEntry[] = [
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
+  // 카카오 SDK는 config plugin(네이티브 설정)과 별개로 JS에서도 앱 키로 초기화해야 한다 (src/features/auth/kakao.ts)
+  extra: { ...config.extra, kakaoNativeAppKey },
   name: config.name ?? "pauz",
   slug: config.slug ?? "pauz",
   ios: {

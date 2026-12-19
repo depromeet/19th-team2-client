@@ -10,7 +10,8 @@
       "!**/pnpm-lock.yaml",
       "!**/public",
       "!apps/mobile/assets",
-      "!packages/ui/src/Icon/assets"
+      "!packages/ui/src/Icon/assets",
+      "!apps/mobile/src/api/generated"
     ]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },

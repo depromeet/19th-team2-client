@@ -12,6 +12,7 @@ import { enterStagger } from "@/components/motion";
 import { PressableScale } from "@/components/PressableScale";
 import { TAB_BAR_HEIGHT } from "@/components/TabBar";
 import { Toggle } from "@/components/Toggle";
+import { signOut } from "@/features/auth/session";
 import { profile } from "@/features/mock/data";
 import { WithdrawSheet } from "@/features/my/WithdrawSheet";
 import { useSettings } from "@/features/settings/SettingsProvider";
@@ -112,7 +113,10 @@ export default function MyScreen() {
 
           <Animated.View entering={enterStagger(4)}>
             <MenuCard title="계정 관리">
-              <MenuRow label="로그아웃" onPress={() => router.replace("/login")} />
+              <MenuRow
+                label="로그아웃"
+                onPress={() => signOut().finally(() => router.replace("/login"))}
+              />
               {/* 앱 안에서 탈퇴할 수 있어야 앱스토어 심사를 통과한다 (4.6.4) */}
               <MenuRow label="회원 탈퇴" onPress={() => setWithdrawing(true)} />
             </MenuCard>
