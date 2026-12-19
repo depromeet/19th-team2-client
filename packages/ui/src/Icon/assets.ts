@@ -1,3 +1,4 @@
+import alarmSolid from "./assets/alarm-solid.svg";
 import alert from "./assets/alert.svg";
 import alertSolid from "./assets/alert-solid.svg";
 import apps from "./assets/apps.svg";
@@ -5,9 +6,14 @@ import appsSolid from "./assets/apps-solid.svg";
 import arrowDown from "./assets/arrow-down.svg";
 import arrowLeft from "./assets/arrow-left.svg";
 import arrows from "./assets/arrows.svg";
+import avatar from "./assets/avatar.svg";
+import back from "./assets/back.svg";
 import bell from "./assets/bell.svg";
+import bellFill from "./assets/bell-fill.svg";
+import bellSolid from "./assets/bell-solid.svg";
 import check from "./assets/check.svg";
 import checkCircle from "./assets/check-circle.svg";
+import checkFill from "./assets/check-fill.svg";
 import checkInverse from "./assets/check-inverse.svg";
 import checkMuted from "./assets/check-muted.svg";
 import chevronDown from "./assets/chevron-down.svg";
@@ -63,4 +69,10 @@ export const iconAssets = {
   arrows: arrows,
   "arrow-down": arrowDown,
   "clock-lg": clockLg,
+  "bell-solid": bellSolid,
+  "bell-fill": bellFill,
+  "alarm-solid": alarmSolid,
+  "check-fill": checkFill,
+  avatar,
+  back,
 } satisfies Record<IconName, unknown>;

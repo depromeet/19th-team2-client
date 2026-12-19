@@ -14,14 +14,17 @@ export type ToastMessage = {
 const SHOW_MS = 2000;
 
 /** 잠깐 보여 줄 토스트 상태. show를 다시 부르면 시간이 처음부터 다시 흐른다 */
-export function useToast() {
-  const [message, setMessage] = useState<ToastMessage | null>(null);
+export function useToast<T = ToastMessage>(duration = SHOW_MS) {
+  const [message, setMessage] = useState<T | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const show = useCallback((next: ToastMessage) => {
-    if (timer.current) clearTimeout(timer.current);
-    setMessage(next);
-    timer.current = setTimeout(() => setMessage(null), SHOW_MS);
-  }, []);
+  const show = useCallback(
+    (next: T) => {
+      if (timer.current) clearTimeout(timer.current);
+      setMessage(next);
+      timer.current = setTimeout(() => setMessage(null), duration);
+    },
+    [duration],
+  );
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);

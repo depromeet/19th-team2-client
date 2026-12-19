@@ -16,10 +16,10 @@ type ToggleProps = {
 };
 
 const TRACK = 48;
-const KNOB = 26;
-const PAD = 3;
+const KNOB = 20;
+const PAD = 4;
 
-/** Figma toggle: 48x32, 켜짐은 brand 파랑. 손잡이가 미끄러지고 바탕색이 바뀐다 */
+/** 최종 MVP 시안 toggle: 48x28, 꺼짐 gray/600 · 켜짐 primary/400. 손잡이가 미끄러지고 바탕색이 바뀐다 */
 export function Toggle({ value, onChange, accessibilityLabel }: ToggleProps) {
   const progress = useSharedValue(value ? 1 : 0);
   useEffect(() => {
@@ -30,15 +30,11 @@ export function Toggle({ value, onChange, accessibilityLabel }: ToggleProps) {
     backgroundColor: interpolateColor(
       progress.value,
       [0, 1],
-      [tokens.palette["gray-300"], tokens.color["bg-brand-solid"]],
+      [tokens.palette["gray-600"], tokens.palette["primary-400"]],
     ),
   }));
   const knob = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX: progress.value * (TRACK - KNOB - PAD * 2),
-      },
-    ],
+    transform: [{ translateX: progress.value * (TRACK - KNOB - PAD * 2) }],
   }));
 
   return (
@@ -59,7 +55,7 @@ export function Toggle({ value, onChange, accessibilityLabel }: ToggleProps) {
 const styles = StyleSheet.create({
   track: {
     width: TRACK,
-    height: 32,
+    height: 28,
     borderRadius: tokens.radius.pill,
     padding: PAD,
     justifyContent: "center",
@@ -68,7 +64,6 @@ const styles = StyleSheet.create({
     width: KNOB,
     height: KNOB,
     borderRadius: tokens.radius.pill,
-    backgroundColor: tokens.color["bg-surface-primary"],
-    boxShadow: tokens.shadow.normal,
+    backgroundColor: tokens.palette["common-white"],
   },
 });
