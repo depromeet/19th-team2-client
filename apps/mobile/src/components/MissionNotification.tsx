@@ -54,7 +54,7 @@ export function MissionNotification() {
 
   const pause = () => {
     setVisible(false);
-    openMission(pickMission(enabledMissions) ?? "rest", { app: app.id });
+    openMission(pickMission(enabledMissions) ?? "singing", { app: app.id });
   };
 
   return (

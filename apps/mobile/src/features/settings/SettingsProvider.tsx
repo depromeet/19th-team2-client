@@ -106,9 +106,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(stored)).catch(() => {});
   }, [apps, limits, hourlyWage, hydrated]);
   const [enabledMissions, setEnabledMissions] = useState<Record<MissionType, boolean>>({
-    rest: true,
-    typing: true,
-    walk: true,
+    singing: true,
+    cat: true,
+    pop: true,
+    tree: true,
   });
   const [liveActivity, setLiveActivity] = useState(true);
   const [missionStats, setMissionStats] = useState({ received: 3, stopped: 2 });

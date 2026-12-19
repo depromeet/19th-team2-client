@@ -8,7 +8,7 @@ import { SettingsProvider } from "@/features/settings/SettingsProvider";
 
 SplashScreen.preventAutoHideAsync();
 
-const missionScreens = ["mission/rest", "mission/typing", "mission/walk"] as const;
+const missionScreens = ["mission/singing", "mission/cat", "mission/pop", "mission/tree"] as const;
 
 export default function RootLayout() {
   // config plugin으로 임베드하면 Expo Go에서 폰트가 빠지므로, UI 작업을 Expo Go로도 할 수 있게 런타임에 로드한다.
@@ -48,7 +48,7 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: "transparent" },
           }}
         />
-        {/* 미션을 마치면 같은 자리에서 종료 화면으로 바뀐다 */}
+        {/* 미션을 마치면 MissionShell의 완료 영역에서 바로 끝나서, 지금은 이 화면으로 오는 길이 없다 */}
         <Stack.Screen name="mission/end" options={{ animation: "fade", gestureEnabled: false }} />
       </Stack>
     </SettingsProvider>
