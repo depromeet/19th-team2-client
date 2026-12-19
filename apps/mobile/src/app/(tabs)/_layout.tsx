@@ -3,6 +3,7 @@ import { Tabs } from "expo-router";
 import { View } from "react-native";
 import { MissionNotification } from "@/components/MissionNotification";
 import { TabBar } from "@/components/TabBar";
+import { screenTimeMode } from "@/features/screen-time/screenTime";
 
 export default function TabsLayout() {
   return (
@@ -21,7 +22,8 @@ export default function TabsLayout() {
         <Tabs.Screen name="missions" />
         <Tabs.Screen name="my" />
       </Tabs>
-      <MissionNotification />
+      {/* 실제 스크린타임이 있으면 시스템 알림이 대신한다 */}
+      {screenTimeMode === "mock" ? <MissionNotification /> : null}
     </View>
   );
 }

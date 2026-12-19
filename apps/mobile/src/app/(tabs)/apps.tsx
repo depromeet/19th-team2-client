@@ -12,23 +12,25 @@ import { TAB_BAR_HEIGHT } from "@/components/TabBar";
 import { useToast } from "@/components/Toast";
 import { AppCard } from "@/features/app-limit/AppCard";
 import { sortApps } from "@/features/app-limit/sortApps";
-import { allApps } from "@/features/mock/data";
+import { useTodayUsage } from "@/features/screen-time/useTodayUsage";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
 /** 08 전체 앱 제어 (홈 "전체보기"에서 들어온다) */
 export default function AppsScreen() {
-  const { limits, setLimit, hourlyWage } = useSettings();
+  const { registeredApps: registered, limits, setLimit, hourlyWage } = useSettings();
+  const usage = useTodayUsage();
   const { deleted } = useLocalSearchParams<{ deleted?: string }>();
   const toast = useToast<NoticeMessage>();
-  const registered = allApps.filter((app) => limits[app.id]);
   // 벨을 누른 카드가 손가락 아래에서 자리를 옮기지 않도록, 순서는 화면에 들어올 때만 다시 맞춘다
-  const latest = useRef({ registered, limits });
-  latest.current = { registered, limits };
-  const [order, setOrder] = useState(() => sortApps(registered, limits).map((app) => app.id));
+  const latest = useRef({ registered, limits, minutes: usage.byApp });
+  latest.current = { registered, limits, minutes: usage.byApp };
+  const [order, setOrder] = useState(() =>
+    sortApps(registered, limits, usage.byApp).map((app) => app.id),
+  );
   useFocusEffect(
     useCallback(() => {
-      const { registered, limits } = latest.current;
-      setOrder(sortApps(registered, limits).map((app) => app.id));
+      const { registered, limits, minutes } = latest.current;
+      setOrder(sortApps(registered, limits, minutes).map((app) => app.id));
     }, []),
   );
   const rank = (id: string) => {
@@ -92,6 +94,7 @@ export default function AppsScreen() {
                 >
                   <AppCard
                     app={app}
+                    minutes={usage.byApp[app.id] ?? 0}
                     hourlyWage={hourlyWage}
                     enabled={limit.enabled}
                     onPress={() =>
@@ -101,13 +104,14 @@ export default function AppsScreen() {
                       <Pressable
                         accessibilityRole="switch"
                         accessibilityState={{ checked: limit.enabled }}
-                        accessibilityLabel={`${app.name} 미션 알림`}
+                        accessibilityLabel={`${app.name || "앱"} 미션 알림`}
                         hitSlop={10}
                         onPress={() => {
                           const enabled = !limit.enabled;
                           setLimit(app.id, { ...limit, enabled });
                           toast.show({
-                            title: `${app.name} 알림을 ${enabled ? "켰어요" : "껐어요"}`,
+                            // iOS는 앱 이름을 읽을 수 없다
+                            title: `${app.name || "앱"} 알림을 ${enabled ? "켰어요" : "껐어요"}`,
                             description: `앞으로 알림 ${enabled ? "켜진" : "꺼진"} 앱으로 정렬돼요`,
                             check: true,
                           });

@@ -15,9 +15,11 @@ import Animated, {
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/AppIcon";
+import { AppName } from "@/components/AppName";
 import { enterStagger } from "@/components/motion";
 import { TAB_BAR_HEIGHT } from "@/components/TabBar";
-import { allApps, usageByPeriod } from "@/features/mock/data";
+import { screenTimeMode } from "@/features/screen-time/screenTime";
+import { useTodayUsage } from "@/features/screen-time/useTodayUsage";
 import { useSettings } from "@/features/settings/SettingsProvider";
 import { useCountUp } from "@/hooks/useCountUp";
 
@@ -31,10 +33,13 @@ const PROJECTIONS = [
   { label: "1달이면", days: 30 },
 ];
 
-// 어제 같은 시각까지 쓴 시간. 기록이 쌓이기 전까지는 가짜 값으로 보여 준다.
+// 어제 같은 시각까지 쓴 시간. 목업에서만 가짜 값으로 보여 준다.
 const YESTERDAY_MINUTES = 50;
 
 function comparison(minutes: number) {
+  // 1.1.5 어제 같은 시각까지의 기록은 아직 쌓지 않아서, 실제 스크린타임에서는 비교 데이터 없음(—)으로 둔다
+  if (screenTimeMode !== "mock")
+    return { message: "어제 기록이 아직 없어요", arrow: "", rate: null };
   if (minutes === 0) return { message: "오늘은 아직 사용하지 않았어요", arrow: "↓", rate: 100 };
   const diff = minutes - YESTERDAY_MINUTES;
   const rate = Math.round((Math.abs(diff) / YESTERDAY_MINUTES) * 100);
@@ -49,23 +54,25 @@ function todayLabel(date = new Date()) {
 
 /** 1. 홈 (HandOff UI > 최종 MVP > 1.홈) */
 export default function DashboardScreen() {
-  const { hourlyWage, limits } = useSettings();
-  const [minutes, setMinutes] = useState(usageByPeriod.day);
+  const { hourlyWage, registeredApps } = useSettings();
+  const usage = useTodayUsage();
+  const minutes = usage.total;
   const [open, setOpen] = useState(false);
   const shownCost = useCountUp(costOf(minutes, hourlyWage));
   const shownYear = useCountUp(costOf(minutes * 365, hourlyWage), 900);
   const compare = comparison(minutes);
-  const topApps = allApps
-    .filter((app) => limits[app.id] && app.todayMinutes > 0)
-    .sort((a, b) => b.todayMinutes - a.todayMinutes)
+  const minutesOf = (id: string) => usage.byApp[id] ?? 0;
+  const topApps = registeredApps
+    .filter((app) => minutesOf(app.id) > 0)
+    .sort((a, b) => minutesOf(b.id) - minutesOf(a.id))
     .slice(0, 3);
 
-  // 1.1.6 새로고침: 스크린타임 연동 전이라 사용 시간이 조금 늘어난 것처럼 보여 준다.
+  // 1.1.6 새로고침 (목업은 사용 시간이 조금 늘어난 것처럼 보여 준다)
   const spin = useSharedValue(0);
   const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
   const refresh = () => {
     spin.value = withTiming(spin.value + 360, { duration: 600, easing: Easing.out(Easing.cubic) });
-    setMinutes((m) => m + 1 + Math.floor(Math.random() * 4));
+    usage.refresh();
   };
 
   const chevron = useSharedValue(0);
@@ -113,7 +120,7 @@ export default function DashboardScreen() {
               </Text>
             </View>
             <Text variant="body2_r_16" color="white-alpha-500">
-              {`${compare.arrow}${compare.rate}%`}
+              {compare.rate === null ? "—" : `${compare.arrow}${compare.rate}%`}
             </Text>
           </Animated.View>
 
@@ -211,15 +218,15 @@ export default function DashboardScreen() {
                   <View key={app.id} style={styles.appItem}>
                     <AppIcon app={app} size={36} />
                     <View style={styles.appRow}>
-                      <Text variant="body1_m_16" color="gray-50" numberOfLines={1}>
-                        {app.name}
-                      </Text>
+                      <View style={styles.flex}>
+                        <AppName app={app} variant="body1_m_16" color="gray-50" />
+                      </View>
                       <View style={styles.appValue}>
                         <Text variant="body1_m_16" color="gray-100">
-                          {formatCurrency(costOf(app.todayMinutes, hourlyWage))}
+                          {formatCurrency(costOf(minutesOf(app.id), hourlyWage))}
                         </Text>
                         <Text variant="caption2_r_12" color="gray-400">
-                          {formatDuration(app.todayMinutes)}
+                          {formatDuration(minutesOf(app.id))}
                         </Text>
                       </View>
                     </View>

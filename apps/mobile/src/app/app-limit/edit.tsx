@@ -12,17 +12,15 @@ import { DetailNav } from "@/components/DetailNav";
 import { EASE_OUT } from "@/components/motion";
 import { AppCard } from "@/features/app-limit/AppCard";
 import { sortApps } from "@/features/app-limit/sortApps";
-import { allApps } from "@/features/mock/data";
+import { useTodayUsage } from "@/features/screen-time/useTodayUsage";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
 /** 08 앱 목록 편집: 지울 앱을 골라 한 번에 삭제한다 */
 export default function EditAppsScreen() {
-  const { limits, removeLimit, hourlyWage } = useSettings();
+  const { registeredApps, limits, removeLimit, hourlyWage } = useSettings();
   const insets = useSafeAreaInsets();
-  const apps = sortApps(
-    allApps.filter((app) => limits[app.id]),
-    limits,
-  );
+  const usage = useTodayUsage();
+  const apps = sortApps(registeredApps, limits, usage.byApp);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
   const allSelected = apps.length > 0 && selected.size === apps.length;
@@ -93,9 +91,10 @@ export default function EditAppsScreen() {
                 <AppCard
                   key={app.id}
                   app={app}
+                  minutes={usage.byApp[app.id] ?? 0}
                   hourlyWage={hourlyWage}
                   enabled={limits[app.id]?.enabled ?? false}
-                  accessibilityLabel={`${app.name}, ${checked ? "선택됨" : "선택 안 됨"}`}
+                  accessibilityLabel={`${app.name || "앱"}, ${checked ? "선택됨" : "선택 안 됨"}`}
                   onPress={() => toggle(app.id)}
                   trailing={<CheckCircle checked={checked} />}
                 />

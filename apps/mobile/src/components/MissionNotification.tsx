@@ -7,8 +7,8 @@ import Animated, { SlideInUp, SlideOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EASE_OUT } from "@/components/motion";
 import { PressableScale } from "@/components/PressableScale";
-import { openMission } from "@/features/mission/MissionShell";
-import { type MissionType, missions, recommendedApps } from "@/features/mock/data";
+import { openMission, pickMission } from "@/features/mission/MissionShell";
+import { recommendedApps } from "@/features/mock/data";
 import { defaultAppLimit, useSettings } from "@/features/settings/SettingsProvider";
 
 const SHOW_AFTER_MS = 6000;
@@ -54,9 +54,7 @@ export function MissionNotification() {
 
   const pause = () => {
     setVisible(false);
-    const types = (Object.keys(missions) as MissionType[]).filter((t) => enabledMissions[t]);
-    const type = types[Math.floor(Math.random() * types.length)] ?? "rest";
-    openMission(type);
+    openMission(pickMission(enabledMissions) ?? "rest", { app: app.id });
   };
 
   return (
