@@ -39,8 +39,15 @@ export default function RootLayout() {
             options={{ animation: "slide_from_bottom", gestureEnabled: false }}
           />
         ))}
-        {/* 알림을 누르면 들어와서 바로 미션으로 바뀌는 자리 */}
-        <Stack.Screen name="mission/start" options={{ animation: "none" }} />
+        {/* 알림을 누르면 들어와서 바로 미션으로 바뀌는 자리. 빈 화면이 번쩍이지 않도록 투명하게 두어 아래 화면을 그대로 보여 준다 */}
+        <Stack.Screen
+          name="mission/start"
+          options={{
+            animation: "none",
+            presentation: "transparentModal",
+            contentStyle: { backgroundColor: "transparent" },
+          }}
+        />
         {/* 미션을 마치면 같은 자리에서 종료 화면으로 바뀐다 */}
         <Stack.Screen name="mission/end" options={{ animation: "fade", gestureEnabled: false }} />
       </Stack>

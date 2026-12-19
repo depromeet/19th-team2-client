@@ -1,13 +1,12 @@
 import { formatDuration, tokens } from "@team2/shared";
 import { Icon, Text } from "@team2/ui";
-import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { BackHandler, Modal, StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/ActionButton";
 import { enterStagger } from "@/components/motion";
-import { useIsPreview, useMissionApp } from "@/features/mission/MissionShell";
+import { leaveMission, useIsPreview, useMissionApp } from "@/features/mission/MissionShell";
 import { snoozeToday } from "@/features/screen-time/screenTime";
 import { defaultAppLimit, useSettings } from "@/features/settings/SettingsProvider";
 
@@ -27,7 +26,7 @@ export default function MissionEndScreen() {
 
   const leave = (stopped: boolean) => {
     if (!preview) recordMission(stopped);
-    router.back();
+    leaveMission();
   };
 
   // Android 뒤로가기는 "계속 사용하기"와 같다

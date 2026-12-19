@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
 import type DeviceActivity from "react-native-device-activity";
 import { AppPickerSheet } from "@/components/AppPickerSheet";
@@ -28,12 +29,18 @@ function ListAppPicker({ visible, picked, onPick, onClose }: AppPickerProps) {
     screenTimeMode === "mock" ? allApps : null,
   );
 
+  // 시트가 열린 뒤 목록이 뒤늦게 차오르지 않도록, 앱 선택 버튼이 있는 화면에 들어오면 미리 읽어 둔다
   useEffect(() => {
-    if (!visible || installed) return;
+    if (installed) return;
     getInstalledApps()
-      .then(setInstalled)
+      .then((apps) => {
+        // 아이콘 파일도 미리 메모리에 올려 두어, 시트를 열 때 아이콘이 하나씩 늦게 뜨지 않게 한다
+        const icons = apps.flatMap((app) => (typeof app.icon === "string" ? [app.icon] : []));
+        Image.prefetch(icons, "memory-disk").catch(() => {});
+        setInstalled(apps);
+      })
       .catch(() => setInstalled([]));
-  }, [visible, installed]);
+  }, [installed]);
 
   const pickedIds = new Set(picked.map((app) => app.id));
   return (

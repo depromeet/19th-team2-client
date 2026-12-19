@@ -35,6 +35,8 @@ export function AppIcon({
         source={typeof app.icon === "string" ? { uri: app.icon } : app.icon}
         style={{ width: size, height: size, borderRadius: radius }}
         contentFit="contain"
+        // 기기에서 읽은 아이콘 파일은 늦게 뜰 수 있어 살짝 나타나게 한다. 앱에 든 이미지는 바로 보인다
+        transition={typeof app.icon === "string" ? 120 : 0}
         accessibilityLabel={app.name}
       />
     );

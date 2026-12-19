@@ -44,6 +44,12 @@ const missionParams = ({ preview, app }: MissionOptions) => ({
 });
 
 /** 미션 화면을 연다 */
+/** 미션을 닫는다. 꺼져 있던 앱을 알림으로 켜면 미션이 첫 화면이라 홈으로 보낸다 */
+export function leaveMission() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/dashboard");
+}
+
 export function openMission(type: MissionType, options: MissionOptions = {}) {
   const href = { pathname: routes[type], params: missionParams(options) };
   if (options.replace) router.replace(href);
@@ -112,14 +118,14 @@ export function MissionShell({ background, complete, children }: MissionShellPro
 
   const leave = () => {
     if (!preview) recordMission(false);
-    router.back();
+    leaveMission();
   };
 
   // Android 뒤로가기도 닫기(X)와 같게 "계속 사용"으로 기록한다. iOS는 쓸어 닫기를 막아 두었다
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
       if (!preview) recordMission(false);
-      router.back();
+      leaveMission();
       return true;
     });
     return () => subscription.remove();
