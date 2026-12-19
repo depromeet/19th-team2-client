@@ -15,8 +15,8 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/ActionButton";
 import { DetailNav } from "@/components/DetailNav";
-import { type NoticeMessage, NoticeToast } from "@/components/NoticeToast";
-import { useToast } from "@/components/Toast";
+import { Toast, useToast } from "@/components/Toast";
+import { profile } from "@/features/mock/data";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
 const MAX_LENGTH = 10;
@@ -31,7 +31,7 @@ export default function NicknameScreen() {
   const insets = useSafeAreaInsets();
   const [input, setInput] = useState(nickname);
   const [saved, setSaved] = useState(false);
-  const toast = useToast<NoticeMessage>(1500);
+  const toast = useToast(1500);
   const trimmed = input.trim();
   const invalid = trimmed.length > 0 && !TYPING.test(trimmed);
   const canSave = ALLOWED.test(trimmed) && trimmed !== nickname && !saved;
@@ -40,11 +40,7 @@ export default function NicknameScreen() {
     Keyboard.dismiss();
     setNickname(trimmed);
     setSaved(true);
-    toast.show({
-      title: "닉네임을 저장했어요",
-      description: "수정한 이름으로 불러드릴게요",
-      check: true,
-    });
+    toast.show({ icon: "check-circle", text: "닉네임을 저장했어요" });
   };
 
   // 저장 토스트를 보여 준 뒤 계정 관리로 돌아간다
@@ -64,9 +60,14 @@ export default function NicknameScreen() {
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
           <View style={styles.profile}>
             <Icon name="avatar" />
-            <Text variant="title3_b_20" color="common-white" align="center">
-              {saved ? trimmed : nickname}
-            </Text>
+            <View style={styles.profileText}>
+              <Text variant="title3_b_20" color="common-white" align="center">
+                {nickname}
+              </Text>
+              <Text variant="caption2_r_12" color="gray-300" align="center">
+                {`함께한 지 ${profile.daysTogether}일째`}
+              </Text>
+            </View>
           </View>
           <View style={styles.field}>
             <View style={styles.label}>
@@ -117,7 +118,7 @@ export default function NicknameScreen() {
           <ActionButton label="저장하기" disabled={!canSave} onPress={save} />
         </View>
       </KeyboardAvoidingView>
-      <NoticeToast message={toast.message} />
+      <Toast message={toast.message} />
     </SafeAreaView>
   );
 }
@@ -132,6 +133,7 @@ const styles = StyleSheet.create({
     paddingTop: tokens.spacing[20],
     paddingHorizontal: tokens.spacing[20],
   },
+  profileText: { alignSelf: "stretch", gap: tokens.spacing[4] },
   field: {
     gap: tokens.spacing[8],
     paddingVertical: tokens.spacing[24],

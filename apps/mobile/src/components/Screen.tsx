@@ -1,7 +1,7 @@
-import { type ColorToken, tokens } from "@team2/shared";
+import { type PaletteToken, tokens } from "@team2/shared";
 import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 type ScreenProps = {
   children: ReactNode;
@@ -9,28 +9,27 @@ type ScreenProps = {
   footer?: ReactNode;
   /** 상단 고정 영역 (상단바 등). 스크롤되지 않는다 */
   header?: ReactNode;
-  /** transparent는 감싸는 View가 그라데이션 배경을 그릴 때 쓴다 */
-  background?: Extract<ColorToken, `bg-${string}`> | "transparent";
+  background?: PaletteToken;
+  /** 배경색 위에 덮는 그라데이션 */
+  backgroundImage?: ViewStyle["experimental_backgroundImage"];
   scroll?: boolean;
-  /** 탭 화면은 하단 탭바가 아래 안전 영역을 처리한다 */
-  inTabs?: boolean;
 };
 
+/** 온보딩 화면 틀: 위 상단바, 가운데 본문(위아래 24), 아래 고정 버튼 (Figma cta-btn 12/20/32) */
 export function Screen({
   children,
   footer,
   header,
-  background = "bg-neutral-secondary",
+  background = "gray-1000",
+  backgroundImage,
   scroll = false,
-  inTabs = false,
 }: ScreenProps) {
-  const bg = {
-    backgroundColor: background === "transparent" ? "transparent" : tokens.color[background],
-  };
+  const insets = useSafeAreaInsets();
   const body = scroll ? (
     <ScrollView
       style={styles.flex}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
       {children}
@@ -40,25 +39,41 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView style={[styles.flex, bg]} edges={inTabs ? ["top"] : ["top", "bottom"]}>
+    <SafeAreaView
+      style={[
+        styles.flex,
+        {
+          backgroundColor: tokens.palette[background],
+          experimental_backgroundImage: backgroundImage,
+        },
+      ]}
+      edges={["top"]}
+    >
       {header}
       {body}
-      {footer ? <View style={styles.footer}>{footer}</View> : null}
+      {footer ? (
+        <View
+          style={[
+            styles.footer,
+            { paddingBottom: Math.max(tokens.spacing[32], insets.bottom + tokens.spacing[8]) },
+          ]}
+        >
+          {footer}
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { paddingHorizontal: tokens.spacing["side-margin"] },
-  scrollContent: {
+  content: {
     paddingHorizontal: tokens.spacing["side-margin"],
-    paddingBottom: tokens.spacing["bottom-margin"],
+    paddingVertical: tokens.spacing[24],
   },
   footer: {
     paddingHorizontal: tokens.spacing["side-margin"],
     paddingTop: tokens.spacing[12],
-    paddingBottom: tokens.spacing[12],
-    gap: tokens.spacing[8],
+    gap: tokens.spacing[12],
   },
 });

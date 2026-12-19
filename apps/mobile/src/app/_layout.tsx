@@ -2,6 +2,7 @@ import { fontFamilyByWeight } from "@team2/ui";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { ScreenTimeBridge } from "@/features/screen-time/ScreenTimeBridge";
 import { SettingsProvider } from "@/features/settings/SettingsProvider";
@@ -26,6 +27,8 @@ export default function RootLayout() {
 
   return (
     <SettingsProvider>
+      {/* 모든 화면이 어두운 배경이라 시계·배터리를 흰색으로 둔다 */}
+      <StatusBar style="light" />
       <ScreenTimeBridge />
       <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
         {/* 온보딩→탭은 밀어내기보다 장면 전환처럼 보이게. 온보딩 안쪽 전환은 (onboarding)/_layout.tsx에서 정한다 */}

@@ -83,7 +83,7 @@ class UsageMonitorService : Service() {
     fun fill(template: String) = template
       .replace("{app}", app.name)
       .replace("{duration}", MonitorConfig.formatDuration(minutes))
-      .replace("{money}", MonitorConfig.formatWon(minutes, config.hourlyWage))
+      .replace("{money}", MonitorConfig.formatMoney(minutes, config.hourlyWage))
     val tap = Intent(Intent.ACTION_VIEW, Uri.parse(app.url)).setPackage(packageName)
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val notification = Notification.Builder(this, CHANNEL_MISSION)

@@ -13,7 +13,6 @@ import { PressableScale } from "@/components/PressableScale";
 import { TAB_BAR_HEIGHT } from "@/components/TabBar";
 import { Toggle } from "@/components/Toggle";
 import { profile } from "@/features/mock/data";
-import { usePermissions } from "@/features/my/permissions";
 import { WithdrawSheet } from "@/features/my/WithdrawSheet";
 import { useSettings } from "@/features/settings/SettingsProvider";
 import { useCountUp } from "@/hooks/useCountUp";
@@ -24,7 +23,6 @@ const cardGlow = require("@/assets/images/home/year-card-glow.png");
 
 /** 4. 마이페이지 메인 (HandOff 지온 작업실 > 마이페이지 최종 01·02) */
 export default function MyScreen() {
-  const { allRequiredGranted } = usePermissions();
   const { nickname, hourlyWage, liveActivity, setLiveActivity } = useSettings();
   const shownWage = useCountUp(hourlyWage);
   const [withdrawing, setWithdrawing] = useState(false);
@@ -98,11 +96,8 @@ export default function MyScreen() {
                   />
                 }
               />
-              <MenuRow
-                label="권한 관리"
-                value={allRequiredGranted ? "허용됨" : "확인 필요"}
-                onPress={() => router.push("/my/permissions")}
-              />
+              <MenuRow label="권한 관리" onPress={() => router.push("/my/permissions")} />
+              <MenuRow label="앱 관리" onPress={() => router.push("/apps")} />
             </MenuCard>
           </Animated.View>
 
@@ -111,7 +106,7 @@ export default function MyScreen() {
               <MenuRow label="문의하기" onPress={() => router.push("/my/inquiry")} />
               <MenuRow label="이용약관" onPress={() => router.push("/my/terms")} />
               <MenuRow label="개인정보처리방침" onPress={() => router.push("/my/privacy")} />
-              <MenuRow label="버전 정보" onPress={() => router.push("/my/version")} />
+              <MenuRow label="버전정보" onPress={() => router.push("/my/version")} />
             </MenuCard>
           </Animated.View>
 
@@ -119,7 +114,7 @@ export default function MyScreen() {
             <MenuCard title="계정 관리">
               <MenuRow label="로그아웃" onPress={() => router.replace("/login")} />
               {/* 앱 안에서 탈퇴할 수 있어야 앱스토어 심사를 통과한다 (4.6.4) */}
-              <MenuRow label="회원 탈퇴" muted onPress={() => setWithdrawing(true)} />
+              <MenuRow label="회원 탈퇴" onPress={() => setWithdrawing(true)} />
             </MenuCard>
           </Animated.View>
         </View>

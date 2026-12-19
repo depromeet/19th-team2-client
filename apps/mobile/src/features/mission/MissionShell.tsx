@@ -241,8 +241,8 @@ export function MissionShell({ children }: MissionShellProps) {
           ]}
         >
           <View style={styles.completionText}>
-            <Text variant="body2_r_14" color="gray-50" align="center">
-              잠깐의 쉼을 마쳤어요.
+            <Text variant="body2_r_16" color="gray-200" align="center">
+              계속 시간 낭비하러 가시겠어요?
             </Text>
           </View>
           <PressableScale

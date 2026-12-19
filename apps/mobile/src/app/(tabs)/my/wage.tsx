@@ -16,6 +16,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { ActionButton } from "@/components/ActionButton";
 import { DetailNav } from "@/components/DetailNav";
 import { useSettings } from "@/features/settings/SettingsProvider";
+import { wageError } from "@/features/settings/wage";
 
 type Mode = "custom" | "minimum";
 
@@ -29,8 +30,8 @@ export default function MyWageScreen() {
   const [editing, setEditing] = useState(false);
   const custom = Number(input.replace(/\D/g, ""));
   const next = mode === "minimum" ? MINIMUM_WAGE : custom;
-  // 0원은 계산 의미가 없어 막는다. 최소·최대 금액은 아직 미정 (0.4.3).
-  const canSave = next > 0 && next !== hourlyWage;
+  const error = mode === "custom" ? wageError(input) : null;
+  const canSave = next > 0 && error === null && next !== hourlyWage;
 
   const startEditing = () => {
     setMode("custom");
@@ -112,6 +113,11 @@ export default function MyWageScreen() {
                       </>
                     )}
                   </View>
+                ) : null}
+                {error ? (
+                  <Text variant="caption2_r_12" color="red-500">
+                    {error}
+                  </Text>
                 ) : null}
               </Pressable>
             </Animated.View>

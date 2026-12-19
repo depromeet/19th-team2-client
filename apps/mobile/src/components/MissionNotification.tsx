@@ -1,40 +1,29 @@
-import { costOf, formatDuration, formatWon, tokens } from "@team2/shared";
-import { Text } from "@team2/ui";
-import { Image } from "expo-image";
+import { costOf, formatDuration, formatNumber, tokens } from "@team2/shared";
+import { Icon, Text } from "@team2/ui";
 import { useEffect, useState } from "react";
-import { Platform, Text as RNText, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { SlideInUp, SlideOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EASE_OUT } from "@/components/motion";
 import { PressableScale } from "@/components/PressableScale";
 import { openMission, pickMission } from "@/features/mission/MissionShell";
-import { recommendedApps } from "@/features/mock/data";
+import { allApps } from "@/features/mock/data";
+import { missionMessage } from "@/features/screen-time/missionMessage";
 import { defaultAppLimit, useSettings } from "@/features/settings/SettingsProvider";
 
 const SHOW_AFTER_MS = 6000;
 const HIDE_AFTER_MS = 8000;
 
-const avatar = require("../../assets/images/notification-avatar.svg");
-
-// 다이내믹 아일랜드는 시스템 UI라 디자인 시스템 토큰에 없는 색을 시안 값 그대로 쓴다
-const ISLAND = {
-  background: "#000000",
-  continueButton: "#2C2C2D",
-  pauseButton: "#1A1C2D",
-  pauseLabel: "#37A3DE",
-  shadow: "0px 8px 16px 0px rgba(0, 0, 0, 0.25)",
-} as const;
-
 /**
- * 3.2.2 미션 알림 (HandOff mission · 앱 사용중).
- * 실제 푸시·스크린타임 연동 전이라, 탭 화면에 들어오고 잠시 뒤 다이내믹 아일랜드처럼 한 번 펼쳐진다.
- * "잠깐 멈추기"는 켜 둔 미션 중 하나로 이어지고, "계속 사용하기"는 알림만 닫는다.
+ * 4. 사용 알림 (Figma push).
+ * 목업에는 시스템 푸시가 없어, 탭 화면에 들어오고 잠시 뒤 위에서 한 번 내려온다.
+ * 누르면 켜 둔 미션 중 하나로 이어지고, 켜 둔 미션이 없으면 알림만 닫는다.
  */
 export function MissionNotification() {
   const insets = useSafeAreaInsets();
-  const { hourlyWage, enabledMissions, limits } = useSettings();
+  const { nickname, hourlyWage, enabledMissions, limits } = useSettings();
   const [visible, setVisible] = useState(false);
-  const app = recommendedApps[0];
+  const app = allApps[0];
 
   useEffect(() => {
     const show = setTimeout(() => setVisible(true), SHOW_AFTER_MS);
@@ -49,89 +38,61 @@ export function MissionNotification() {
 
   if (!visible || !app) return null;
 
-  // 정해 둔 알림 주기가 지나서 오는 알림이라, 그 시간과 그동안 사라진 금액을 보여 준다
+  // 정해 둔 알림 주기가 지나서 오는 알림이라, 그 시간과 그동안 낭비한 금액을 보여 준다
   const elapsed = (limits[app.id] ?? defaultAppLimit).intervalMinutes;
+  const hasMission = Object.values(enabledMissions).some(Boolean);
 
-  const pause = () => {
+  const open = () => {
     setVisible(false);
-    openMission(pickMission(enabledMissions) ?? "singing", { app: app.id });
+    const mission = pickMission(enabledMissions);
+    if (mission) openMission(mission, { app: app.id });
   };
 
   return (
     <Animated.View
       entering={SlideInUp.duration(260).easing(EASE_OUT)}
       exiting={SlideOutUp.duration(220)}
-      // iOS는 다이내믹 아일랜드 자리에서 펼쳐지고, 그 밖에서는 상태 표시줄 아래에 놓는다
-      style={[
-        styles.wrap,
-        { top: Platform.OS === "ios" ? tokens.spacing[20] : insets.top + tokens.spacing[8] },
-      ]}
+      style={[styles.wrap, { top: insets.top + tokens.spacing[8] }]}
     >
-      <View style={styles.island}>
-        <View style={styles.metadata}>
-          <Image source={avatar} style={styles.avatar} contentFit="contain" />
-          <View style={styles.flex}>
-            <Text variant="body1_m_16" color="fg-inverse-primary">
-              {`${formatWon(costOf(elapsed, hourlyWage))}이 사라졌어요`}
-            </Text>
-            <Text variant="body1_m_14" color="fg-neutral-disabled">
-              {`${formatDuration(elapsed)} 경과`}
-            </Text>
-          </View>
+      <PressableScale accessibilityRole="button" onPress={open} style={styles.card}>
+        <View style={styles.time}>
+          <Icon name="clock-lg" size={20} color="white-alpha-600" />
+          <Text variant="body1_m_16" color="white-alpha-600">
+            {formatDuration(elapsed)}
+          </Text>
         </View>
-        <View style={styles.buttons}>
-          <PressableScale
-            accessibilityRole="button"
-            onPress={() => setVisible(false)}
-            scale={0.97}
-            style={[styles.button, { backgroundColor: ISLAND.continueButton }]}
-          >
-            <Text variant="sub3_m_18" color="fg-inverse-primary" align="center">
-              계속 사용하기
-            </Text>
-          </PressableScale>
-          <PressableScale
-            accessibilityRole="button"
-            onPress={pause}
-            scale={0.97}
-            style={[styles.button, { backgroundColor: ISLAND.pauseButton }]}
-          >
-            <Text variant="sub3_m_18" align="center">
-              <RNText style={{ color: ISLAND.pauseLabel }}>잠깐 멈추기</RNText>
-            </Text>
-          </PressableScale>
+        <View style={styles.texts}>
+          <Text variant="title1_b_28" color="gray-100">
+            {`-${formatNumber(costOf(elapsed, hourlyWage))}₩`}
+          </Text>
+          <Text variant="body2_r_16" color="gray-300">
+            {missionMessage(nickname, hasMission)}
+          </Text>
         </View>
-      </View>
+      </PressableScale>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  wrap: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 10 },
-  island: {
-    width: 335,
-    // 시안: 바깥 위 11 + 안쪽 위 16
-    paddingTop: 11 + tokens.spacing[16],
-    paddingBottom: 18,
-    paddingHorizontal: tokens.spacing[16],
+  wrap: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    paddingHorizontal: tokens.spacing[10],
+    zIndex: 10,
+  },
+  card: {
     gap: tokens.spacing[16],
-    borderRadius: 42,
-    backgroundColor: ISLAND.background,
-    boxShadow: ISLAND.shadow,
+    paddingVertical: tokens.spacing[20],
+    paddingHorizontal: tokens.spacing[24],
+    borderRadius: tokens.radius[24],
+    borderWidth: 1,
+    borderColor: tokens.palette["black-alpha-400"],
+    backgroundColor: tokens.palette["gray-1000"],
+    // Figma: 아래에서 위로 옅어지는 red/500 그라데이션을 20%로 덮는다 (33 = 20%)
+    experimental_backgroundImage: `linear-gradient(0deg, ${tokens.palette["red-500"]}33 0%, ${tokens.palette["red-500"]}00 58%)`,
   },
-  metadata: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: tokens.spacing[16],
-    paddingHorizontal: tokens.spacing[16],
-  },
-  avatar: { width: 45.36, height: 45.36 },
-  buttons: { flexDirection: "row", gap: tokens.spacing[12] },
-  button: {
-    flex: 1,
-    padding: tokens.spacing[16],
-    borderRadius: tokens.radius.pill,
-    alignItems: "center",
-  },
+  time: { flexDirection: "row", alignItems: "center", gap: tokens.spacing[4] },
+  texts: { gap: tokens.spacing[2] },
 });

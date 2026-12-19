@@ -12,8 +12,6 @@ const palette = {
   "common-black": "#000000",
 
   "gray-50": "#F7F7F8",
-  // Figma에서 빠졌지만 아직 이전(밝은) 화면이 쓰는 값
-  "gray-70": "#F3F3F3",
   "gray-100": "#EAEAEB",
   "gray-200": "#CECED0",
   "gray-300": "#AFAFB1",
@@ -35,18 +33,6 @@ const palette = {
   "primary-700": "#4C1CB5",
   "primary-800": "#37158C",
   "primary-900": "#2A106B",
-
-  // Figma에서 빠진 secondary. 이전 미션 화면이 쓰고 있어 그 화면을 새 시안으로 바꿀 때 지운다
-  "secondary-50": "#FFFBF2",
-  "secondary-100": "#FFF4DE",
-  "secondary-200": "#FFE8BC",
-  "secondary-300": "#FFD98D",
-  "secondary-400": "#FFC75B",
-  "secondary-500": "#FFB835",
-  "secondary-600": "#FAA70E",
-  "secondary-700": "#CC8008",
-  "secondary-800": "#9A5B06",
-  "secondary-900": "#6B3B06",
 
   "green-50": "#E5FCF2",
   "green-100": "#C7F6E2",
@@ -128,7 +114,6 @@ const color = {
   "fg-informative-contrast": palette["primary-900"],
   "fg-positive-primary": palette["green-700"],
   "fg-positive-contrast": palette["green-900"],
-  "fg-secondary-primary": palette["secondary-700"],
   "fg-warning-primary": palette["red-700"],
   "fg-warning-contrast": palette["red-900"],
 
@@ -161,7 +146,6 @@ const color = {
   "bg-positive-solid": palette["green-600"],
   /** green-900 + black-alpha-300 */
   "bg-positive-solid-pressed": "#09251F",
-  "bg-secondary-weak": palette["secondary-100"],
   "bg-warning-weak": palette["red-50"],
   /** red-100 + black-alpha-300 */
   "bg-warning-weak-pressed": "#DEC7C6",

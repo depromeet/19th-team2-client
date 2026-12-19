@@ -16,7 +16,7 @@ export type MockApp = {
   icon?: number;
 };
 
-export const recommendedApps: MockApp[] = [
+export const allApps: MockApp[] = [
   {
     id: "instagram",
     name: "인스타그램",
@@ -38,9 +38,6 @@ export const recommendedApps: MockApp[] = [
     iconColor: "#111111",
     icon: require("../../../assets/images/apps/tiktok.svg"),
   },
-];
-
-export const otherApps: MockApp[] = [
   {
     id: "webtoon",
     name: "네이버 웹툰",
@@ -78,42 +75,8 @@ export const otherApps: MockApp[] = [
   },
 ];
 
-export const allApps = [...recommendedApps, ...otherApps];
-
-export type Period = "day" | "week" | "month";
-
-const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
-
-/** 오늘 날짜 기준으로 기간 이름과 범위를 만든다 */
-export function periodInfo(period: Period, today = new Date()) {
-  const y = today.getFullYear();
-  const m = today.getMonth() + 1;
-  if (period === "day") {
-    return {
-      label: "오늘",
-      range: `${y}년 ${m}월 ${today.getDate()}일 (${WEEKDAYS[today.getDay()]})`,
-    };
-  }
-  if (period === "week") {
-    const start = new Date(today);
-    start.setDate(today.getDate() - today.getDay());
-    const end = new Date(start);
-    end.setDate(start.getDate() + 6);
-    return {
-      label: "이번 주",
-      range: `이번 주 · ${start.getMonth() + 1}월 ${start.getDate()}일 - ${end.getMonth() + 1}월 ${end.getDate()}일`,
-    };
-  }
-  const last = new Date(y, m, 0).getDate();
-  return { label: `${m}월`, range: `${y}년 ${m}월 · 1일 - ${last}일` };
-}
-
-/** 기간별 제한 앱 사용 시간 (분). 새로고침하면 조금씩 늘어난 값을 돌려준다. */
-export const usageByPeriod: Record<Period, number> = {
-  day: 75,
-  week: 595,
-  month: 2530,
-};
+/** 오늘 제한 앱 사용 시간 (분) */
+export const mockTodayMinutes = 75;
 
 export type MissionType = "singing" | "cat" | "pop" | "tree";
 
@@ -121,7 +84,6 @@ export const missions: Record<
   MissionType,
   {
     title: string;
-    description: string;
     duration: string;
     summary: string;
     /** 미션 시작 시트의 진행 순서. 시안은 자리표시 문장뿐이라 임시 문구다 */
@@ -130,7 +92,6 @@ export const missions: Record<
 > = {
   singing: {
     title: "싱잉볼",
-    description: "싱잉볼 소리를 들으며\n잠깐 숨을 골라 보세요.",
     duration: "10초",
     summary: "어두워지는 화면에서 싱잉볼 소리를 들어요",
     steps: [
@@ -141,7 +102,6 @@ export const missions: Record<
   },
   cat: {
     title: "고양이 쓰다듬기",
-    description: "고양이 등을 쓰다듬으며\n잠깐 쉬어 가세요.",
     duration: "30초",
     summary: "고양이 등을 쓰다듬고, 귀가 젖혀지면 멈춰요",
     steps: [
@@ -152,7 +112,6 @@ export const missions: Record<
   },
   pop: {
     title: "뽁뽁이",
-    description: "뽁뽁이를 하나씩 터뜨리며\n머리를 비워 보세요.",
     duration: "30초",
     summary: "화면의 뽁뽁이를 하나씩 눌러 터뜨려요",
     steps: [
@@ -163,7 +122,6 @@ export const missions: Record<
   },
   tree: {
     title: "트리 꾸미기",
-    description: "오너먼트를 튕겨\n트리를 꾸며 보세요.",
     duration: "30초",
     summary: "오너먼트를 위로 튕겨 트리에 걸어요",
     steps: [

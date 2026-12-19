@@ -88,9 +88,10 @@ data class MonitorConfig(
       }
     }
 
-    fun formatWon(minutes: Int, hourlyWage: Int): String {
+    /** 알림 금액 표기 (Figma push: 10,320₩) */
+    fun formatMoney(minutes: Int, hourlyWage: Int): String {
       val won = Math.round(minutes * hourlyWage / 60.0)
-      return "${NumberFormat.getNumberInstance(Locale.KOREA).format(won)}원"
+      return "${NumberFormat.getNumberInstance(Locale.KOREA).format(won)}₩"
     }
   }
 

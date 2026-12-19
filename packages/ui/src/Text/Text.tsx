@@ -45,7 +45,6 @@ const colorClass: Partial<Record<TextColor, string>> = {
   "fg-informative-contrast": "text-fg-informative-contrast",
   "fg-positive-primary": "text-fg-positive-primary",
   "fg-positive-contrast": "text-fg-positive-contrast",
-  "fg-secondary-primary": "text-fg-secondary-primary",
   "fg-warning-primary": "text-fg-warning-primary",
   "fg-warning-contrast": "text-fg-warning-contrast",
 };

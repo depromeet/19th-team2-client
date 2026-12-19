@@ -9,8 +9,9 @@ import { ActionButton } from "@/components/ActionButton";
 import { AppIcon } from "@/components/AppIcon";
 import { AppName } from "@/components/AppName";
 import { CheckCircle } from "@/components/CheckCircle";
-import { DetailNav } from "@/components/DetailNav";
+import { DetailNav, NavIconButton } from "@/components/DetailNav";
 import { enterStagger } from "@/components/motion";
+import { Toast, useToast } from "@/components/Toast";
 import { Toggle } from "@/components/Toggle";
 import { IntervalPickerSheet } from "@/features/app-limit/IntervalPickerSheet";
 import { AppPicker } from "@/features/screen-time/AppPicker";
@@ -36,6 +37,12 @@ const DAYS = [
   { label: "일", day: 0 },
 ];
 
+const sameLimit = (a: AppLimit, b: AppLimit) =>
+  a.intervalMinutes === b.intervalMinutes &&
+  a.quietHours === b.quietHours &&
+  a.days.length === b.days.length &&
+  a.days.every((day) => b.days.includes(day));
+
 type AppLimitFormProps = {
   /** 없으면 앱 추가, 있으면 앱 상세 설정 */
   appId?: string;
@@ -57,20 +64,44 @@ export function AppLimitForm({ appId }: AppLimitFormProps) {
   const app = selectedAppId ? apps[selectedAppId] : undefined;
   // 요일이 하나도 없으면 미션이 한 번도 오지 않는다
   const canSave = Boolean(selectedAppId) && form.intervalMinutes > 0 && form.days.length > 0;
-  const update = (patch: Partial<AppLimit>) => setForm((prev) => ({ ...prev, ...patch }));
+  // 바꾼 것 없이 저장을 누르면 버튼이 꺼지고, 다시 무언가 바꾸면 켜진다
+  const [unchanged, setUnchanged] = useState(false);
+  const toast = useToast();
+  const update = (patch: Partial<AppLimit>) => {
+    setForm((prev) => ({ ...prev, ...patch }));
+    setUnchanged(false);
+  };
   const setInterval = (minutes: number) =>
     update({ intervalMinutes: Math.max(0, Math.min(MAX_MINUTES, minutes)) });
   const everyDay = form.days.length === 7;
 
   const save = () => {
     if (!selectedAppId) return;
+    const saved = isNew ? undefined : limits[selectedAppId];
+    if (saved && sameLimit(saved, form)) {
+      setUnchanged(true);
+      toast.show({ icon: "alert", text: "바뀐 내용이 없어서 저장하지 못했어요" });
+      return;
+    }
     setLimit(selectedAppId, form);
     router.back();
   };
 
   return (
     <SafeAreaView style={styles.root} edges={["top"]}>
-      <DetailNav title="앱 상세 설정" />
+      <DetailNav
+        title="앱 상세 설정"
+        right={
+          isNew ? null : (
+            <NavIconButton
+              accessibilityLabel="앱 추가"
+              onPress={() => router.push("/app-limit/new")}
+            >
+              <Icon name="plus" color="gray-50" />
+            </NavIconButton>
+          )
+        }
+      />
       <ScrollView contentContainerStyle={styles.container}>
         <Animated.View entering={enterStagger(0)}>
           <Pressable
@@ -229,7 +260,7 @@ export function AppLimitForm({ appId }: AppLimitFormProps) {
           { paddingBottom: Math.max(tokens.spacing[32], insets.bottom + tokens.spacing[8]) },
         ]}
       >
-        <ActionButton label="저장하기" disabled={!canSave} onPress={save} />
+        <ActionButton label="저장하기" disabled={!canSave || unchanged} onPress={save} />
       </View>
 
       <AppPicker
@@ -254,6 +285,7 @@ export function AppLimitForm({ appId }: AppLimitFormProps) {
           setWheelOpen(false);
         }}
       />
+      <Toast message={toast.message} />
     </SafeAreaView>
   );
 }

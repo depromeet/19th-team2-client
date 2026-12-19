@@ -33,18 +33,16 @@ type MenuRowProps = {
   value?: string;
   /** 있으면 누를 수 있는 줄이 되고 꺾쇠가 붙는다 */
   onPress?: () => void;
-  /** 회원 탈퇴처럼 한 단계 흐린 글자 */
-  muted?: boolean;
   /** 꺾쇠 대신 오른쪽에 둘 것 (토글 등) */
   trailing?: ReactNode;
 };
 
 /** 설정 행 (높이 56, 왼쪽 20 · 오른쪽 16) */
-export function MenuRow({ label, value, onPress, muted = false, trailing }: MenuRowProps) {
+export function MenuRow({ label, value, onPress, trailing }: MenuRowProps) {
   const content = (
     <>
       <View style={styles.label}>
-        <Text variant="body1_m_16" color={muted ? "gray-500" : "gray-300"}>
+        <Text variant="body1_m_16" color="gray-300">
           {label}
         </Text>
       </View>

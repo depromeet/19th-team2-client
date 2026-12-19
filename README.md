@@ -104,27 +104,28 @@ src/
   app/                    # Expo Router 라우트. 화면 조합만, 로직은 features로
     _layout.tsx           # 폰트 로드, SettingsProvider, 루트 Stack (미션 화면 전환 옵션)
     index.tsx             # 시작 지점 → /splash
-    (onboarding)/         # splash → login → intro → permissions → select-apps → hourly-wage → done
+    (onboarding)/         # splash → login → permissions → select-apps → hourly-wage → done (+ 약관·처리방침)
     (tabs)/               # dashboard(홈) · apps · missions · my + 미션 알림 배너
     app-limit/            # 제한 앱 추가(new) · 상세([id])
     my/                   # 계정, 시급 수정
     mission/              # singing(싱잉볼) · cat(고양이 쓰다듬기) · pop(뽁뽁이) · tree(트리 꾸미기)
-  components/             # 도메인 무관 앱 공용 UI (Screen, TopBar, Toggle, Dialog, motion.ts ...)
+  components/             # 도메인 무관 앱 공용 UI (Screen, DetailNav, ActionButton, Toggle, Dialog, motion.ts ...)
   features/
-    settings/             # SettingsProvider(시급·제한 앱·켜 둔 미션·미션 기록), WageForm
+    settings/             # SettingsProvider(시급·제한 앱·켜 둔 미션·미션 기록), wageError(시급 범위)
+    onboarding/           # 온보딩 공통 머리글(단계 점·제목·로고)
     app-limit/            # AppLimitForm (앱 추가·상세가 함께 쓰는 폼)
     mission/              # MissionShell(미션 공통 틀), openMission. missions/에 미션별 그리기(Skia)·소리
     screen-time/          # 스크린타임 공통 인터페이스(권한·앱 선택·오늘 사용 시간·알림 감시)와 훅
     mock/                 # 서버 연동 전 가짜 데이터. 네이티브 모듈이 없는 Expo Go에서는 스크린타임도 이걸로 대신한다
   hooks/                  # useCountUp 등
-assets/images/            # 앱 아이콘, 캐릭터
+assets/images/            # 앱 아이콘, 로고, 화면 그림
 assets/missions/          # 미션 그림·영상·효과음
 modules/pauz-screen-time/ # 로컬 Expo 모듈. Android: 사용 시간·설치 앱·알림 감시 서비스, iOS: 앱 선택 나누기·앱 이름/아이콘 뷰
 targets/                  # (생성물) 스크린타임 확장 3개 — react-native-device-activity가 만든다
 ```
 
-**화면 흐름**: `index` → 온보딩(스플래시·로그인·서비스 소개·권한·제한 앱 선택·시급·완료) → 탭(홈·앱·미션·마이).
-탭 화면 위에 미션 알림(`MissionNotification`)이 뜨고, "잠깐 멈추기"를 누르면 켜 둔 미션 중 하나가 아래에서 올라옵니다.
+**화면 흐름**: `index` → 온보딩(스플래시·로그인·권한·제한 앱 선택·시급·완료) → 탭(홈·앱·미션·마이).
+탭 화면 위에 미션 알림(`MissionNotification`)이 뜨고, 누르면 켜 둔 미션 중 하나가 아래에서 올라옵니다.
 
 **상태와 데이터**
 
@@ -139,10 +140,10 @@ targets/                  # (생성물) 스크린타임 확장 3개 — react-na
 
 **미션**
 
-- 미션 종류는 `features/mock/data.ts`의 `MissionType`과 `missions`(제목·설명·소요 시간·요약)에서 정합니다.
+- 미션 종류는 `features/mock/data.ts`의 `MissionType`과 `missions`(제목·소요 시간·요약·진행 순서)에서 정합니다.
 - 화면은 `app/mission/<type>.tsx` 하나씩이고, 모두 `MissionShell`로 감쌉니다. `MissionShell`이 맡는 것:
   - 위: "오늘의 낭비" 금액과 닫기(X)
-  - 아래: 미션을 마치면 올라오는 "잠깐의 쉼을 마쳤어요."와 "{앱} 그만하기"
+  - 아래: 미션을 마치면 올라오는 "계속 시간 낭비하러 가시겠어요?"와 "{앱} 그만하기"
   - 기록: 닫기·Android 뒤로가기는 "계속 사용", 그만하기는 "멈추기"로 `recordMission`에 남김
 - 미션 본문은 화면 전체를 채우고, `useMissionStage()`로 시작 여부(`started`)를 읽고 끝나면 `complete()`를 부릅니다.
 - 고양이·뽁뽁이·트리는 핸드오프 HTML의 canvas 그리기를 `features/mission/missions/*Game.ts`에 Skia로 옮긴 것입니다. 수치는 원본과 같게 둡니다.

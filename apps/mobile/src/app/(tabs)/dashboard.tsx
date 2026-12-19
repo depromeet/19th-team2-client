@@ -1,8 +1,8 @@
 import { costOf, formatCurrency, formatDuration, tokens } from "@team2/shared";
 import { Icon, Text } from "@team2/ui";
 import { Image } from "expo-image";
-import { router } from "expo-router";
-import { useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
@@ -18,6 +18,7 @@ import { AppIcon } from "@/components/AppIcon";
 import { AppName } from "@/components/AppName";
 import { enterStagger } from "@/components/motion";
 import { TAB_BAR_HEIGHT } from "@/components/TabBar";
+import { Toast, useToast } from "@/components/Toast";
 import { screenTimeMode } from "@/features/screen-time/screenTime";
 import { useTodayUsage } from "@/features/screen-time/useTodayUsage";
 import { useSettings } from "@/features/settings/SettingsProvider";
@@ -67,12 +68,23 @@ export default function DashboardScreen() {
     .sort((a, b) => minutesOf(b.id) - minutesOf(a.id))
     .slice(0, 3);
 
+  const toast = useToast();
+  const { notice } = useLocalSearchParams<{ notice?: string }>();
+  // 삭제한 앱의 상세 화면으로 들어오려 하면 홈으로 돌려보내고 알려 준다
+  useEffect(() => {
+    if (notice !== "unmanaged") return;
+    toast.show({ icon: "alert", text: "현재 관리 중인 앱이 아니에요" });
+    router.setParams({ notice: undefined });
+  }, [notice, toast.show]);
+
   // 1.1.6 새로고침 (목업은 사용 시간이 조금 늘어난 것처럼 보여 준다)
   const spin = useSharedValue(0);
   const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
   const refresh = () => {
     spin.value = withTiming(spin.value + 360, { duration: 600, easing: Easing.out(Easing.cubic) });
-    usage.refresh();
+    if (!usage.refresh()) {
+      toast.show({ icon: "alert", text: "사용 기록을 불러오지 못했어요" });
+    }
   };
 
   const chevron = useSharedValue(0);
@@ -243,6 +255,7 @@ export default function DashboardScreen() {
           </Animated.View>
         </ScrollView>
       </SafeAreaView>
+      <Toast message={toast.message} />
     </View>
   );
 }
