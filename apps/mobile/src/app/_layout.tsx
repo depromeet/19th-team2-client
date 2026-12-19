@@ -3,6 +3,7 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
+import { ScreenTimeBridge } from "@/features/screen-time/ScreenTimeBridge";
 import { SettingsProvider } from "@/features/settings/SettingsProvider";
 
 SplashScreen.preventAutoHideAsync();
@@ -25,6 +26,7 @@ export default function RootLayout() {
 
   return (
     <SettingsProvider>
+      <ScreenTimeBridge />
       <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
         {/* 온보딩→탭은 밀어내기보다 장면 전환처럼 보이게. 온보딩 안쪽 전환은 (onboarding)/_layout.tsx에서 정한다 */}
         <Stack.Screen name="(onboarding)" options={{ animation: "fade" }} />
@@ -37,6 +39,15 @@ export default function RootLayout() {
             options={{ animation: "slide_from_bottom", gestureEnabled: false }}
           />
         ))}
+        {/* 알림을 누르면 들어와서 바로 미션으로 바뀌는 자리. 빈 화면이 번쩍이지 않도록 투명하게 두어 아래 화면을 그대로 보여 준다 */}
+        <Stack.Screen
+          name="mission/start"
+          options={{
+            animation: "none",
+            presentation: "transparentModal",
+            contentStyle: { backgroundColor: "transparent" },
+          }}
+        />
         {/* 미션을 마치면 같은 자리에서 종료 화면으로 바뀐다 */}
         <Stack.Screen name="mission/end" options={{ animation: "fade", gestureEnabled: false }} />
       </Stack>

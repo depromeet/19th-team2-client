@@ -1,0 +1,7 @@
+{
+  "name": "pauz-screen-time",
+  "version": "0.1.0",
+  "private": true,
+  "description": "pauz 앱 전용 스크린타임 네이티브 모듈 (Android 사용 시간·알림, iOS 앱 선택 분리·이름 표시)",
+  "main": "index.ts"
+}

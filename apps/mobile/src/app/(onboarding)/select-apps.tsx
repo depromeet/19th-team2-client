@@ -5,25 +5,24 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeOut, LinearTransition } from "react-native-reanimated";
 import { AppIcon } from "@/components/AppIcon";
-import { AppPickerSheet } from "@/components/AppPickerSheet";
+import { AppName } from "@/components/AppName";
 import { enterStagger } from "@/components/motion";
 import { Screen } from "@/components/Screen";
 import { StepBar } from "@/components/StepBar";
 import { TopBar } from "@/components/TopBar";
-import { allApps } from "@/features/mock/data";
+import { AppPicker } from "@/features/screen-time/AppPicker";
+import type { TrackedApp } from "@/features/screen-time/types";
 import { defaultAppLimit, useSettings } from "@/features/settings/SettingsProvider";
 
 /** 0.4.1 제한 앱 선택 (HandOff 온보딩4_관리 앱 선택 전/완료) */
 export default function SelectAppsScreen() {
-  const { setLimit } = useSettings();
-  const [selected, setSelected] = useState<string[]>([]);
+  const { setLimit, rememberApps } = useSettings();
+  const [selected, setSelected] = useState<TrackedApp[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const picked = selected
-    .map((id) => allApps.find((a) => a.id === id))
-    .filter((a) => a !== undefined);
 
   const next = () => {
-    for (const id of selected) setLimit(id, defaultAppLimit);
+    rememberApps(selected);
+    for (const app of selected) setLimit(app.id, defaultAppLimit);
     router.push("/hourly-wage");
   };
 
@@ -58,7 +57,7 @@ export default function SelectAppsScreen() {
           </Pressable>
         </View>
 
-        {picked.map((app) => (
+        {selected.map((app) => (
           <Animated.View
             key={app.id}
             entering={enterStagger(0, 0)}
@@ -68,12 +67,12 @@ export default function SelectAppsScreen() {
           >
             <AppIcon app={app} size={24} />
             <View style={styles.flex}>
-              <Text variant="body1_m_14">{app.name}</Text>
+              <AppName app={app} variant="body1_m_14" color="gray-900" />
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${app.name} 삭제`}
-              onPress={() => setSelected((prev) => prev.filter((id) => id !== app.id))}
+              accessibilityLabel={`${app.name || "앱"} 삭제`}
+              onPress={() => setSelected((prev) => prev.filter((a) => a.id !== app.id))}
               style={styles.remove}
             >
               <Text variant="caption1_m_12" color="fg-neutral-secondary">
@@ -84,12 +83,12 @@ export default function SelectAppsScreen() {
         ))}
       </Animated.View>
 
-      <AppPickerSheet
+      <AppPicker
         visible={pickerOpen}
-        apps={allApps.filter((a) => !selected.includes(a.id))}
+        picked={selected}
         onClose={() => setPickerOpen(false)}
-        onPick={(app) => {
-          setSelected((prev) => [...prev, app.id]);
+        onPick={(apps) => {
+          setSelected((prev) => [...prev, ...apps]);
           setPickerOpen(false);
         }}
       />

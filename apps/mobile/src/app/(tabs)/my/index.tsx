@@ -13,7 +13,7 @@ import { PressableScale } from "@/components/PressableScale";
 import { TAB_BAR_HEIGHT } from "@/components/TabBar";
 import { Toggle } from "@/components/Toggle";
 import { profile } from "@/features/mock/data";
-import { permissionsGranted } from "@/features/my/permissions";
+import { usePermissions } from "@/features/my/permissions";
 import { WithdrawSheet } from "@/features/my/WithdrawSheet";
 import { useSettings } from "@/features/settings/SettingsProvider";
 import { useCountUp } from "@/hooks/useCountUp";
@@ -24,6 +24,7 @@ const cardGlow = require("@/assets/images/home/year-card-glow.png");
 
 /** 4. 마이페이지 메인 (HandOff 지온 작업실 > 마이페이지 최종 01·02) */
 export default function MyScreen() {
+  const { allRequiredGranted } = usePermissions();
   const { nickname, hourlyWage, liveActivity, setLiveActivity } = useSettings();
   const shownWage = useCountUp(hourlyWage);
   const [withdrawing, setWithdrawing] = useState(false);
@@ -99,7 +100,7 @@ export default function MyScreen() {
               />
               <MenuRow
                 label="권한 관리"
-                value={permissionsGranted() ? "허용됨" : "확인 필요"}
+                value={allRequiredGranted ? "허용됨" : "확인 필요"}
                 onPress={() => router.push("/my/permissions")}
               />
             </MenuCard>

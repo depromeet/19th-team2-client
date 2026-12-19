@@ -7,13 +7,13 @@ import Animated from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/ActionButton";
 import { AppIcon } from "@/components/AppIcon";
-import { AppPickerSheet } from "@/components/AppPickerSheet";
+import { AppName } from "@/components/AppName";
 import { CheckCircle } from "@/components/CheckCircle";
 import { DetailNav } from "@/components/DetailNav";
 import { enterStagger } from "@/components/motion";
 import { Toggle } from "@/components/Toggle";
 import { IntervalPickerSheet } from "@/features/app-limit/IntervalPickerSheet";
-import { allApps } from "@/features/mock/data";
+import { AppPicker } from "@/features/screen-time/AppPicker";
 import { type AppLimit, defaultAppLimit, useSettings } from "@/features/settings/SettingsProvider";
 
 const STEP = 30;
@@ -43,7 +43,7 @@ type AppLimitFormProps = {
 
 /** 08 앱 상세 설정 · 앱 추가 (HandOff 마이페이지 최종) */
 export function AppLimitForm({ appId }: AppLimitFormProps) {
-  const { limits, setLimit } = useSettings();
+  const { apps, registeredApps, rememberApps, limits, setLimit } = useSettings();
   const insets = useSafeAreaInsets();
   const isNew = !appId;
   const [selectedAppId, setSelectedAppId] = useState<string | null>(appId ?? null);
@@ -54,8 +54,7 @@ export function AppLimitForm({ appId }: AppLimitFormProps) {
       ? limits[appId]
       : { ...defaultAppLimit, intervalMinutes: 30, quietHours: false, days: [] },
   );
-  const app = allApps.find((a) => a.id === selectedAppId);
-  const candidates = allApps.filter((a) => !limits[a.id] || a.id === selectedAppId);
+  const app = selectedAppId ? apps[selectedAppId] : undefined;
   // 요일이 하나도 없으면 미션이 한 번도 오지 않는다
   const canSave = Boolean(selectedAppId) && form.intervalMinutes > 0 && form.days.length > 0;
   const update = (patch: Partial<AppLimit>) => setForm((prev) => ({ ...prev, ...patch }));
@@ -76,16 +75,20 @@ export function AppLimitForm({ appId }: AppLimitFormProps) {
         <Animated.View entering={enterStagger(0)}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={app ? app.name : "앱 선택하기"}
+            accessibilityLabel={app ? app.name || "선택한 앱" : "앱 선택하기"}
             disabled={!isNew}
             onPress={() => setPickerOpen(true)}
             style={styles.appRow}
           >
             {app ? <AppIcon app={app} size={28} /> : <View style={styles.placeholderIcon} />}
             <View style={styles.flex}>
-              <Text variant="sub3_m_18" color={app ? "common-white" : "gray-400"}>
-                {app ? app.name : "앱을 선택해 주세요"}
-              </Text>
+              {app ? (
+                <AppName app={app} variant="sub3_m_18" color="common-white" />
+              ) : (
+                <Text variant="sub3_m_18" color="gray-400">
+                  앱을 선택해 주세요
+                </Text>
+              )}
             </View>
             {isNew ? <Icon name="chevron-right" size={20} color="gray-400" /> : null}
           </Pressable>
@@ -229,12 +232,16 @@ export function AppLimitForm({ appId }: AppLimitFormProps) {
         <ActionButton label="저장하기" disabled={!canSave} onPress={save} />
       </View>
 
-      <AppPickerSheet
+      <AppPicker
         visible={pickerOpen}
-        apps={candidates}
+        picked={registeredApps}
         onClose={() => setPickerOpen(false)}
         onPick={(picked) => {
-          setSelectedAppId(picked.id);
+          // 3.3.2.1 한 번에 한 앱만 등록한다. iOS 시스템 선택 화면은 여러 개를 고를 수 있어 첫 앱만 쓴다
+          const first = picked[0];
+          if (!first) return;
+          rememberApps([first]);
+          setSelectedAppId(first.id);
           setPickerOpen(false);
         }}
       />

@@ -1,13 +1,13 @@
 import { tokens } from "@team2/shared";
 import { Icon, type IconName, Text } from "@team2/ui";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CheckCircle } from "@/components/CheckCircle";
 import { DetailNav } from "@/components/DetailNav";
 import { enterStagger } from "@/components/motion";
 import { TAB_BAR_HEIGHT } from "@/components/TabBar";
-import { type Permission, permissions } from "@/features/my/permissions";
+import { openPermissionSettings, type Permission, usePermissions } from "@/features/my/permissions";
 
 // 시안은 만보기에도 벨 아이콘을 쓴다
 const icons: Record<Permission["id"], IconName> = {
@@ -18,6 +18,7 @@ const icons: Record<Permission["id"], IconName> = {
 
 /** 06 권한 관리. 누르면 시스템 설정의 앱 권한 화면으로 보낸다 */
 export default function PermissionsScreen() {
+  const { permissions } = usePermissions();
   const groups = [
     { title: "필수", items: permissions.filter((p) => p.required) },
     { title: "선택", items: permissions.filter((p) => !p.required) },
@@ -46,7 +47,7 @@ export default function PermissionsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`${p.title}, ${p.granted ? "허용됨" : "허용 안 됨"}`}
                 accessibilityHint="설정 앱에서 바꿀 수 있어요"
-                onPress={() => Linking.openSettings()}
+                onPress={() => openPermissionSettings(p.id)}
                 style={({ pressed }) => [styles.card, pressed && styles.pressed]}
               >
                 <View style={styles.iconBox}>

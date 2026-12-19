@@ -3,11 +3,14 @@ import { Text } from "@team2/ui";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppIcon } from "@/components/AppIcon";
+import { AppName } from "@/components/AppName";
 import { PressableScale } from "@/components/PressableScale";
-import type { MockApp } from "@/features/mock/data";
+import type { TrackedApp } from "@/features/screen-time/types";
 
 type AppCardProps = {
-  app: MockApp;
+  app: TrackedApp;
+  /** 오늘 유효 사용 시간 (분) */
+  minutes: number;
   hourlyWage: number;
   /** 알림이 꺼진 앱은 금액을 보라 대신 흰색으로 */
   enabled: boolean;
@@ -20,33 +23,32 @@ type AppCardProps = {
 /** 08 전체 앱 제어의 앱 한 줄 (gray/700, 반경 16) */
 export function AppCard({
   app,
+  minutes,
   hourlyWage,
   enabled,
   onPress,
   accessibilityLabel,
   trailing,
 }: AppCardProps) {
-  const used = app.todayMinutes > 0;
+  const used = minutes > 0;
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? app.name}
+      accessibilityLabel={accessibilityLabel ?? (app.name || "앱")}
       onPress={onPress}
       style={styles.card}
     >
       <AppIcon app={app} size={28} />
       <View style={styles.text}>
-        <Text variant="body1_m_16" color="common-white">
-          {app.name}
-        </Text>
+        <AppName app={app} variant="body1_m_16" color="common-white" />
         <View style={styles.usage}>
           {used ? (
             <>
               <Text variant="caption2_r_12" color="gray-400">
-                {formatDuration(app.todayMinutes)}
+                {formatDuration(minutes)}
               </Text>
               <Text variant="caption2_r_12" color={enabled ? "primary-200" : "common-white"}>
-                {formatWon(costOf(app.todayMinutes, hourlyWage), { signed: true })}
+                {formatWon(costOf(minutes, hourlyWage), { signed: true })}
               </Text>
             </>
           ) : (

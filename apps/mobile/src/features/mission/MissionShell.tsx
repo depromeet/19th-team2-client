@@ -14,7 +14,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/ActionButton";
 import { BottomSheet } from "@/components/BottomSheet";
 import { PressableScale } from "@/components/PressableScale";
-import { type MissionType, missions, usageByPeriod } from "@/features/mock/data";
+import { type MissionType, missions } from "@/features/mock/data";
+import { useTodayUsage } from "@/features/screen-time/useTodayUsage";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
 /** 미션 화면의 등장·퇴장 곡선 (강한 ease-out). 프로토타입의 cubic-bezier(0.23, 1, 0.32, 1) */
@@ -28,13 +29,51 @@ const routes = {
   walk: "/mission/walk",
 } as const satisfies Record<MissionType, string>;
 
-/** 미션 화면을 연다. 미리 해보기(3.1.4)는 결과를 기록하지 않는다 */
-export function openMission(type: MissionType, options: { preview?: boolean } = {}) {
-  router.push({ pathname: routes[type], params: options.preview ? { preview: "1" } : {} });
+type MissionOptions = {
+  /** 미리 해보기(3.1.4)는 결과를 기록하지 않는다 */
+  preview?: boolean;
+  /** 알림을 보낸 앱. 미션 종료 화면의 "이제 {앱}을 그만 볼까요?"에 쓴다 */
+  app?: string;
+  /** 알림으로 들어오면 미션이 시작 화면 자리를 대신한다 */
+  replace?: boolean;
+};
+
+const missionParams = ({ preview, app }: MissionOptions) => ({
+  ...(preview ? { preview: "1" } : {}),
+  ...(app ? { app } : {}),
+});
+
+/** 미션 화면을 연다 */
+/** 미션을 닫는다. 꺼져 있던 앱을 알림으로 켜면 미션이 첫 화면이라 홈으로 보낸다 */
+export function leaveMission() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/dashboard");
+}
+
+export function openMission(type: MissionType, options: MissionOptions = {}) {
+  const href = { pathname: routes[type], params: missionParams(options) };
+  if (options.replace) router.replace(href);
+  else router.push(href);
+}
+
+/** 2.1.5 켜 둔 미션 중 하나를 고른다. 2개 이상이면 직전 미션은 빼고 고른다 */
+export function pickMission(
+  enabled: Record<MissionType, boolean>,
+  last?: MissionType,
+): MissionType | null {
+  const on = (Object.keys(missions) as MissionType[]).filter((t) => enabled[t]);
+  const pool = on.length > 1 ? on.filter((t) => t !== last) : on;
+  return pool[Math.floor(Math.random() * pool.length)] ?? null;
 }
 
 /** 시작 시트의 "시작하기"가 다 차면 저절로 시작한다 (Figma time-btn=10) */
 const AUTO_START_MS = 10_000;
+
+/** 알림을 보낸 앱 id */
+export function useMissionApp(): string | undefined {
+  const { app } = useLocalSearchParams<{ app?: string }>();
+  return app;
+}
 
 export function useIsPreview(): boolean {
   const { preview } = useLocalSearchParams<{ preview?: string }>();
@@ -62,6 +101,8 @@ function useMissionType(): MissionType {
 export function MissionShell({ background, complete, children }: MissionShellProps) {
   const preview = useIsPreview();
   const type = useMissionType();
+  const app = useMissionApp();
+  const usage = useTodayUsage();
   const reduceMotion = useReducedMotion();
   const { hourlyWage, recordMission, enabledMissions } = useSettings();
   const [started, setStarted] = useState(preview);
@@ -69,22 +110,22 @@ export function MissionShell({ background, complete, children }: MissionShellPro
   useEffect(() => {
     if (!complete) return;
     const timer = setTimeout(
-      () => router.replace({ pathname: "/mission/end", params: preview ? { preview: "1" } : {} }),
+      () => router.replace({ pathname: "/mission/end", params: missionParams({ preview, app }) }),
       600,
     );
     return () => clearTimeout(timer);
-  }, [complete, preview]);
+  }, [complete, preview, app]);
 
   const leave = () => {
     if (!preview) recordMission(false);
-    router.back();
+    leaveMission();
   };
 
   // Android 뒤로가기도 닫기(X)와 같게 "계속 사용"으로 기록한다. iOS는 쓸어 닫기를 막아 두었다
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
       if (!preview) recordMission(false);
-      router.back();
+      leaveMission();
       return true;
     });
     return () => subscription.remove();
@@ -109,7 +150,7 @@ export function MissionShell({ background, complete, children }: MissionShellPro
   );
   const shuffle = () => {
     const next = others[Math.floor(Math.random() * others.length)];
-    if (next) router.replace(routes[next]);
+    if (next) openMission(next, { app, replace: true });
   };
 
   return (
@@ -125,7 +166,7 @@ export function MissionShell({ background, complete, children }: MissionShellPro
               <RNText style={styles.muted}>오늘의 낭비</RNText>
             </Text>
             <Text variant="title5_b_16" color="fg-warning-primary">
-              {formatWon(costOf(usageByPeriod.day, hourlyWage), { signed: true })}
+              {formatWon(costOf(usage.total, hourlyWage), { signed: true })}
             </Text>
           </View>
           <PressableScale

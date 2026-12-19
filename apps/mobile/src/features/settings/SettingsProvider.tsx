@@ -1,6 +1,9 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MINIMUM_WAGE } from "@team2/shared";
-import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
-import { type MissionType, profile } from "@/features/mock/data";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { allApps, type MissionType, profile } from "@/features/mock/data";
+import { screenTimeMode } from "@/features/screen-time/screenTime";
+import type { TrackedApp } from "@/features/screen-time/types";
 
 export type AppLimit = {
   /** 제한 켜짐 */
@@ -26,6 +29,14 @@ type Settings = {
   setNickname: (nickname: string) => void;
   hourlyWage: number;
   setHourlyWage: (wage: number) => void;
+  /** 관리할 수 있는 앱 (이름·아이콘). 등록 여부는 limits에 있는지로 정한다 */
+  apps: Record<string, TrackedApp>;
+  /** 관리 앱 선택에서 고른 앱을 기억한다 (Android 설치 앱·iOS 시스템 선택) */
+  rememberApps: (apps: TrackedApp[]) => void;
+  /** 등록된 앱. limits에 있는 앱만, 등록 순서대로 */
+  registeredApps: TrackedApp[];
+  /** 기기에 저장해 둔 설정을 다 읽었는지. 읽기 전에 네이티브 감시를 바꾸면 안 된다 */
+  loaded: boolean;
   limits: Record<string, AppLimit>;
   setLimit: (appId: string, limit: AppLimit) => void;
   removeLimit: (appId: string) => void;
@@ -45,16 +56,55 @@ type Settings = {
 
 const SettingsContext = createContext<Settings | null>(null);
 
-// 서버·스크린타임 연동 전까지 앱 안에서만 유지하는 설정. 연동되면 이 Provider의 저장 방식만 바꾼다.
+const native = screenTimeMode !== "mock";
+const STORAGE_KEY = "pauz.screen-time.v1";
+type Stored = {
+  apps: Record<string, TrackedApp>;
+  limits: Record<string, AppLimit>;
+  hourlyWage: number;
+};
+
+// 목업(Expo Go)은 예시 앱이 등록된 상태로 시작한다. 실제 스크린타임은 온보딩에서 고른 앱만 쓴다.
+const initialApps: Record<string, TrackedApp> = native
+  ? {}
+  : Object.fromEntries(allApps.map((app) => [app.id, app]));
+const initialLimits: Record<string, AppLimit> = native
+  ? {}
+  : {
+      instagram: defaultAppLimit,
+      youtube: defaultAppLimit,
+      webtoon: defaultAppLimit,
+      x: { ...defaultAppLimit, enabled: false },
+    };
+
+// 서버 연동 전까지 앱 안에서만 유지하는 설정. 연동되면 이 Provider의 저장 방식만 바꾼다.
+// 실제 스크린타임을 쓸 때는 앱이 꺼져도 네이티브 감시가 계속되므로, 등록 앱·알림 설정·시급은 기기에 저장한다.
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [nickname, setNickname] = useState(profile.nickname);
   const [hourlyWage, setHourlyWage] = useState(MINIMUM_WAGE);
-  const [limits, setLimits] = useState<Record<string, AppLimit>>({
-    instagram: defaultAppLimit,
-    youtube: defaultAppLimit,
-    webtoon: defaultAppLimit,
-    x: { ...defaultAppLimit, enabled: false },
-  });
+  const [apps, setApps] = useState(initialApps);
+  const [limits, setLimits] = useState(initialLimits);
+  const [hydrated, setHydrated] = useState(!native);
+
+  useEffect(() => {
+    if (!native) return;
+    AsyncStorage.getItem(STORAGE_KEY)
+      .then((raw) => {
+        if (!raw) return;
+        const stored = JSON.parse(raw) as Stored;
+        setApps(stored.apps);
+        setLimits(stored.limits);
+        setHourlyWage(stored.hourlyWage);
+      })
+      .catch(() => {})
+      .finally(() => setHydrated(true));
+  }, []);
+
+  useEffect(() => {
+    if (!native || !hydrated) return;
+    const stored: Stored = { apps, limits, hourlyWage };
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(stored)).catch(() => {});
+  }, [apps, limits, hourlyWage, hydrated]);
   const [enabledMissions, setEnabledMissions] = useState<Record<MissionType, boolean>>({
     rest: true,
     typing: true,
@@ -63,12 +113,23 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [liveActivity, setLiveActivity] = useState(true);
   const [missionStats, setMissionStats] = useState({ received: 3, stopped: 2 });
 
+  // 네이티브 감시가 이 배열이 바뀔 때만 다시 걸리도록 따로 기억한다
+  const registeredApps = useMemo(
+    () => Object.keys(limits).flatMap((id) => (apps[id] ? [apps[id]] : [])),
+    [apps, limits],
+  );
+
   const value = useMemo<Settings>(
     () => ({
       nickname,
       setNickname,
       hourlyWage,
       setHourlyWage,
+      apps,
+      rememberApps: (picked) =>
+        setApps((prev) => ({ ...prev, ...Object.fromEntries(picked.map((app) => [app.id, app])) })),
+      registeredApps,
+      loaded: hydrated,
       limits,
       setLimit: (appId, limit) => setLimits((prev) => ({ ...prev, [appId]: limit })),
       removeLimit: (appId) =>
@@ -96,7 +157,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           stopped: prev.stopped + (stopped ? 1 : 0),
         })),
     }),
-    [nickname, hourlyWage, limits, enabledMissions, liveActivity, missionStats],
+    [
+      nickname,
+      hourlyWage,
+      apps,
+      registeredApps,
+      limits,
+      hydrated,
+      enabledMissions,
+      liveActivity,
+      missionStats,
+    ],
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
