@@ -17,6 +17,16 @@ const tabs: Record<string, { label: string; icon: IconName; selectedIcon: IconNa
 /** 탭 화면 콘텐츠가 떠 있는 탭바에 가리지 않도록 아래에 남길 높이 (Figma gnb/Default 84) */
 export const TAB_BAR_HEIGHT = 84;
 
+const ITEM_HEIGHT = 44;
+// 탭 높이 + 안쪽 여백 + 테두리
+const BAR_HEIGHT = ITEM_HEIGHT + tokens.spacing[4] * 2 + tokens.stroke["1_2"] * 2;
+// 홈 인디케이터가 있으면 바가 그만큼 더 올라간다
+const barBottom = (bottomInset: number) =>
+  Math.max(tokens.spacing[32], bottomInset + tokens.spacing[8]);
+
+/** 탭바가 실제로 차지하는 높이. 토스트처럼 탭바 바로 위에 띄울 때 쓴다 */
+export const tabBarOffset = (bottomInset: number) => BAR_HEIGHT + barBottom(bottomInset);
+
 // 탭 안의 하위 화면 중 시안에 탭바가 없는 것: 아래 고정 버튼이 있거나 긴 문서
 const HIDDEN_ON = new Set(["/my/wage", "/my/nickname", "/my/terms", "/my/privacy"]);
 
@@ -27,10 +37,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   return (
     <View
       pointerEvents="box-none"
-      style={[
-        styles.wrap,
-        { paddingBottom: Math.max(tokens.spacing[32], insets.bottom + tokens.spacing[8]) },
-      ]}
+      style={[styles.wrap, { paddingBottom: barBottom(insets.bottom) }]}
     >
       <View style={styles.bar}>
         {/* Figma background blur 60. Android는 흐릴 화면을 BlurTargetView로 감싸야 해서 반투명 바탕만 쓴다 */}
@@ -93,7 +100,7 @@ const styles = StyleSheet.create({
   },
   item: {
     flex: 1,
-    height: 44,
+    height: ITEM_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: tokens.radius.pill,

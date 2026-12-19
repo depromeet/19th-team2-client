@@ -6,7 +6,7 @@ import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { DetailNav } from "@/components/DetailNav";
 
-const appIcon = require("../../../../assets/images/icon.png");
+const appIcon = require("@/assets/images/icon.png");
 
 /** 12 버전 정보 */
 export default function VersionScreen() {

@@ -22,6 +22,8 @@ import { useSettings } from "@/features/settings/SettingsProvider";
 const MAX_LENGTH = 10;
 // 시안 안내 문구 "한글과 숫자만 가능해요"를 따른다. 최대 길이는 정해지지 않아 10자로 둔다.
 const ALLOWED = /^[가-힣0-9]+$/;
+// 한글을 조합하는 중(ㅎ, 홍기ㄹ)에는 낱자가 잠깐 들어오므로 오류로 보지 않는다
+const TYPING = /^[가-힣ㄱ-ㅎㅏ-ㅣ0-9]+$/;
 
 /** 05 닉네임 수정: 기본 → 입력 중 → (오류) → 저장 후 토스트 */
 export default function NicknameScreen() {
@@ -31,8 +33,8 @@ export default function NicknameScreen() {
   const [saved, setSaved] = useState(false);
   const toast = useToast<NoticeMessage>(1500);
   const trimmed = input.trim();
-  const invalid = trimmed.length > 0 && !ALLOWED.test(trimmed);
-  const canSave = trimmed.length > 0 && !invalid && trimmed !== nickname && !saved;
+  const invalid = trimmed.length > 0 && !TYPING.test(trimmed);
+  const canSave = ALLOWED.test(trimmed) && trimmed !== nickname && !saved;
 
   const save = () => {
     Keyboard.dismiss();
@@ -75,7 +77,8 @@ export default function NicknameScreen() {
             <View style={styles.inputBox}>
               <TextInput
                 value={input}
-                onChangeText={(text) => setInput(text.slice(0, MAX_LENGTH))}
+                onChangeText={setInput}
+                maxLength={MAX_LENGTH}
                 placeholder="닉네임을 입력하세요."
                 placeholderTextColor={tokens.palette["gray-500"]}
                 style={styles.input}

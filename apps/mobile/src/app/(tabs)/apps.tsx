@@ -1,7 +1,7 @@
 import { tokens } from "@team2/shared";
 import { Icon, Text } from "@team2/ui";
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -20,10 +20,22 @@ export default function AppsScreen() {
   const { limits, setLimit, hourlyWage } = useSettings();
   const { deleted } = useLocalSearchParams<{ deleted?: string }>();
   const toast = useToast<NoticeMessage>();
-  const apps = sortApps(
-    allApps.filter((app) => limits[app.id]),
-    limits,
+  const registered = allApps.filter((app) => limits[app.id]);
+  // 벨을 누른 카드가 손가락 아래에서 자리를 옮기지 않도록, 순서는 화면에 들어올 때만 다시 맞춘다
+  const latest = useRef({ registered, limits });
+  latest.current = { registered, limits };
+  const [order, setOrder] = useState(() => sortApps(registered, limits).map((app) => app.id));
+  useFocusEffect(
+    useCallback(() => {
+      const { registered, limits } = latest.current;
+      setOrder(sortApps(registered, limits).map((app) => app.id));
+    }, []),
   );
+  const rank = (id: string) => {
+    const index = order.indexOf(id);
+    return index === -1 ? order.length : index;
+  };
+  const apps = [...registered].sort((a, b) => rank(a.id) - rank(b.id));
 
   // 편집 화면에서 지우고 돌아오면 토스트를 띄운다
   useEffect(() => {
@@ -114,7 +126,7 @@ export default function AppsScreen() {
           </Animated.View>
         </View>
       </ScrollView>
-      <NoticeToast message={toast.message} aboveTabBar={TAB_BAR_HEIGHT} />
+      <NoticeToast message={toast.message} aboveTabBar />
     </SafeAreaView>
   );
 }

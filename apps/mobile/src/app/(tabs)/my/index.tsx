@@ -19,8 +19,8 @@ import { useSettings } from "@/features/settings/SettingsProvider";
 import { useCountUp } from "@/hooks/useCountUp";
 
 // 홈 "1년 동안 쌓이면" 카드와 같은 보라 빛 배경
-const cardBg = require("../../../../assets/images/home/year-card-bg.png");
-const cardGlow = require("../../../../assets/images/home/year-card-glow.png");
+const cardBg = require("@/assets/images/home/year-card-bg.png");
+const cardGlow = require("@/assets/images/home/year-card-glow.png");
 
 /** 4. 마이페이지 메인 (HandOff 지온 작업실 > 마이페이지 최종 01·02) */
 export default function MyScreen() {

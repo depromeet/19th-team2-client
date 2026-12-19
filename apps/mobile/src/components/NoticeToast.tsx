@@ -5,6 +5,7 @@ import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckCircle } from "@/components/CheckCircle";
 import { EASE_OUT } from "@/components/motion";
+import { tabBarOffset } from "@/components/TabBar";
 
 export type NoticeMessage = {
   title: string;
@@ -15,15 +16,17 @@ export type NoticeMessage = {
 
 type NoticeToastProps = {
   message: NoticeMessage | null;
-  /** 떠 있는 탭바 위로 올릴 높이. 탭바가 없는 화면은 0 */
-  aboveTabBar?: number;
+  /** 떠 있는 탭바가 있는 화면이면 탭바 바로 위에 띄운다 */
+  aboveTabBar?: boolean;
 };
 
 /** 최종 MVP 시안 toast (type=description): 화면 아래에서 올라오는 두 줄 토스트 */
-export function NoticeToast({ message, aboveTabBar = 0 }: NoticeToastProps) {
+export function NoticeToast({ message, aboveTabBar = false }: NoticeToastProps) {
   const insets = useSafeAreaInsets();
   if (!message) return null;
-  const bottom = aboveTabBar > 0 ? aboveTabBar : Math.max(tokens.spacing[48], insets.bottom + 14);
+  const bottom = aboveTabBar
+    ? tabBarOffset(insets.bottom) + tokens.spacing[8]
+    : Math.max(tokens.spacing[48], insets.bottom + 14);
   return (
     <View pointerEvents="none" style={[styles.wrap, { bottom }]}>
       <Animated.View

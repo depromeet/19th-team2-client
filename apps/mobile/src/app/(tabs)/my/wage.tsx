@@ -76,8 +76,9 @@ export default function MyWageScreen() {
                       <>
                         <TextInput
                           ref={inputRef}
-                          value={custom > 0 ? formatNumber(custom) : ""}
-                          onChangeText={setInput}
+                          // 입력 중에 쉼표를 넣으면 글자 수가 바뀌어 커서가 끝으로 튄다. 쉼표는 입력을 마친 뒤에만 붙인다
+                          value={editing ? input : custom > 0 ? formatNumber(custom) : ""}
+                          onChangeText={(text) => setInput(text.replace(/\D/g, ""))}
                           onFocus={() => setEditing(true)}
                           onBlur={() => setEditing(false)}
                           keyboardType="number-pad"

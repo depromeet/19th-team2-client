@@ -50,11 +50,14 @@ export function AppLimitForm({ appId }: AppLimitFormProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [wheelOpen, setWheelOpen] = useState(false);
   const [form, setForm] = useState<AppLimit>(
-    appId && limits[appId] ? limits[appId] : { ...defaultAppLimit, intervalMinutes: 30, days: [] },
+    appId && limits[appId]
+      ? limits[appId]
+      : { ...defaultAppLimit, intervalMinutes: 30, quietHours: false, days: [] },
   );
   const app = allApps.find((a) => a.id === selectedAppId);
   const candidates = allApps.filter((a) => !limits[a.id] || a.id === selectedAppId);
-  const canSave = Boolean(selectedAppId) && form.intervalMinutes > 0;
+  // 요일이 하나도 없으면 미션이 한 번도 오지 않는다
+  const canSave = Boolean(selectedAppId) && form.intervalMinutes > 0 && form.days.length > 0;
   const update = (patch: Partial<AppLimit>) => setForm((prev) => ({ ...prev, ...patch }));
   const setInterval = (minutes: number) =>
     update({ intervalMinutes: Math.max(0, Math.min(MAX_MINUTES, minutes)) });
