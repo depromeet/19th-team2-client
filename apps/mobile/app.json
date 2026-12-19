@@ -9,14 +9,14 @@
     "scheme": "team2",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "com.depromeet.team2",
+      "bundleIdentifier": "cloud.pauz.app",
       "icon": "./assets/expo.icon",
       "config": {
         "usesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.depromeet.team2",
+      "package": "cloud.pauz.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
