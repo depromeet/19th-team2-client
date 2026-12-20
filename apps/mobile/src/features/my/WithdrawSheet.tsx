@@ -6,9 +6,11 @@ import { StyleSheet, View } from "react-native";
 import { ActionButton } from "@/components/ActionButton";
 import { BottomSheet } from "@/components/BottomSheet";
 import { deleteAccount } from "@/features/auth/session";
+import { useSettings } from "@/features/settings/SettingsProvider";
 
 /** 13 회원 탈퇴 확인 */
 export function WithdrawSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { reset } = useSettings();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -24,6 +26,8 @@ export function WithdrawSheet({ visible, onClose }: { visible: boolean; onClose:
     setFailed(false);
     try {
       await deleteAccount();
+      // 안내 문구대로 사용 기록과 설정을 지운다. 계정은 이미 지워졌으니 기기 정리가 실패해도 로그인 화면으로 간다
+      await reset().catch(() => {});
       close();
       router.replace("/login");
     } catch {

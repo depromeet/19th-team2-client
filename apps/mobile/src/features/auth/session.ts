@@ -1,4 +1,4 @@
-import { refreshAccessToken } from "@/api/client";
+import { isRejected, refreshAccessToken } from "@/api/client";
 import {
   createProfile,
   getProfile,
@@ -10,6 +10,7 @@ import {
 import { ApiError, unwrap, unwrapVoid } from "@/api/unwrap";
 import { loginWithKakaoSdk, logoutKakaoSdk } from "@/features/auth/kakao";
 import { clearTokens, loadTokens, saveTokens } from "@/features/auth/tokenStorage";
+import { clearOnboarded } from "@/features/onboarding/onboardingState";
 
 /**
  * 앱을 켰을 때 어디로 보낼지.
@@ -20,31 +21,44 @@ import { clearTokens, loadTokens, saveTokens } from "@/features/auth/tokenStorag
  */
 export type SessionState = "signedIn" | "needsProfile" | "signedOut" | "offline";
 
+/** 자동 로그인 결과. 프로필이 있으면 서버에 저장된 시급을 함께 돌려줘 기기 설정이 비었을 때 채운다 */
+export type RestoredSession = { state: SessionState; hourlyRateKrw?: number };
+
 export async function hasSession(): Promise<boolean> {
   return (await loadTokens()) !== null;
 }
 
-/** 카카오로 로그인하고 서버 토큰을 저장한다. 프로필이 이미 있으면 true */
-export async function signInWithKakao(): Promise<{ hasProfile: boolean }> {
+/**
+ * 카카오로 로그인하고 서버 토큰을 저장한다. 프로필이 이미 있으면 hasProfile이 true이고,
+ * 다시 온보딩할 때 쓰도록 서버의 시급을 함께 돌려준다(못 읽으면 비워 둔다).
+ */
+export async function signInWithKakao(): Promise<{ hasProfile: boolean; hourlyRateKrw?: number }> {
   const kakaoAccessToken = await loginWithKakaoSdk();
   const result = await unwrap(loginWithKakao({ body: { kakaoAccessToken } }));
   await saveTokens({ accessToken: result.accessToken, refreshToken: result.refreshToken });
-  return { hasProfile: result.hasProfile };
+  if (!result.hasProfile) return { hasProfile: false };
+  const profile = await unwrap(getProfile()).catch(() => null);
+  return { hasProfile: true, hourlyRateKrw: profile?.hourlyRateKrw };
 }
 
 /** 앱 재실행 때 자동 로그인. access 토큰이 만료됐을 수 있어 먼저 재발급한다. */
-export async function restoreSession(): Promise<SessionState> {
-  if (!(await hasSession())) return "signedOut";
+export async function restoreSession(): Promise<RestoredSession> {
+  if (!(await hasSession())) return { state: "signedOut" };
   const accessToken = await refreshAccessToken();
-  if (!accessToken) return (await hasSession()) ? "offline" : "signedOut";
+  // 재발급이 거절되면 refreshAccessToken이 토큰을 지운다. 토큰이 남아 있으면 서버에 닿지 못한 것이다
+  if (!accessToken) return { state: (await hasSession()) ? "offline" : "signedOut" };
   try {
-    await unwrap(getProfile());
-    return "signedIn";
+    const profile = await unwrap(getProfile());
+    return { state: "signedIn", hourlyRateKrw: profile.hourlyRateKrw };
   } catch (error) {
     if (error instanceof ApiError && error.code === "MEMBER_PROFILE_NOT_FOUND")
-      return "needsProfile";
-    if (error instanceof ApiError && error.status === 401) return "signedOut";
-    return "offline";
+      return { state: "needsProfile" };
+    // 응답이 없을 때만 오프라인으로 본다. 4xx(탈퇴한 회원 등)는 토큰을 지우고 다시 로그인하게 한다
+    if (error instanceof ApiError && isRejected(error.status)) {
+      await clearTokens();
+      return { state: "signedOut" };
+    }
+    return { state: "offline" };
   }
 }
 
@@ -61,19 +75,27 @@ export async function completeSignUp(hourlyRateKrw: number): Promise<void> {
   }
 }
 
-/** 서버 세션을 끝내고 기기의 토큰을 지운다. 서버 호출이 실패해도 기기에서는 로그아웃한다. */
+/**
+ * 서버 세션을 끝내고 기기의 토큰을 지운다. 서버 호출이 실패해도 기기에서는 로그아웃한다.
+ * 다음에 로그인하는 사람이 온보딩부터 지나도록 완료 표시도 지운다(고른 앱 같은 설정은 남겨 다시 쓸 수 있게 한다).
+ */
 export async function signOut(): Promise<void> {
   const tokens = await loadTokens();
   if (tokens) {
     await unwrapVoid(logout({ body: { refreshToken: tokens.refreshToken } })).catch(() => {});
   }
   await clearTokens();
+  await clearOnboarded().catch(() => {});
   await logoutKakaoSdk();
 }
 
-/** 회원 탈퇴. 서버가 카카오 연결 끊기까지 마친 뒤에만 기기의 토큰을 지운다. 실패하면 ApiError를 던진다. */
+/**
+ * 회원 탈퇴. 서버가 카카오 연결 끊기까지 마친 뒤에만 기기의 토큰을 지운다. 실패하면 ApiError를 던진다.
+ * 기기 설정(시급·고른 앱·기록)은 SettingsProvider가 들고 있어서 화면에서 reset()으로 지운다.
+ */
 export async function deleteAccount(): Promise<void> {
   if (await hasSession()) await unwrapVoid(withdraw());
   await clearTokens();
+  await clearOnboarded().catch(() => {});
   await logoutKakaoSdk();
 }

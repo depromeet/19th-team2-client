@@ -11,6 +11,8 @@ import { Toast, useToast } from "@/components/Toast";
 import { kakaoAvailable } from "@/features/auth/kakao";
 import { signInWithKakao } from "@/features/auth/session";
 import { Brand } from "@/features/onboarding/Brand";
+import { isOnboarded } from "@/features/onboarding/onboardingState";
+import { useSettings } from "@/features/settings/SettingsProvider";
 
 const kakaoLogo = require("../../../assets/images/brand/kakao.svg");
 const appleLogo = require("../../../assets/images/brand/apple.svg");
@@ -33,6 +35,7 @@ const failureMessage = (error: unknown) => {
  */
 export default function LoginScreen() {
   const toast = useToast();
+  const { setHourlyWage } = useSettings();
   const [pending, setPending] = useState(false);
   const skip = () => router.replace("/permissions");
 
@@ -41,9 +44,18 @@ export default function LoginScreen() {
     if (pending) return;
     setPending(true);
     try {
-      const { hasProfile } = await signInWithKakao();
-      router.replace(hasProfile ? "/dashboard" : "/permissions");
+      const { hasProfile, hourlyRateKrw } = await signInWithKakao();
+      // 가입자라도 이 기기에서 온보딩(앱 선택·권한)을 끝내지 않았으면 온보딩부터 지난다. 시급은 서버 값으로 채운다
+      if (hasProfile && (await isOnboarded())) return router.replace("/dashboard");
+      if (hourlyRateKrw !== undefined) setHourlyWage(hourlyRateKrw);
+      router.replace("/permissions");
     } catch (error) {
+      // 개발 빌드에서는 어느 단계(카카오 SDK·서버)에서 실패했는지 Metro 로그로 볼 수 있게 남긴다
+      if (__DEV__)
+        console.warn(
+          "[kakao-login]",
+          error instanceof ApiError ? `${error.status} ${error.code} ${error.message}` : error,
+        );
       if (!isCancelled(error)) toast.show({ icon: "alert", text: failureMessage(error) });
     } finally {
       setPending(false);

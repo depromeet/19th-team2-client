@@ -40,7 +40,11 @@ export default function AccountScreen() {
           <MenuCard title="계정">
             <MenuRow
               label="로그아웃"
-              onPress={() => signOut().finally(() => router.replace("/login"))}
+              onPress={() =>
+                signOut()
+                  .catch(() => {})
+                  .finally(() => router.replace("/login"))
+              }
             />
             <MenuRow label="회원 탈퇴" onPress={() => setWithdrawing(true)} />
           </MenuCard>

@@ -11,6 +11,7 @@ import { Screen } from "@/components/Screen";
 import { Toast, useToast } from "@/components/Toast";
 import { completeSignUp, hasSession } from "@/features/auth/session";
 import { OnboardingHeading } from "@/features/onboarding/OnboardingHeading";
+import { markOnboarded } from "@/features/onboarding/onboardingState";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
 const coin = require("../../../assets/images/coin-dots.svg");
@@ -40,6 +41,8 @@ export default function DoneScreen() {
           throw error;
         });
       }
+      // 표시를 못 남기면 다음 실행 때 온보딩을 한 번 더 지날 뿐이라 실패해도 넘어간다
+      await markOnboarded().catch(() => {});
       router.replace("/dashboard");
     } catch {
       // 토스트로 알렸다

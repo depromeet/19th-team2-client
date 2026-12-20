@@ -53,6 +53,8 @@ type Settings = {
   missionStats: { received: number; stopped: number };
   /** 3.4.2 미션 결과 기록. 미리 해보기는 기록하지 않는다 (3.1.4) */
   recordMission: (stopped: boolean) => void;
+  /** 회원 탈퇴 때 기기 설정을 모두 지우고 처음 상태로 돌린다. 등록 앱이 비면 스크린타임 감시도 멈춘다 */
+  reset: () => Promise<void>;
 };
 
 const SettingsContext = createContext<Settings | null>(null);
@@ -65,6 +67,14 @@ type Stored = {
   hourlyWage: number;
 };
 const store = (stored: Stored) => AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+
+const initialMissions: Record<MissionType, boolean> = {
+  singing: true,
+  cat: true,
+  pop: true,
+  tree: true,
+};
+const initialMissionStats = { received: 3, stopped: 2 };
 
 // 목업(Expo Go)은 예시 앱이 등록된 상태로 시작한다. 실제 스크린타임은 온보딩에서 고른 앱만 쓴다.
 const initialApps: Record<string, TrackedApp> = native
@@ -106,14 +116,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     if (!native || !hydrated) return;
     store({ apps, limits, hourlyWage }).catch(() => {});
   }, [apps, limits, hourlyWage, hydrated]);
-  const [enabledMissions, setEnabledMissions] = useState<Record<MissionType, boolean>>({
-    singing: true,
-    cat: true,
-    pop: true,
-    tree: true,
-  });
+  const [enabledMissions, setEnabledMissions] = useState(initialMissions);
   const [liveActivity, setLiveActivity] = useState(true);
-  const [missionStats, setMissionStats] = useState({ received: 3, stopped: 2 });
+  const [missionStats, setMissionStats] = useState(initialMissionStats);
 
   // 네이티브 감시가 이 배열이 바뀔 때만 다시 걸리도록 따로 기억한다
   const registeredApps = useMemo(
@@ -158,6 +163,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           received: prev.received + 1,
           stopped: prev.stopped + (stopped ? 1 : 0),
         })),
+      reset: async () => {
+        setNickname(profile.nickname);
+        setHourlyWage(MINIMUM_WAGE);
+        setApps(initialApps);
+        setLimits(initialLimits);
+        setEnabledMissions(initialMissions);
+        setLiveActivity(true);
+        setMissionStats(initialMissionStats);
+        await AsyncStorage.removeItem(STORAGE_KEY);
+      },
     }),
     [
       nickname,
