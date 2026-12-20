@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { DetailNav } from "@/components/DetailNav";
 import { MenuCard, MenuRow } from "@/components/MenuCard";
 import { TAB_BAR_HEIGHT } from "@/components/TabBar";
+import { signOut } from "@/features/auth/session";
 import { profile } from "@/features/mock/data";
 import { WithdrawSheet } from "@/features/my/WithdrawSheet";
 import { useSettings } from "@/features/settings/SettingsProvider";
@@ -37,7 +38,14 @@ export default function AccountScreen() {
             <MenuRow label="연결된 계정" value={profile.provider} />
           </MenuCard>
           <MenuCard title="계정">
-            <MenuRow label="로그아웃" onPress={() => router.replace("/login")} />
+            <MenuRow
+              label="로그아웃"
+              onPress={() =>
+                signOut()
+                  .catch(() => {})
+                  .finally(() => router.replace("/login"))
+              }
+            />
             <MenuRow label="회원 탈퇴" onPress={() => setWithdrawing(true)} />
           </MenuCard>
         </View>

@@ -1,5 +1,6 @@
 import { costOf, formatDuration, formatNumber } from "@team2/shared";
 import { requireOptionalNativeModule } from "expo";
+import * as Device from "expo-device";
 import * as Linking from "expo-linking";
 import { Platform } from "react-native";
 import type DeviceActivity from "react-native-device-activity";
@@ -18,8 +19,10 @@ import { type InstalledApp, PauzScreenTime } from "@/modules/pauz-screen-time";
 type DeviceActivityApi = typeof DeviceActivity;
 
 // react-native-device-activity는 불러오기만 해도 네이티브 뷰를 찾는다. Expo Go에서 죽지 않도록 모듈이 있을 때만 불러온다.
+// 시뮬레이터에서는 스크린타임 권한(Family Controls)을 받을 수 없어 mock으로 돈다.
 const ios: DeviceActivityApi | null =
   Platform.OS === "ios" &&
+  Device.isDevice &&
   PauzScreenTime &&
   requireOptionalNativeModule("ReactNativeDeviceActivity")
     ? require("react-native-device-activity")

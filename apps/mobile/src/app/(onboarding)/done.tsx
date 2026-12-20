@@ -1,6 +1,7 @@
 import { tokens } from "@team2/shared";
 import { Image } from "expo-image";
 import { router } from "expo-router";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { ActionButton } from "@/components/ActionButton";
@@ -8,7 +9,9 @@ import { DetailNav } from "@/components/DetailNav";
 import { enterStagger, fadeIn } from "@/components/motion";
 import { Screen } from "@/components/Screen";
 import { Toast, useToast } from "@/components/Toast";
+import { completeSignUp, hasSession } from "@/features/auth/session";
 import { OnboardingHeading } from "@/features/onboarding/OnboardingHeading";
+import { markOnboarded } from "@/features/onboarding/onboardingState";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
 const coin = require("../../../assets/images/coin-dots.svg");
@@ -18,14 +21,35 @@ const GLOW = `linear-gradient(180deg, ${tokens.palette["gray-900"]}26 11%, ${tok
 
 /** 0.6 온보딩 완료 */
 export default function DoneScreen() {
-  const { save } = useSettings();
+  const { save, hourlyWage } = useSettings();
   const toast = useToast();
+  const [pending, setPending] = useState(false);
 
-  // 저장이 안 된 채 넘어가면 앱을 다시 켰을 때 고른 앱이 사라진다
-  const start = () =>
-    save()
-      .then(() => router.replace("/dashboard"))
-      .catch(() => toast.show({ icon: "alert", text: "설정값을 저장하지 못했어요" }));
+  const start = async () => {
+    if (pending) return;
+    setPending(true);
+    try {
+      // 저장이 안 된 채 넘어가면 앱을 다시 켰을 때 고른 앱이 사라진다
+      await save().catch((error: unknown) => {
+        toast.show({ icon: "alert", text: "설정값을 저장하지 못했어요" });
+        throw error;
+      });
+      // 서버는 프로필(시급)이 생겨야 가입을 마친 것으로 본다. 로그인 없이 들어온 Expo Go에서는 건너뛴다
+      if (await hasSession()) {
+        await completeSignUp(hourlyWage).catch((error: unknown) => {
+          toast.show({ icon: "alert", text: "가입을 마치지 못했어요. 다시 시도해 주세요" });
+          throw error;
+        });
+      }
+      // 표시를 못 남기면 다음 실행 때 온보딩을 한 번 더 지날 뿐이라 실패해도 넘어간다
+      await markOnboarded().catch(() => {});
+      router.replace("/dashboard");
+    } catch {
+      // 토스트로 알렸다
+    } finally {
+      setPending(false);
+    }
+  };
 
   return (
     <View style={styles.flex}>
@@ -33,7 +57,7 @@ export default function DoneScreen() {
         background="common-black"
         backgroundImage={GLOW}
         header={<DetailNav />}
-        footer={<ActionButton label="시작하기" type="white" onPress={start} />}
+        footer={<ActionButton label="시작하기" type="white" disabled={pending} onPress={start} />}
       >
         <View style={styles.center}>
           <Animated.View entering={fadeIn()}>
