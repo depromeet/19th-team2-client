@@ -153,7 +153,7 @@ targets/                  # (생성물) 스크린타임 확장 3개 — react-na
 
 **모션**: 공통 곡선·길이는 `components/motion.ts`(짧은 ease-out, 튕기는 스프링은 쓰지 않음). 미션 화면은 프로토타입 기준 곡선 `MISSION_EASE`(`cubic-bezier(0.23, 1, 0.32, 1)`)를 씁니다. 미션 화면은 `useReducedMotion()`이 켜져 있으면 위치·크기 변화를 빼고 투명도만 바꿉니다.
 
-**네이티브 확장**: 위젯·라이브 액티비티(`expo-widgets`)와 스크린타임 확장(`react-native-device-activity`)이 같은 App Group(`group.cloud.pauz.app`)으로 데이터를 주고받습니다. App Group은 `app.config.ts` 한 곳에서 정합니다.
+**네이티브 확장**: 위젯·라이브 액티비티(`expo-widgets`)와 스크린타임 확장(`react-native-device-activity`)이 같은 App Group(`group.cloud.pauz.mobile`)으로 데이터를 주고받습니다. App Group은 `app.config.ts` 한 곳에서 정합니다.
 
 ### apps/web
 

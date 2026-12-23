@@ -9,14 +9,14 @@
     "scheme": "team2",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "cloud.pauz.app",
+      "bundleIdentifier": "cloud.pauz.mobile",
       "icon": "./assets/expo.icon",
       "config": {
         "usesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "cloud.pauz.app",
+      "package": "cloud.pauz.mobile",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
