@@ -1,5 +1,5 @@
 import { tokens } from "@team2/shared";
-import { Icon, Text } from "@team2/ui";
+import { Text } from "@team2/ui";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -9,6 +9,7 @@ import { MenuCard, MenuRow } from "@/components/MenuCard";
 import { TAB_BAR_HEIGHT } from "@/components/TabBar";
 import { signOut } from "@/features/auth/session";
 import { profile } from "@/features/mock/data";
+import { ProfileAvatar } from "@/features/my/ProfileAvatar";
 import { WithdrawSheet } from "@/features/my/WithdrawSheet";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
@@ -22,7 +23,7 @@ export default function AccountScreen() {
       <DetailNav title="계정 관리" />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.profile}>
-          <Icon name="avatar" />
+          <ProfileAvatar />
           <View style={styles.profileText}>
             <Text variant="title3_b_20" color="common-white" align="center">
               {nickname}

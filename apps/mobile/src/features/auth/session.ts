@@ -8,6 +8,7 @@ import {
   withdraw,
 } from "@/api/generated/sdk.gen";
 import { ApiError, unwrap, unwrapVoid } from "@/api/unwrap";
+import { clearRestrictionLinks } from "@/features/app-limit/api/restrictions";
 import { loginWithKakaoSdk, logoutKakaoSdk } from "@/features/auth/kakao";
 import { clearTokens, loadTokens, saveTokens } from "@/features/auth/tokenStorage";
 import { clearOnboarded } from "@/features/onboarding/onboardingState";
@@ -85,6 +86,8 @@ export async function signOut(): Promise<void> {
     await unwrapVoid(logout({ body: { refreshToken: tokens.refreshToken } })).catch(() => {});
   }
   await clearTokens();
+  // 앱과 서버 제한의 짝은 이 계정 것이라, 다른 계정으로 로그인하면 새로 만들어야 한다
+  await clearRestrictionLinks();
   await clearOnboarded().catch(() => {});
   await logoutKakaoSdk();
 }
@@ -96,6 +99,7 @@ export async function signOut(): Promise<void> {
 export async function deleteAccount(): Promise<void> {
   if (await hasSession()) await unwrapVoid(withdraw());
   await clearTokens();
+  await clearRestrictionLinks();
   await clearOnboarded().catch(() => {});
   await logoutKakaoSdk();
 }

@@ -21,7 +21,7 @@ const GLOW = `linear-gradient(180deg, ${tokens.palette["gray-900"]}26 11%, ${tok
 
 /** 0.6 온보딩 완료 */
 export default function DoneScreen() {
-  const { save, hourlyWage } = useSettings();
+  const { save, hourlyWage, connectServer } = useSettings();
   const toast = useToast();
   const [pending, setPending] = useState(false);
 
@@ -40,6 +40,8 @@ export default function DoneScreen() {
           toast.show({ icon: "alert", text: "가입을 마치지 못했어요. 다시 시도해 주세요" });
           throw error;
         });
+        // 가입을 마쳐야 서버가 앱 제한·미션 설정을 받는다. 실패해도 기기 설정으로 쓸 수 있고 다음 실행 때 다시 맞춘다
+        connectServer().catch(() => {});
       }
       // 표시를 못 남기면 다음 실행 때 온보딩을 한 번 더 지날 뿐이라 실패해도 넘어간다
       await markOnboarded().catch(() => {});

@@ -1,7 +1,8 @@
 import { defineConfig } from "@hey-api/openapi-ts";
 
 // 서버 스웨거(https://api.pauz.cloud/swagger-ui/index.html)가 읽는 OpenAPI 스펙과 같은 주소다.
-const input = process.env.OPENAPI_URL ?? "https://api.pauz.cloud/v3/api-docs";
+// .env.example을 복사하면 빈 값이 들어오므로 빈 문자열도 기본 주소로 바꾼다
+const input = process.env.OPENAPI_URL || "https://api.pauz.cloud/v3/api-docs";
 
 // springdoc이 메서드 이름으로 operationId를 만들어 login_1, list_2처럼 번호가 붙는다.
 // 번호는 서버 컨트롤러 순서에 따라 바뀔 수 있어서, 서버가 operationId를 정해 줄 때까지 이름을 여기서 고정한다.

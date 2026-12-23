@@ -17,6 +17,7 @@ import { ActionButton } from "@/components/ActionButton";
 import { DetailNav } from "@/components/DetailNav";
 import { Toast, useToast } from "@/components/Toast";
 import { profile } from "@/features/mock/data";
+import { ProfileAvatar } from "@/features/my/ProfileAvatar";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
 const MAX_LENGTH = 10;
@@ -59,7 +60,7 @@ export default function NicknameScreen() {
       >
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
           <View style={styles.profile}>
-            <Icon name="avatar" />
+            <ProfileAvatar />
             <View style={styles.profileText}>
               <Text variant="title3_b_20" color="common-white" align="center">
                 {nickname}
