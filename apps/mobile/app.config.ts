@@ -2,7 +2,7 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 
 // 위젯·라이브 액티비티(expo-widgets)와 스크린타임 확장(react-native-device-activity)이
 // 같은 App Group으로 데이터를 주고받아야 해서 한 곳에서 정한다.
-const APP_GROUP = "group.cloud.pauz.app";
+const APP_GROUP = "group.cloud.pauz.mobile";
 
 const appleTeamId = process.env.APPLE_TEAM_ID;
 const kakaoNativeAppKey = process.env.KAKAO_NATIVE_APP_KEY;
