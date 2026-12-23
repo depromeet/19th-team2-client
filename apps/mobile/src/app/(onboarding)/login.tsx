@@ -35,7 +35,7 @@ const failureMessage = (error: unknown) => {
  */
 export default function LoginScreen() {
   const toast = useToast();
-  const { setHourlyWage } = useSettings();
+  const { setHourlyWage, connectServer } = useSettings();
   const [pending, setPending] = useState(false);
   const skip = () => router.replace("/permissions");
 
@@ -46,7 +46,10 @@ export default function LoginScreen() {
     try {
       const { hasProfile, hourlyRateKrw } = await signInWithKakao();
       // 가입자라도 이 기기에서 온보딩(앱 선택·권한)을 끝내지 않았으면 온보딩부터 지난다. 시급은 서버 값으로 채운다
-      if (hasProfile && (await isOnboarded())) return router.replace("/dashboard");
+      if (hasProfile && (await isOnboarded())) {
+        connectServer().catch(() => {});
+        return router.replace("/dashboard");
+      }
       if (hourlyRateKrw !== undefined) setHourlyWage(hourlyRateKrw);
       router.replace("/permissions");
     } catch (error) {

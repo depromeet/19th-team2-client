@@ -150,10 +150,11 @@ export function MissionShell({ children }: MissionShellProps) {
     (stopped: boolean) => {
       if (left.current) return;
       left.current = true;
-      if (!preview) recordMission(stopped);
+      // 그만하기는 미션을 끝낸 뒤에만 나온다. 끝내기 전에 닫으면 미션을 마치지 않은 것으로 남긴다
+      if (!preview) recordMission(type, { completed: done, stopped });
       leaveMission();
     },
-    [preview, recordMission],
+    [preview, recordMission, type, done],
   );
 
   // Android 뒤로가기도 닫기(X)와 같게 "계속 사용"으로 기록한다. iOS는 쓸어 닫기를 막아 두었다

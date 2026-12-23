@@ -35,7 +35,7 @@ const routeFor = (state: RestoredSession["state"], onboarded: boolean) => {
 
 /** 0.1.1 스플래시: 로고를 보여 주는 동안 자동 로그인을 확인하고 대시보드·온보딩·로그인 중 한 곳으로 */
 export default function SplashScreen() {
-  const { loaded, setHourlyWage } = useSettings();
+  const { loaded, setHourlyWage, connectServer } = useSettings();
 
   useEffect(() => {
     // 기기 설정을 다 읽기 전에 서버 시급을 넣으면 읽어 온 옛 값이 덮어쓴다
@@ -50,13 +50,15 @@ export default function SplashScreen() {
         if (cancelled) return;
         // 다시 온보딩하는 가입자는 서버에 저장된 시급으로 시작한다
         if (!onboarded && hourlyRateKrw !== undefined) setHourlyWage(hourlyRateKrw);
+        // 가입을 마친 사용자는 서버 설정을 받아 온다. 서버에 닿지 못했으면(offline) 다음 실행 때 다시 맞춘다
+        if (state === "signedIn" && onboarded) connectServer().catch(() => {});
         router.replace(routeFor(state, onboarded));
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [loaded, setHourlyWage]);
+  }, [loaded, setHourlyWage, connectServer]);
 
   return (
     <Screen

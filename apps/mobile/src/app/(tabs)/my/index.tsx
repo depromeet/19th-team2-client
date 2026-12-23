@@ -14,6 +14,7 @@ import { TAB_BAR_HEIGHT } from "@/components/TabBar";
 import { Toggle } from "@/components/Toggle";
 import { signOut } from "@/features/auth/session";
 import { profile } from "@/features/mock/data";
+import { ProfileAvatar } from "@/features/my/ProfileAvatar";
 import { WithdrawSheet } from "@/features/my/WithdrawSheet";
 import { useSettings } from "@/features/settings/SettingsProvider";
 import { useCountUp } from "@/hooks/useCountUp";
@@ -40,7 +41,7 @@ export default function MyScreen() {
             onPress={() => router.push("/my/account")}
             style={styles.profile}
           >
-            <Icon name="avatar" size={56} />
+            <ProfileAvatar size={56} />
             <View style={styles.profileText}>
               <Text variant="title4_b_18" color="common-white">
                 {`${nickname}님`}
