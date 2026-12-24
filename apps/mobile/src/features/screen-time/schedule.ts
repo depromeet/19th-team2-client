@@ -1,5 +1,3 @@
-import type { AppLimit } from "@/features/settings/SettingsProvider";
-
 const DAY_MINUTES = 24 * 60;
 
 /** 며칠 전(기본 오늘) 자정 */
@@ -12,10 +10,6 @@ export function startOfDay(now = new Date(), daysAgo = 0): Date {
 
 /** 기기 시간대 기준 날짜. 하루짜리 기록이 오늘 것인지 가릴 때 쓴다 */
 export const dayKey = (now = new Date()) => startOfDay(now).toDateString();
-
-/** 오늘 이 앱을 재기 시작하는 시각. 오늘 등록한 앱은 등록한 때부터 잰다 */
-export const measureStart = (limit: AppLimit, now = new Date()) =>
-  new Date(Math.max(startOfDay(now).getTime(), limit.registeredAt));
 
 /**
  * iOS는 사용 시간을 직접 읽을 수 없어, "N분 사용" 이벤트가 언제 울렸는지로 오늘 사용 시간을 잰다.
@@ -30,7 +24,8 @@ export function usageThresholds(intervalMinutes: number): number[] {
   return [...marks].sort((a, b) => a - b);
 }
 
-// 알림 주기가 아주 짧아도 이벤트가 너무 많아지지 않게 하루 알림 수를 묶어 둔다
+// 알림 주기가 아주 짧아도 이벤트가 너무 많아지지 않게 하루 알림 수를 묶어 둔다.
+// Android도 같은 값을 쓴다 (UsageMonitorService.kt)
 const MAX_NOTIFICATIONS_PER_DAY = 48;
 
 /** 알림 주기마다 알림을 보낼 사용 시간 (분) */

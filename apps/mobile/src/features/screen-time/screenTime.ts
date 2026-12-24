@@ -5,7 +5,6 @@ import * as Linking from "expo-linking";
 import { Platform } from "react-native";
 import type DeviceActivity from "react-native-device-activity";
 import {
-  measureStart,
   minutesFromEventName,
   notifyThresholds,
   startOfDay,
@@ -90,28 +89,26 @@ export function appsFromSelection(selection: string): TrackedApp[] {
   }));
 }
 
-/** 앱별 오늘 유효 사용 시간 (분) */
+/** 앱별 오늘 사용 시간 (분). 오늘 등록한 앱도 자정부터 쓴 시간을 모두 센다 */
 export function getTodayUsage(
   apps: TrackedApp[],
   limits: Record<string, AppLimit>,
   now = new Date(),
 ): Record<string, number> {
-  const starts = apps.flatMap((app) => {
-    const limit = limits[app.id];
-    return limit ? [{ id: app.id, start: measureStart(limit, now) }] : [];
-  });
+  const start = startOfDay(now);
+  const ids = apps.flatMap((app) => (limits[app.id] ? [app.id] : []));
   const usage: Record<string, number> = Object.fromEntries(apps.map((app) => [app.id, 0]));
 
-  if (screenTimeMode === "android" && PauzScreenTime && starts.length > 0) {
+  if (screenTimeMode === "android" && PauzScreenTime && ids.length > 0) {
     const minutes = PauzScreenTime.getUsageMinutes(
-      starts.map((s) => s.id),
-      starts.map((s) => s.start.getTime()),
+      ids,
+      ids.map(() => start.getTime()),
     );
-    for (const { id } of starts) usage[id] = Math.floor(minutes[id] ?? 0);
+    for (const id of ids) usage[id] = Math.floor(minutes[id] ?? 0);
   }
 
   if (ios) {
-    for (const { id, start } of starts) {
+    for (const id of ids) {
       // 오늘 울린 "N분 사용" 이벤트 중 가장 큰 N이 오늘 사용 시간이다
       usage[id] = ios
         .getEvents(activityName(id))
@@ -123,7 +120,8 @@ export function getTodayUsage(
 }
 
 /**
- * 어제 같은 시각까지의 사용 시간 (분). 어제 기록이 없으면 null (1.1.4).
+ * 어제 같은 시각까지의 사용 시간 (분). 어제부터 관리하던 앱이 없으면 null (1.1.4).
+ * 오늘 사용 시간과 견줄 수 있게, 오늘 등록한 앱도 어제 쓴 시간을 함께 센다.
  * iOS는 이벤트가 오늘 것으로 덮여 어제 기록이 남지 않는다.
  */
 export function getYesterdayUsage(
@@ -135,17 +133,12 @@ export function getYesterdayUsage(
   const until = new Date(now);
   until.setDate(until.getDate() - 1);
   const dayStart = startOfDay(now, 1).getTime();
-  const targets = apps.flatMap((app) => {
-    const limit = limits[app.id];
-    const from = limit ? Math.max(dayStart, limit.registeredAt) : Number.POSITIVE_INFINITY;
-    return from < until.getTime() ? [{ id: app.id, from }] : [];
-  });
-  if (targets.length === 0) return null;
-  const ids = targets.map((target) => target.id);
+  const ids = apps.flatMap((app) => (limits[app.id] ? [app.id] : []));
+  if (!ids.some((id) => (limits[id]?.registeredAt ?? 0) < until.getTime())) return null;
   // 네이티브는 "그때부터 지금까지"만 잴 수 있어, 두 구간의 차이로 어제 같은 시각까지를 구한다
   const sinceStart = PauzScreenTime.getUsageMinutes(
     ids,
-    targets.map((target) => target.from),
+    ids.map(() => dayStart),
   );
   const sinceUntil = PauzScreenTime.getUsageMinutes(
     ids,
@@ -184,8 +177,9 @@ function configureMissionNotification(
           // iOS는 앱 이름을 알 수 없어 넣지 않는다
           body: `${formatDuration(minutes)} · ${message}`,
           sound: "default",
-          // expo-notifications는 userInfo.body를 알림 data로 읽는다
-          userInfo: { body: { type: "mission", appId } },
+          // 확장이 보내는 것은 로컬 알림이라 expo-notifications가 userInfo를 그대로 data로 준다
+          // (userInfo.body를 data로 읽는 것은 원격 푸시뿐이다)
+          userInfo: { type: "mission", appId },
         },
       },
     ],
@@ -218,7 +212,6 @@ export async function syncMonitoring({ apps, limits, hourlyWage, message }: Moni
             id: app.id,
             name: app.name,
             intervalMinutes: limit.intervalMinutes,
-            registeredAt: limit.registeredAt,
             url: Linking.createURL("/mission/start", { queryParams: { app: app.id } }),
           };
         }),
@@ -231,6 +224,7 @@ export async function syncMonitoring({ apps, limits, hourlyWage, message }: Moni
   // iOS는 앱이 꺼져도 감시가 이어진다. 다시 걸면 지난 이벤트가 한꺼번에 울리고, 그사이 닿은 알림 하나를 놓칠 수 있어
   // 설정이 그대로면 건드리지 않는다
   const signature = JSON.stringify([
+    MONITOR_VERSION,
     hourlyWage,
     message,
     watched.map((app) => [app.id, app.selection, limits[app.id]?.intervalMinutes]),
@@ -254,6 +248,8 @@ export async function syncMonitoring({ apps, limits, hourlyWage, message }: Moni
     const limit = limits[app.id] as AppLimit;
     if (!app.selection) continue;
     const name = activityName(app.id);
+    // 알림 주기를 바꾸면 이전 주기의 알림 설정이 남아 계속 울린다. 새로 넣기 전에 비운다
+    ios.userDefaultsClearWithPrefix(`actions_for_${name}_`);
     for (const minutes of notifyThresholds(limit.intervalMinutes)) {
       configureMissionNotification(ios, app.id, minutes, hourlyWage, message, neverTriggerBefore);
     }
@@ -277,3 +273,5 @@ export async function syncMonitoring({ apps, limits, hourlyWage, message }: Moni
 }
 
 const SIGNATURE_KEY = "pauz-monitor-signature";
+// 기기에 저장해 두는 알림 설정의 모양이 바뀌면 올린다. 설정이 그대로인 사용자도 앱을 업데이트하면 다시 걸린다
+const MONITOR_VERSION = 2;
