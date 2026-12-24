@@ -19,15 +19,15 @@ Codex는 이 파일을 직접 읽고, Claude Code는 `CLAUDE.md`에서 `@AGENTS.
 ## 제품 맥락
 
 - 제품은 **pauz** 앱(`apps/mobile`, Expo): 다른 앱에 쓴 시간을 내 시급으로 바꿔 보여 주고,
-  정해 둔 시간이 지나면 짧은 미션(싱잉볼·고양이 쓰다듬기·뽁뽁이·트리 꾸미기)으로 잠깐 멈추게 한다.
+  정해 둔 시간이 지나면 짧은 미션(싱잉볼·고양이 쓰다듬기·뽁뽁이·트리 꾸미기·브이하기·10초 쉬기)으로 잠깐 멈추게 한다.
 - 디자인 기준은 **Figma HandOff 시안**이다. 프로토타입·기존 구현과 시안이 다르면 시안에 맞춘다.
   시안이 낡았거나(예: 예전 미션) 디자인 시스템에 없는 값이면 임의로 정하지 말고 사용자에게 알린다.
 - 웹(`apps/web`)은 **역할 미정**이다. Next.js 뼈대만 있고, 역할이 정해지면 이 절을 갱신한다.
   웹을 만들게 되면 공개 진입 페이지는 Server Component + `generateMetadata`(OG)로 만들고, 배포는 Vercel(브랜치마다 Preview URL).
 - 웹과 앱은 **로직·타입·토큰·컴포넌트 props를 공유**하고, 렌더링만 플랫폼별로 나눈다.
   웹에는 react-native-web을 넣지 않는다 (웹 JS·RSC 비용 때문).
-- 서버·스크린타임 연동 전이라 앱 데이터는 `apps/mobile/src/features/mock`과 `SettingsProvider`(메모리)에서 나온다.
-  연동할 때는 이 두 곳만 바꾸고 화면 코드는 그대로 두는 방향으로 만든다.
+- 앱 설정은 `SettingsProvider`(기기 저장 + 서버 동기화), 사용 시간은 `useTodayUsage`에서만 읽는다.
+  Expo Go에는 스크린타임 모듈이 없어 `features/mock`이 대신한다. 화면은 어느 쪽인지 모르게 둔다.
 
 ## Stack
 
@@ -56,7 +56,7 @@ pnpm workspace 모노레포.
 
 - Expo SDK 58 · React Native 0.88 · Expo Router (라우트는 `apps/mobile/src/app/`)
 - 스타일: 지금은 `StyleSheet` + `@team2/shared`의 `tokens`. (NativeWind는 Tailwind v4 지원판이 정식 출시되면 검토)
-- 상태: 앱 설정(시급·제한 앱·켜 둔 미션·미션 기록)은 `features/settings/SettingsProvider`(React Context). 전역 상태 라이브러리는 쓰지 않는다.
+- 상태: 앱 설정(시급·관리 앱·미션 기록)은 `features/settings/SettingsProvider`(React Context). 전역 상태 라이브러리는 쓰지 않는다.
 - 모션: Reanimated. 공통 곡선·길이는 `src/components/motion.ts`, 미션 화면은 `MISSION_EASE`. 미션 화면은 `useReducedMotion()`을 따른다.
 - 미션: 화면은 `src/app/mission/<type>.tsx`, 공통 틀·기록은 `features/mission/MissionShell`. 새 미션 추가 순서는 README "apps/mobile > 미션".
 - 앱 폴더 구조·화면 흐름은 README "apps/mobile"에 있다.

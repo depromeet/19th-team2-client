@@ -15,8 +15,8 @@ export function ScreenTimeBridge() {
 
 /** 등록 앱·알림 설정·시급·알림 문구가 바뀌면 네이티브 감시를 다시 맞춘다 (4.1) */
 export function useScreenTimeSync() {
-  const { registeredApps, limits, hourlyWage, nickname, enabledMissions, loaded } = useSettings();
-  const message = missionMessage(nickname, Object.values(enabledMissions).some(Boolean));
+  const { registeredApps, limits, hourlyWage, nickname, loaded } = useSettings();
+  const message = missionMessage(nickname);
 
   useEffect(() => {
     if (screenTimeMode === "mock" || !loaded) return;

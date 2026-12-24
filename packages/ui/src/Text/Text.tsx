@@ -25,6 +25,7 @@ const variantClass: Record<TypographyVariant, string> = {
   body1_m_14: "text-body1_m_14",
   body2_r_16: "text-body2_r_16",
   body2_r_14: "text-body2_r_14",
+  body3_r_14: "text-body3_r_14",
   caption1_m_12: "text-caption1_m_12",
   caption2_r_12: "text-caption2_r_12",
   caption1_r_10: "text-caption1_r_10",

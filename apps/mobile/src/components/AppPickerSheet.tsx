@@ -35,7 +35,7 @@ export function AppPickerSheet({ visible, apps, onPick, onClose, loading }: AppP
             style={[styles.sheet, { paddingBottom: insets.bottom + tokens.spacing[16] }]}
           >
             <View style={styles.handle} />
-            <Text variant="title4_b_18">제한할 앱 선택</Text>
+            <Text variant="title4_b_18">관리할 앱 선택</Text>
             <ScrollView style={styles.list}>
               {apps.length === 0 ? (
                 <Text variant="body2_r_14" color="fg-neutral-tertiary">

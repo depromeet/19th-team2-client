@@ -14,31 +14,30 @@ import { newRequestId } from "@/api/requestId";
 import { ApiError, unwrap, unwrapVoid } from "@/api/unwrap";
 import type { AppLimit } from "@/features/settings/SettingsProvider";
 
-type Day = AppRestrictionResponse["restrictedDays"][number];
-
-// AppLimit.days는 0=일 ... 6=토
-const DAYS: Day[] = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
-
-// "밤 12시~아침 8시 미션 쉬기"를 서버의 자유 사용 시간대로 보낸다
-const QUIET_HOURS = { start: "00:00", end: "08:00" };
+const EVERY_DAY: AppRestrictionResponse["restrictedDays"] = [
+  "SUNDAY",
+  "MONDAY",
+  "TUESDAY",
+  "WEDNESDAY",
+  "THURSDAY",
+  "FRIDAY",
+  "SATURDAY",
+];
 const MAX_INTERVAL_MINUTES = 1440;
 
+// 앱에는 알림 주기만 있다. 서버가 함께 받는 켜기/끄기·요일·자유 시간대는 늘 켜짐·매일·없음으로 보낸다
 const toRequest = (limit: AppLimit) => ({
-  enabled: limit.enabled,
+  enabled: true,
   intervalMinutes: Math.min(Math.max(1, limit.intervalMinutes), MAX_INTERVAL_MINUTES),
-  restrictedDays: [...new Set(limit.days)].sort().map((day) => DAYS[day]),
-  freeUsageWindow: limit.quietHours ? QUIET_HOURS : null,
+  restrictedDays: EVERY_DAY,
+  freeUsageWindow: null,
 });
 
-const sameRestriction = (server: AppRestrictionResponse, limit: AppLimit) => {
-  const wanted = toRequest(limit);
-  return (
-    server.enabled === wanted.enabled &&
-    server.intervalMinutes === wanted.intervalMinutes &&
-    [...server.restrictedDays].sort().join() === [...wanted.restrictedDays].sort().join() &&
-    (server.freeUsageWindow != null) === limit.quietHours
-  );
-};
+const sameRestriction = (server: AppRestrictionResponse, limit: AppLimit) =>
+  server.enabled &&
+  server.intervalMinutes === toRequest(limit).intervalMinutes &&
+  server.restrictedDays.length === EVERY_DAY.length &&
+  server.freeUsageWindow == null;
 
 /**
  * 서버 앱 제한에는 어느 앱인지 적는 칸이 없어서, 앱과 서버 제한의 짝을 기기에 저장한다.
@@ -70,8 +69,6 @@ async function pushRestrictions(limits: Record<string, AppLimit>): Promise<void>
   const server = new Map((await unwrap(listAppRestrictions())).map((item) => [item.id, item]));
 
   for (const [appId, limit] of Object.entries(limits)) {
-    // 요일이 없는 제한은 서버가 받지 않는다 (화면에서도 저장할 수 없다)
-    if (limit.days.length === 0) continue;
     const link = links[appId];
     const current = link?.restrictionId !== undefined ? server.get(link.restrictionId) : undefined;
     if (current) {

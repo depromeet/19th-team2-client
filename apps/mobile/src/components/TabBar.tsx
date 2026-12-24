@@ -37,7 +37,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
       <View style={styles.bar}>
         {/* Figma background blur 60. Android는 흐릴 화면을 BlurTargetView로 감싸야 해서 반투명 바탕만 쓴다 */}
         {Platform.OS === "ios" ? (
-          <BlurView intensity={60} tint="dark" style={StyleSheet.absoluteFill} />
+          <BlurView intensity={60} tint="light" style={StyleSheet.absoluteFill} />
         ) : null}
         <View style={styles.fill} />
         {state.routes.map((route, index) => {
@@ -57,7 +57,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
             >
               <Icon
                 name={selected ? tab.selectedIcon : tab.icon}
-                color={selected ? "white-alpha-900" : "white-alpha-600"}
+                color={selected ? "gray-700" : "gray-400"}
               />
             </Pressable>
           );
@@ -82,16 +82,19 @@ const styles = StyleSheet.create({
     padding: tokens.spacing[4],
     borderRadius: tokens.radius.pill,
     overflow: "hidden",
-    // Figma는 white-alpha/100→50→100 세로 그라데이션 선. RN은 그라데이션 테두리가 없어 가운데 색으로 그린다
+    // Figma는 white 8%→5%→8% 세로 그라데이션 선. RN은 그라데이션 테두리가 없어 가운데 색으로 그린다
     borderWidth: tokens.stroke["1_2"],
     borderColor: tokens.palette["white-alpha-50"],
   },
-  // Figma: black-alpha/800 위에 white-alpha/100을 한 겹 더 깐다
+  // Figma: white-alpha/200 + black-alpha/200 + primary-alpha/50 세 겹. 흐림이 없는 Android는 글자가 비치지 않게 흰 바탕을 깐다
   fill: {
     position: "absolute",
     inset: 0,
-    backgroundColor: tokens.palette["black-alpha-800"],
-    experimental_backgroundImage: `linear-gradient(${tokens.palette["white-alpha-100"]}, ${tokens.palette["white-alpha-100"]})`,
+    backgroundColor: Platform.select({
+      ios: tokens.palette["white-alpha-200"],
+      default: tokens.palette["white-alpha-900"],
+    }),
+    experimental_backgroundImage: `linear-gradient(${tokens.palette["primary-alpha-50"]}, ${tokens.palette["primary-alpha-50"]}), linear-gradient(${tokens.palette["black-alpha-200"]}, ${tokens.palette["black-alpha-200"]})`,
   },
   item: {
     flex: 1,
@@ -100,5 +103,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: tokens.radius.pill,
   },
-  pressed: { backgroundColor: tokens.palette["white-alpha-100"] },
+  pressed: { backgroundColor: tokens.palette["black-alpha-100"] },
 });

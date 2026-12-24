@@ -39,6 +39,7 @@ const iconSizes = {
   "bell-solid": 24,
   "bell-fill": 24,
   "alarm-solid": 24,
+  "camera-solid": 24,
   /** 체크 모양이 뚫린 원 (Figma check). 뚫린 곳으로 뒤 바탕이 보인다 */
   "check-fill": 24,
   /** 기본 프로필 (두 가지 색이라 color 없이 쓴다) */

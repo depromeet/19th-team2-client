@@ -1,16 +1,21 @@
 import type { AppLimit } from "@/features/settings/SettingsProvider";
 
-/** 쉬는 시간(밤 12시~아침 8시)이 켜져 있으면 아침 8시부터 잰다 (C.1 쉬는 시간 구간 집계 제외) */
-export const QUIET_END_HOUR = 8;
 const DAY_MINUTES = 24 * 60;
 
-/** 오늘 이 앱을 재기 시작하는 시각. 고른 요일이 아니거나 아직 쉬는 시간이면 null */
-export function measureStart(limit: AppLimit, now = new Date()): Date | null {
-  if (!limit.days.includes(now.getDay())) return null;
+/** 며칠 전(기본 오늘) 자정 */
+export function startOfDay(now = new Date(), daysAgo = 0): Date {
   const start = new Date(now);
-  start.setHours(limit.quietHours ? QUIET_END_HOUR : 0, 0, 0, 0);
-  return now < start ? null : start;
+  start.setDate(start.getDate() - daysAgo);
+  start.setHours(0, 0, 0, 0);
+  return start;
 }
+
+/** 기기 시간대 기준 날짜. 하루짜리 기록이 오늘 것인지 가릴 때 쓴다 */
+export const dayKey = (now = new Date()) => startOfDay(now).toDateString();
+
+/** 오늘 이 앱을 재기 시작하는 시각. 오늘 등록한 앱은 등록한 때부터 잰다 */
+export const measureStart = (limit: AppLimit, now = new Date()) =>
+  new Date(Math.max(startOfDay(now).getTime(), limit.registeredAt));
 
 /**
  * iOS는 사용 시간을 직접 읽을 수 없어, "N분 사용" 이벤트가 언제 울렸는지로 오늘 사용 시간을 잰다.

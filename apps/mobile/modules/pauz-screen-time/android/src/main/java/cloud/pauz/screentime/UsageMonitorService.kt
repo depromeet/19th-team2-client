@@ -63,7 +63,7 @@ class UsageMonitorService : Service() {
     val power = getSystemService(Context.POWER_SERVICE) as PowerManager
     if (!power.isInteractive) return
     val config = MonitorConfig.load(this) ?: return stopSelf()
-    val starts = config.apps.mapNotNull { app -> config.startFor(app)?.let { app.id to it } }.toMap()
+    val starts = config.apps.associate { app -> app.id to config.startFor(app) }
     val usage = UsageCalculator.foregroundMillis(this, starts)
     val prefs = MonitorConfig.prefs(this)
     val day = MonitorConfig.todayKey()

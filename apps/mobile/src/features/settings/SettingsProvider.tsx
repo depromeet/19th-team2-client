@@ -14,31 +14,32 @@ import { clearRestrictionLinks, syncRestrictions } from "@/features/app-limit/ap
 import { hasSession } from "@/features/auth/session";
 import {
   fetchActivityCounts,
-  fetchMissionSettings,
+  fetchKnownMissions,
   recordMissionResult,
-  saveMissionEnabled,
 } from "@/features/mission/api/missions";
 import { allApps, type MissionType, profile } from "@/features/mock/data";
 import { fetchProfile, saveProfile } from "@/features/my/api/profile";
+import { dayKey } from "@/features/screen-time/schedule";
 import { screenTimeMode } from "@/features/screen-time/screenTime";
 import type { TrackedApp } from "@/features/screen-time/types";
+import type { UsageRecord } from "@/features/settings/dayCost";
 
 export type AppLimit = {
-  /** 제한 켜짐 */
-  enabled: boolean;
   /** 미션 알림 주기 (분) */
   intervalMinutes: number;
-  /** 밤 12시~아침 8시 미션 쉬기 */
-  quietHours: boolean;
-  /** 0=일 ... 6=토 */
-  days: number[];
+  /** 등록한 시각 (ms). 이때부터 사용 시간을 잰다 */
+  registeredAt: number;
 };
 
-export const defaultAppLimit: AppLimit = {
-  enabled: true,
-  intervalMinutes: 60,
-  quietHours: true,
-  days: [0, 1, 2, 3, 4, 5, 6],
+const DEFAULT_INTERVAL_MINUTES = 60;
+
+/** 오늘 하루만 쓰는 기록. 날짜가 바뀌면 무시한다 */
+type DayRecords = {
+  day: string;
+  /** 시급을 마지막으로 바꾼 때까지의 앱별 기록 */
+  beforeWageChange: Record<string, UsageRecord>;
+  /** 오늘 등록 해제한 앱이 해제 전까지 쓴 기록 (1.1.2) */
+  removed: Record<string, UsageRecord>;
 };
 
 type Settings = {
@@ -48,25 +49,29 @@ type Settings = {
   avatarUrl?: string;
   setNickname: (nickname: string) => void;
   hourlyWage: number;
+  /** 온보딩·서버 값으로 시급을 채운다 */
   setHourlyWage: (wage: number) => void;
+  /** 3.2.4 쓰던 중에 시급을 바꾼다. 지금까지 쓴 시간의 금액은 그대로 둔다 */
+  changeHourlyWage: (wage: number, today: Record<string, UsageRecord>) => void;
   /** 관리할 수 있는 앱 (이름·아이콘). 등록 여부는 limits에 있는지로 정한다 */
   apps: Record<string, TrackedApp>;
-  /** 관리 앱 선택에서 고른 앱을 기억한다 (Android 설치 앱·iOS 시스템 선택) */
-  rememberApps: (apps: TrackedApp[]) => void;
+  /** 관리 앱 선택에서 고른 앱을 기본 주기로 등록한다 */
+  registerApps: (apps: TrackedApp[]) => void;
   /** 등록된 앱. limits에 있는 앱만, 등록 순서대로 */
   registeredApps: TrackedApp[];
   /** 기기에 저장해 둔 설정을 다 읽었는지. 읽기 전에 네이티브 감시를 바꾸면 안 된다 */
   loaded: boolean;
-  /** 지금 설정을 기기에 저장한다. 실패하면 예외를 던진다 (온보딩 완료) */
-  save: () => Promise<void>;
+  /** 지금 설정(과 방금 고른 시급)을 기기에 저장한다. 실패하면 예외를 던진다 (0.6.1) */
+  save: (patch?: { hourlyWage: number }) => Promise<void>;
   limits: Record<string, AppLimit>;
-  setLimit: (appId: string, limit: AppLimit) => void;
-  removeLimit: (appId: string) => void;
-  enabledMissions: Record<MissionType, boolean>;
-  /** 2.1 미션 카드에서 랜덤 미션에 추가·제외 */
-  setMissionEnabled: (type: MissionType, on: boolean) => void;
-  /** 2.1 "모든 미션 추가하기" */
-  enableAllMissions: () => void;
+  setAlertInterval: (appId: string, minutes: number) => void;
+  /** 등록을 해제한다. 오늘 쓴 기록은 홈 합계에 남긴다 */
+  removeLimit: (appId: string, today?: UsageRecord) => void;
+  /** 오늘 기록. 하루가 지났으면 비어 있다 */
+  dayRecords: () => Omit<DayRecords, "day">;
+  /** 직전에 한 미션. 다음 랜덤 선정에서 뺀다 (2.1.3) */
+  lastMission?: MissionType;
+  setLastMission: (type: MissionType) => void;
   liveActivity: boolean;
   setLiveActivity: (on: boolean) => void;
   /** 3.1.1 오늘 끝까지 한 미션 수와 멈추기 성공 횟수 */
@@ -74,7 +79,7 @@ type Settings = {
   /** 3.4.2 미션 결과 기록. 미리 해보기는 기록하지 않는다 (3.1.4) */
   recordMission: (type: MissionType, result: { completed: boolean; stopped: boolean }) => void;
   /**
-   * 가입을 마친 사용자의 서버 설정(프로필·미션 켜기/끄기·오늘 기록)을 받아 오고, 이후 바뀌는 설정을 서버에 보낸다.
+   * 가입을 마친 사용자의 서버 설정(프로필·오늘 기록)을 받아 오고, 이후 바뀌는 설정을 서버에 보낸다.
    * 앱 제한은 네이티브 감시가 기기 값으로 돌기 때문에 기기 값을 서버에 맞춰 넣는다.
    */
   connectServer: () => Promise<void>;
@@ -90,15 +95,31 @@ type Stored = {
   apps: Record<string, TrackedApp>;
   limits: Record<string, AppLimit>;
   hourlyWage: number;
+  records?: DayRecords;
+  lastMission?: MissionType;
+  liveActivity?: boolean;
 };
 const store = (stored: Stored) => AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
 
-const initialMissions: Record<MissionType, boolean> = {
-  singing: true,
-  cat: true,
-  pop: true,
-  tree: true,
-};
+/** 이전 버전 저장본에는 켜기/끄기·요일·쉬는 시간이 들어 있고 등록 시각이 없다. 주기만 옮긴다 */
+const toLimits = (stored: Record<string, Partial<AppLimit>>): Record<string, AppLimit> =>
+  Object.fromEntries(
+    Object.entries(stored).map(([id, limit]) => [
+      id,
+      {
+        intervalMinutes: limit.intervalMinutes || DEFAULT_INTERVAL_MINUTES,
+        registeredAt: limit.registeredAt ?? 0,
+      },
+    ]),
+  );
+
+/** 목업 앱의 아이콘은 번들마다 번호가 달라져서, 저장본 대신 지금 번들의 값을 쓴다 */
+const toApps = (stored: Record<string, TrackedApp>): Record<string, TrackedApp> =>
+  native ? stored : Object.fromEntries(allApps.map((app) => [app.id, app]));
+
+const noRecords = (): DayRecords => ({ day: dayKey(), beforeWageChange: {}, removed: {} });
+const todayRecords = (records: DayRecords) => (records.day === dayKey() ? records : noRecords());
+
 const initialMissionStats = { completed: 0, stopped: 0 };
 
 // 서버 저장은 화면을 막지 않는다. 실패하면 다음에 값이 바뀌거나 다시 연결될 때 다시 보낸다
@@ -113,63 +134,54 @@ const whenSignedIn = async (send: () => Promise<unknown>) => {
   return true;
 };
 
-// 목업(Expo Go)은 예시 앱이 등록된 상태로 시작한다. 실제 스크린타임은 온보딩에서 고른 앱만 쓴다.
-const initialApps: Record<string, TrackedApp> = native
-  ? {}
-  : Object.fromEntries(allApps.map((app) => [app.id, app]));
-const initialLimits: Record<string, AppLimit> = native
-  ? {}
-  : {
-      instagram: defaultAppLimit,
-      youtube: defaultAppLimit,
-      webtoon: defaultAppLimit,
-      x: { ...defaultAppLimit, enabled: false },
-    };
-
-// 앱 설정. 가입을 마친 뒤(connectServer)에는 서버와 맞추고, 로그인 전·Expo Go에서는 앱 안에서만 유지한다.
-// 실제 스크린타임을 쓸 때는 앱이 꺼져도 네이티브 감시가 계속되므로, 등록 앱·알림 설정·시급은 기기에 저장한다.
+// 앱 설정. 가입을 마친 뒤(connectServer)에는 서버와 맞춘다.
+// 앱이 꺼져도 네이티브 감시가 계속되고 온보딩도 이어서 할 수 있어야 해서, 등록 앱·알림 주기·시급은 기기에 저장한다.
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [nickname, setNickname] = useState(profile.nickname);
   const [hourlyWage, setHourlyWage] = useState(MINIMUM_WAGE);
-  const [apps, setApps] = useState(initialApps);
-  const [limits, setLimits] = useState(initialLimits);
-  const [hydrated, setHydrated] = useState(!native);
+  const [apps, setApps] = useState<Record<string, TrackedApp>>({});
+  const [limits, setLimits] = useState<Record<string, AppLimit>>({});
+  const [records, setRecords] = useState(noRecords);
+  const [lastMission, setLastMission] = useState<MissionType>();
+  const [liveActivity, setLiveActivity] = useState(true);
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    if (!native) return;
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
         if (!raw) return;
         const stored = JSON.parse(raw) as Stored;
-        setApps(stored.apps);
-        setLimits(stored.limits);
+        setApps(toApps(stored.apps));
+        setLimits(toLimits(stored.limits));
         setHourlyWage(stored.hourlyWage);
+        if (stored.records) setRecords(stored.records);
+        setLastMission(stored.lastMission);
+        setLiveActivity(stored.liveActivity ?? true);
       })
       .catch(() => {})
       .finally(() => setHydrated(true));
   }, []);
 
+  const snapshot = useMemo<Stored>(
+    () => ({ apps, limits, hourlyWage, records, lastMission, liveActivity }),
+    [apps, limits, hourlyWage, records, lastMission, liveActivity],
+  );
   useEffect(() => {
-    if (!native || !hydrated) return;
-    store({ apps, limits, hourlyWage }).catch(() => {});
-  }, [apps, limits, hourlyWage, hydrated]);
-  const [enabledMissions, setEnabledMissions] = useState(initialMissions);
-  const [liveActivity, setLiveActivity] = useState(true);
+    if (hydrated) store(snapshot).catch(() => {});
+  }, [snapshot, hydrated]);
+
   const [missionStats, setMissionStats] = useState(initialMissionStats);
   const [avatarUrl, setAvatarUrl] = useState<string>();
   const [connected, setConnected] = useState(false);
   // 서버에 마지막으로 저장된 값. 이 값과 달라진 것만 보낸다
   const serverProfile = useRef<{ nickname: string; hourlyRateKrw: number } | null>(null);
-  const serverMissions = useRef<{
-    known: ReadonlySet<string>;
-    enabled: Partial<Record<MissionType, boolean>>;
-  } | null>(null);
+  const knownMissions = useRef<ReadonlySet<string>>(new Set());
 
   const connectServer = useCallback(async () => {
     if (!(await hasSession())) return;
-    const [remoteProfile, missionSettings, counts] = await Promise.all([
+    const [remoteProfile, known, counts] = await Promise.all([
       fetchProfile(),
-      fetchMissionSettings().catch(warn("mission-settings")),
+      fetchKnownMissions().catch(warn("missions")),
       fetchActivityCounts().catch(warn("activity-counts")),
     ]);
     serverProfile.current = {
@@ -179,24 +191,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setNickname(remoteProfile.nickname);
     setHourlyWage(remoteProfile.hourlyRateKrw);
     setAvatarUrl(remoteProfile.avatarUrl);
-    if (missionSettings) {
-      const types = Object.keys(initialMissions) as MissionType[];
-      const enabled = Object.fromEntries(
-        types
-          .filter((type) => missionSettings.known.has(type))
-          .map((type) => [type, !missionSettings.disabled.has(type)]),
-      ) as Partial<Record<MissionType, boolean>>;
-      serverMissions.current = { known: missionSettings.known, enabled };
-      // 서버가 모르는 미션은 기기 값을 그대로 둔다
-      setEnabledMissions((prev) => ({ ...prev, ...enabled }));
-    }
+    if (known) knownMissions.current = known;
     if (counts) setMissionStats({ completed: counts.missionCompleted, stopped: counts.appStopped });
     setConnected(true);
   }, []);
 
   useEffect(() => {
     if (!connected) return;
-    // 편집 화면에서 여러 앱을 한꺼번에 지울 때 요청을 한 번에 모은다
+    // 여러 앱을 잇달아 지울 때 요청을 한 번에 모은다
     const timer = setTimeout(() => {
       whenSignedIn(() => syncRestrictions(limits)).catch(warn("app-restrictions"));
     }, 400);
@@ -222,20 +224,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       .catch(warn("profile"));
   }, [connected, nickname, hourlyWage]);
 
-  useEffect(() => {
-    const server = serverMissions.current;
-    if (!connected || !server) return;
-    for (const type of Object.keys(enabledMissions) as MissionType[]) {
-      const enabled = enabledMissions[type];
-      if (!server.known.has(type) || server.enabled[type] === enabled) continue;
-      whenSignedIn(() => saveMissionEnabled(type, enabled))
-        .then((sent) => {
-          if (sent) server.enabled[type] = enabled;
-        })
-        .catch(warn("mission-settings"));
-    }
-  }, [connected, enabledMissions]);
-
   // 네이티브 감시가 이 배열이 바뀔 때만 다시 걸리도록 따로 기억한다
   const registeredApps = useMemo(
     () => Object.keys(limits).flatMap((id) => (apps[id] ? [apps[id]] : [])),
@@ -249,29 +237,70 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       avatarUrl,
       hourlyWage,
       setHourlyWage,
+      changeHourlyWage: (wage, today) => {
+        setRecords((prev) => ({ ...todayRecords(prev), beforeWageChange: today }));
+        setHourlyWage(wage);
+      },
       apps,
-      rememberApps: (picked) =>
-        setApps((prev) => ({ ...prev, ...Object.fromEntries(picked.map((app) => [app.id, app])) })),
+      registerApps: (picked) => {
+        const added = Object.fromEntries(picked.map((app) => [app.id, app]));
+        const registeredAt = Date.now();
+        // iOS는 다시 고른 앱에 새 키를 주고, 등록 전에 쓴 시간까지 함께 잰다. 남겨 둔 기록과 두 번 더해지지 않게 지운다
+        const selections = new Set(picked.flatMap((app) => app.selection ?? []));
+        setRecords((prev) => ({
+          ...prev,
+          removed: Object.fromEntries(
+            Object.entries(prev.removed).filter(
+              ([id]) => !selections.has(apps[id]?.selection ?? ""),
+            ),
+          ),
+        }));
+        setApps((prev) => ({ ...prev, ...added }));
+        setLimits((prev) => ({
+          ...prev,
+          ...Object.fromEntries(
+            picked
+              .filter((app) => !prev[app.id])
+              .map((app) => [app.id, { intervalMinutes: DEFAULT_INTERVAL_MINUTES, registeredAt }]),
+          ),
+        }));
+      },
       registeredApps,
       loaded: hydrated,
-      save: () => (native ? store({ apps, limits, hourlyWage }) : Promise.resolve()),
+      save: (patch) => store({ ...snapshot, ...patch }),
       limits,
-      setLimit: (appId, limit) => setLimits((prev) => ({ ...prev, [appId]: limit })),
-      removeLimit: (appId) =>
+      setAlertInterval: (appId, intervalMinutes) =>
+        setLimits((prev) => {
+          const limit = prev[appId];
+          return limit ? { ...prev, [appId]: { ...limit, intervalMinutes } } : prev;
+        }),
+      removeLimit: (appId, today) => {
         setLimits((prev) => {
           const { [appId]: _removed, ...rest } = prev;
           return rest;
-        }),
-      enabledMissions,
-      setMissionEnabled: (type, on) => setEnabledMissions((prev) => ({ ...prev, [type]: on })),
-      enableAllMissions: () =>
-        setEnabledMissions(
-          (prev) =>
-            Object.fromEntries(Object.keys(prev).map((type) => [type, true])) as Record<
-              MissionType,
-              boolean
-            >,
-        ),
+        });
+        setRecords((prev) => {
+          const current = todayRecords(prev);
+          const { [appId]: _before, ...beforeWageChange } = current.beforeWageChange;
+          if (!today || today.minutes === 0) return { ...current, beforeWageChange };
+          // 같은 날 다시 등록했다가 또 해제하면 앞선 기록에 더한다
+          const earlier = current.removed[appId] ?? { minutes: 0, cost: 0 };
+          return {
+            ...current,
+            beforeWageChange,
+            removed: {
+              ...current.removed,
+              [appId]: {
+                minutes: earlier.minutes + today.minutes,
+                cost: earlier.cost + today.cost,
+              },
+            },
+          };
+        });
+      },
+      dayRecords: () => todayRecords(records),
+      lastMission,
+      setLastMission,
       liveActivity,
       setLiveActivity,
       missionStats,
@@ -281,7 +310,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           stopped: prev.stopped + (stopped ? 1 : 0),
         }));
         if (!connected) return;
-        const missionKnown = serverMissions.current?.known.has(type) ?? false;
+        const missionKnown = knownMissions.current.has(type);
         whenSignedIn(() => recordMissionResult({ type, completed, stopped, missionKnown })).catch(
           warn("activity"),
         );
@@ -290,13 +319,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       reset: async () => {
         setConnected(false);
         serverProfile.current = null;
-        serverMissions.current = null;
+        knownMissions.current = new Set();
         setAvatarUrl(undefined);
         setNickname(profile.nickname);
         setHourlyWage(MINIMUM_WAGE);
-        setApps(initialApps);
-        setLimits(initialLimits);
-        setEnabledMissions(initialMissions);
+        setApps({});
+        setLimits({});
+        setRecords(noRecords());
+        setLastMission(undefined);
         setLiveActivity(true);
         setMissionStats(initialMissionStats);
         await Promise.all([AsyncStorage.removeItem(STORAGE_KEY), clearRestrictionLinks()]);
@@ -310,7 +340,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       registeredApps,
       limits,
       hydrated,
-      enabledMissions,
+      records,
+      snapshot,
+      lastMission,
       liveActivity,
       missionStats,
       connected,

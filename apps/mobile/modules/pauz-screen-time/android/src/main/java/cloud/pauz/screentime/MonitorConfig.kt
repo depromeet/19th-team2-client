@@ -11,9 +11,8 @@ data class MonitoredApp(
   val id: String,
   val name: String,
   val intervalMinutes: Int,
-  val quietHours: Boolean,
-  /** 0=일 ... 6=토 */
-  val days: Set<Int>,
+  /** 등록한 시각 (ms). 이때부터 사용 시간을 잰다 */
+  val registeredAt: Long,
   val url: String,
 )
 
@@ -26,8 +25,6 @@ data class MonitorConfig(
   companion object {
     private const val PREFS = "pauz_screen_time"
     private const val KEY_CONFIG = "config"
-    /** 쉬는 시간(밤 12시~아침 8시)이 켜져 있으면 아침 8시부터 잰다 */
-    const val QUIET_END_HOUR = 8
 
     fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -46,13 +43,12 @@ data class MonitorConfig(
         MonitorConfig(
           apps = (0 until apps.length()).map { i ->
             val app = apps.getJSONObject(i)
-            val days = app.getJSONArray("days")
             MonitoredApp(
               id = app.getString("id"),
               name = app.getString("name"),
               intervalMinutes = app.getInt("intervalMinutes"),
-              quietHours = app.getBoolean("quietHours"),
-              days = (0 until days.length()).map { days.getInt(it) }.toSet(),
+              // 앱을 업데이트한 직후에는 이전 버전이 저장한 설정일 수 있다
+              registeredAt = app.optLong("registeredAt", 0L),
               url = app.getString("url"),
             )
           },
@@ -63,8 +59,8 @@ data class MonitorConfig(
       }.getOrNull()
     }
 
-    fun startOfToday(hour: Int = 0): Long = Calendar.getInstance().apply {
-      set(Calendar.HOUR_OF_DAY, hour)
+    fun startOfToday(): Long = Calendar.getInstance().apply {
+      set(Calendar.HOUR_OF_DAY, 0)
       set(Calendar.MINUTE, 0)
       set(Calendar.SECOND, 0)
       set(Calendar.MILLISECOND, 0)
@@ -74,8 +70,6 @@ data class MonitorConfig(
       val c = Calendar.getInstance()
       return "${c.get(Calendar.YEAR)}-${c.get(Calendar.DAY_OF_YEAR)}"
     }
-
-    fun today(): Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1
 
     /** 앱 화면과 같은 표기: 1시간 30분, 45분 */
     fun formatDuration(minutes: Int): String {
@@ -88,17 +82,13 @@ data class MonitorConfig(
       }
     }
 
-    /** 알림 금액 표기 (Figma push: 10,320₩) */
+    /** 알림 금액 표기 (Figma push: 10,320원) */
     fun formatMoney(minutes: Int, hourlyWage: Int): String {
       val won = Math.round(minutes * hourlyWage / 60.0)
-      return "${NumberFormat.getNumberInstance(Locale.KOREA).format(won)}₩"
+      return "${NumberFormat.getNumberInstance(Locale.KOREA).format(won)}원"
     }
   }
 
-  /** 오늘 이 앱을 재기 시작하는 시각. 오늘이 고른 요일이 아니거나 아직 쉬는 시간이면 null */
-  fun startFor(app: MonitoredApp, now: Long = System.currentTimeMillis()): Long? {
-    if (today() !in app.days) return null
-    val start = startOfToday(if (app.quietHours) QUIET_END_HOUR else 0)
-    return if (now < start) null else start
-  }
+  /** 오늘 이 앱을 재기 시작하는 시각. 오늘 등록한 앱은 등록한 때부터 잰다 */
+  fun startFor(app: MonitoredApp): Long = maxOf(startOfToday(), app.registeredAt)
 }

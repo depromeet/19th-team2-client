@@ -7,7 +7,7 @@ export default function OnboardingLayout() {
       screenOptions={{
         headerShown: false,
         animation: "slide_from_right",
-        contentStyle: { backgroundColor: tokens.palette["gray-1000"] },
+        contentStyle: { backgroundColor: tokens.palette["gray-50"] },
       }}
     >
       {/* 단계가 바뀌는 지점(스플래시→로그인→권한)은 밀어내기보다 장면 전환처럼 보이게 */}

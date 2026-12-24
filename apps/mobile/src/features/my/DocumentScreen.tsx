@@ -1,51 +1,40 @@
 import { tokens } from "@team2/shared";
 import { Text } from "@team2/ui";
-import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { DetailNav } from "@/components/DetailNav";
 
 type DocumentScreenProps = {
-  navTitle: string;
   title: string;
-  /** 본문 위 드롭다운 (시행일·언어) */
-  selector: ReactNode;
+  /** 시행일. 아직 정해지지 않았으면 비운다 */
+  effectiveDate?: string;
   body: string;
 };
 
-/** 10 이용약관 · 11 개인정보처리방침: 큰 제목 + 드롭다운 + 본문 카드 */
-export function DocumentScreen({ navTitle, title, selector, body }: DocumentScreenProps) {
+/** 3.4 이용약관·개인정보처리방침: 시행일 + 본문 */
+export function DocumentScreen({ title, effectiveDate, body }: DocumentScreenProps) {
   return (
     <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
-      <DetailNav title={navTitle} />
+      <DetailNav title={title} />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.heading}>
-          <Text variant="title2_b_24" color="common-white">
-            {title}
+        {effectiveDate ? (
+          <Text variant="body1_m_16" color="gray-700">
+            {effectiveDate}
           </Text>
-        </View>
-        <View style={styles.content}>
-          {selector}
-          <View style={styles.body}>
-            <Text variant="body2_r_16" color="gray-100">
-              {body}
-            </Text>
-          </View>
-        </View>
+        ) : null}
+        <Text variant="body3_r_14" color="gray-700">
+          {body}
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: tokens.palette["gray-1000"] },
-  scroll: { paddingBottom: tokens.spacing[32] },
-  heading: { padding: tokens.spacing[20] },
-  content: { gap: tokens.spacing[16], paddingHorizontal: tokens.spacing["side-margin"] },
-  body: {
-    paddingVertical: tokens.spacing[16],
-    paddingHorizontal: tokens.spacing[20],
-    borderRadius: tokens.radius[12],
-    backgroundColor: tokens.palette["gray-700"],
+  root: { flex: 1, backgroundColor: tokens.palette["gray-50"] },
+  scroll: {
+    gap: tokens.spacing[32],
+    paddingVertical: tokens.spacing[24],
+    paddingHorizontal: tokens.spacing["side-margin"],
   },
 });

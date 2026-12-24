@@ -11,6 +11,7 @@ import back from "./assets/back.svg";
 import bell from "./assets/bell.svg";
 import bellFill from "./assets/bell-fill.svg";
 import bellSolid from "./assets/bell-solid.svg";
+import cameraSolid from "./assets/camera-solid.svg";
 import check from "./assets/check.svg";
 import checkCircle from "./assets/check-circle.svg";
 import checkFill from "./assets/check-fill.svg";
@@ -70,6 +71,7 @@ export const iconAssets = {
   "arrow-down": arrowDown,
   "clock-lg": clockLg,
   "bell-solid": bellSolid,
+  "camera-solid": cameraSolid,
   "bell-fill": bellFill,
   "alarm-solid": alarmSolid,
   "check-fill": checkFill,

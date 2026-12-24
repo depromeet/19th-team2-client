@@ -32,8 +32,8 @@
   --color-fg-informative-contrast: #2a106b;
   --color-fg-positive-primary: #156646;
   --color-fg-positive-contrast: #102f25;
-  --color-fg-warning-primary: #a52743;
-  --color-fg-warning-contrast: #461521;
+  --color-fg-warning-primary: #b52424;
+  --color-fg-warning-contrast: #6b1515;
   --color-bg-neutral-primary: #ffffff;
   --color-bg-neutral-secondary: #f7f7f8;
   --color-bg-neutral-elevated-primary: #ffffff;
@@ -55,9 +55,9 @@
   --color-bg-positive-weak-pressed: #bdd6cb;
   --color-bg-positive-solid: #19875b;
   --color-bg-positive-solid-pressed: #09251f;
-  --color-bg-warning-weak: #fff0f2;
+  --color-bg-warning-weak: #ffebeb;
   --color-bg-warning-weak-pressed: #dec7c6;
-  --color-bg-warning-solid: #d53656;
+  --color-bg-warning-solid: #e82e2e;
   --color-bg-warning-solid-pressed: #5e1614;
   --color-border-neutral-primary: #00000052;
   --color-border-neutral-secondary: #0000003d;
@@ -73,8 +73,8 @@
   --color-border-informative-solid: #6523e8;
   --color-border-positive-weak: #67ddaa;
   --color-border-positive-solid: #19875b;
-  --color-border-warning-weak: #ff99aa;
-  --color-border-warning-solid: #d53656;
+  --color-border-warning-weak: #ff7676;
+  --color-border-warning-solid: #e82e2e;
 
   /* color — atomic(palette). semantic에 없는 값이 꼭 필요할 때만 */
   --color-common-white: #ffffff;
@@ -110,16 +110,16 @@
   --color-green-700: #156646;
   --color-green-800: #124a35;
   --color-green-900: #102f25;
-  --color-red-50: #fff0f2;
-  --color-red-100: #ffdfe4;
-  --color-red-200: #ffc0ca;
-  --color-red-300: #ff99aa;
-  --color-red-400: #ff778e;
-  --color-red-500: #f15472;
-  --color-red-600: #d53656;
-  --color-red-700: #a52743;
-  --color-red-800: #751e33;
-  --color-red-900: #461521;
+  --color-red-50: #ffebeb;
+  --color-red-100: #ffc0c0;
+  --color-red-200: #ffa1a1;
+  --color-red-300: #ff7676;
+  --color-red-400: #ff5c5c;
+  --color-red-500: #ff3333;
+  --color-red-600: #e82e2e;
+  --color-red-700: #b52424;
+  --color-red-800: #8c1c1c;
+  --color-red-900: #6b1515;
   --color-black-alpha-50: #0000000d;
   --color-black-alpha-100: #00000014;
   --color-black-alpha-200: #0000001f;
@@ -217,6 +217,11 @@
   --text-body2_r_14--line-height: 20px;
   --text-body2_r_14--letter-spacing: -0.14px;
   --text-body2_r_14--font-weight: 400;
+  --text-body3_r_14: 14px;
+  --text-body3_r_14--line-height: 24px;
+  --text-body3_r_14--letter-spacing: -0.14px;
+  --text-body3_r_14--font-weight: 400;
+
   --text-caption1_m_12: 12px;
   --text-caption1_m_12--line-height: 16px;
   --text-caption1_m_12--letter-spacing: 0px;
@@ -252,7 +257,7 @@
   /* spacing. 예) p-16, gap-8, px-side-margin */
   --spacing-side-margin: 20px;
   --spacing-top-margin: 24px;
-  --spacing-bottom-margin: 24px;
+  --spacing-bottom-margin: 100px;
   --spacing-section-gap: 32px;
   --spacing-content-gap: 16px;
   --spacing-element-gap: 8px;

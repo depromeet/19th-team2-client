@@ -11,7 +11,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { MissionShell, useMissionStage } from "@/features/mission/MissionShell";
-import { MissionDim, MissionGuide, MissionProgress } from "@/features/mission/missions/MissionHud";
+import { MissionGuide, MissionProgress } from "@/features/mission/missions/MissionHud";
 import { PopGame } from "@/features/mission/missions/popGame";
 import { useFrameLoop, vibrate } from "@/features/mission/missions/skia";
 import { useSounds } from "@/features/mission/missions/useSounds";
@@ -33,14 +33,14 @@ const GRID_GAP = tokens.spacing[24] + 20 + 18;
 /** 뽁뽁이 (핸드오프 pop.html): 버블을 하나씩 눌러 모두 터뜨리면 끝난다. 12%는 한 번에 안 터진다 */
 export default function PopScreen() {
   return (
-    <MissionShell>
+    <MissionShell type="pop">
       <Pop />
     </MissionShell>
   );
 }
 
 function Pop() {
-  const { started, complete, navHeight } = useMissionStage();
+  const { done, complete, navHeight } = useMissionStage();
   const texture = useImage(TEXTURE);
   const sounds = useSounds(SOUNDS, VOICES);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -67,7 +67,7 @@ function Pop() {
   }, [toast]);
 
   const onTouch = (e: GestureResponderEvent) => {
-    if (!game || !started || finished.current) return;
+    if (!game || done || finished.current) return;
     const now = performance.now() / 1000;
     for (const touch of e.nativeEvent.changedTouches) {
       const result = game.tap(touch.pageX, touch.pageY, now);
@@ -108,7 +108,6 @@ function Pop() {
       ) : null}
       {toast ? <Toast key={toast.key} x={toast.x} y={toast.y} /> : null}
       <MissionGuide text="버블을 하나씩 눌러서 터뜨려 보세요" visible={!touched} />
-      <MissionDim tone="full" />
     </View>
   );
 }

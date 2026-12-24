@@ -5,11 +5,12 @@ import { useEffect, useState } from "react";
 import { Alert, AppState, StyleSheet, View } from "react-native";
 import { ActionButton } from "@/components/ActionButton";
 import { Dialog } from "@/components/Dialog";
+import { PageHeading } from "@/components/PageHeading";
 import { PermissionCard } from "@/components/PermissionCard";
 import { Screen } from "@/components/Screen";
 import { permissionInfo } from "@/features/my/permissions";
 import { OnboardingHeader } from "@/features/onboarding/OnboardingHeader";
-import { OnboardingHeading } from "@/features/onboarding/OnboardingHeading";
+import { rememberStep } from "@/features/onboarding/onboardingState";
 import {
   getAuthorization,
   requestAuthorization,
@@ -42,7 +43,7 @@ async function notificationStatus(): Promise<Status> {
 }
 
 /**
- * 0.3 권한 설정. "다음"을 누를 때마다 사용 시간 접근(필수) → 알림(선택) 순서로 묻고, 둘 다 정해지면 넘어간다.
+ * 0.2 권한 설정. "다음"을 누를 때마다 사용 시간 접근(필수) → 알림(선택) 순서로 묻고, 둘 다 정해지면 넘어간다.
  * 알림은 선택이라 거부해도 막지 않는다.
  */
 export default function PermissionsScreen() {
@@ -50,7 +51,7 @@ export default function PermissionsScreen() {
   const [notification, setNotification] = useState<Status>("idle");
   const [denied, setDenied] = useState(false);
 
-  // 0.3.1 시스템 설정에서 돌아오면 실제 권한 상태를 다시 확인한다 (Android 사용 정보 접근은 설정에서만 켤 수 있다)
+  // 0.2.1 시스템 설정에서 돌아오면 실제 권한 상태를 다시 확인한다 (Android 사용 정보 접근은 설정에서만 켤 수 있다)
   useEffect(() => {
     if (mock) return;
     const refresh = () => {
@@ -65,6 +66,10 @@ export default function PermissionsScreen() {
       if (state === "active") refresh();
     });
     return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    rememberStep("/permissions");
   }, []);
 
   const requestScreenTime = async () => {
@@ -102,12 +107,12 @@ export default function PermissionsScreen() {
 
   return (
     <Screen
-      header={<OnboardingHeader step={0} />}
-      footer={<ActionButton label="다음" type="white" onPress={next} />}
+      header={<OnboardingHeader step={0} previous="/login" />}
+      footer={<ActionButton label="다음" onPress={next} />}
     >
-      <OnboardingHeading
-        title={"사용 시간을 확인하려면\n권한이 필요해요"}
-        description={"앱 사용 시간을 확인하고\n알림을 보내기 위해 필요해요."}
+      <PageHeading
+        title="필요한 권한을 허용해 주세요"
+        description="사용 시간 확인과 알림을 위한 권한이 필요해요"
       />
       <View style={styles.cards}>
         <PermissionCard {...permissionInfo.screenTime} granted={screenTime === "granted"} />
@@ -119,7 +124,7 @@ export default function PermissionsScreen() {
         onDismiss={() => setDenied(false)}
         title="사용 시간 접근 권한이 필요해요"
         description={"앱 사용 시간을 확인하려면\n스크린타임 권한을 허용해 주세요."}
-        // 권한 없이는 사용 시간을 잴 수 없어 넘어가는 선택지를 두지 않는다 (0.3.3)
+        // 권한 없이는 사용 시간을 잴 수 없어 넘어가는 선택지를 두지 않는다 (0.2.3)
         actions={<ActionButton label="다음" flex onPress={requestScreenTime} />}
       />
     </Screen>

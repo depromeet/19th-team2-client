@@ -1,40 +1,20 @@
 import "@/api/client";
 import {
   getActivityCounts,
-  getMissionSettings,
   listMissions,
   recordAppStopAttempt,
   recordMissionAttempt,
-  updateMissionSetting,
 } from "@/api/generated/sdk.gen";
 import { newRequestId } from "@/api/requestId";
 import { unwrap } from "@/api/unwrap";
 import type { MissionType } from "@/features/mock/data";
 
 /**
- * 서버 미션 id는 앱의 MissionType과 같은 문자열을 쓴다.
- * 서버 목록에 아직 없는 미션은 켜기·끄기와 수행 기록을 서버에 보내지 않는다 (서버가 400으로 거절한다).
+ * 서버가 아는 미션 id. 앱의 MissionType과 같은 문자열을 쓴다.
+ * 서버 목록에 아직 없는 미션은 수행 기록을 보내지 않는다 (서버가 400으로 거절한다).
  */
-export type ServerMissions = {
-  /** 서버가 아는 미션 id */
-  known: ReadonlySet<string>;
-  /** 서버에 꺼 둔 미션 id */
-  disabled: ReadonlySet<string>;
-};
-
-export async function fetchMissionSettings(): Promise<ServerMissions> {
-  const [missions, settings] = await Promise.all([
-    unwrap(listMissions()),
-    unwrap(getMissionSettings()),
-  ]);
-  return {
-    known: new Set(missions.map((mission) => mission.missionId)),
-    disabled: new Set(settings.disabledMissionIds),
-  };
-}
-
-export async function saveMissionEnabled(type: MissionType, enabled: boolean): Promise<void> {
-  await unwrap(updateMissionSetting({ path: { missionId: type }, body: { enabled } }));
+export async function fetchKnownMissions(): Promise<ReadonlySet<string>> {
+  return new Set((await unwrap(listMissions())).map((mission) => mission.missionId));
 }
 
 export type ActivityCounts = { missionCompleted: number; appStopped: number };

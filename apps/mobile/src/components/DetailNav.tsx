@@ -11,7 +11,7 @@ type DetailNavProps = {
   onBack?: () => void;
 };
 
-/** 최종 MVP 시안의 top-nav (state=detail): 뒤로가기 + 제목, 높이 52 */
+/** ver 1.0.3 시안의 top-nav (state=detail): 뒤로가기 + 제목, 높이 52 */
 export function DetailNav({ title, right, onBack = () => router.back() }: DetailNavProps) {
   return (
     <View style={styles.nav}>
@@ -21,11 +21,11 @@ export function DetailNav({ title, right, onBack = () => router.back() }: Detail
         onPress={onBack}
         style={styles.icon}
       >
-        <Icon name="back" color="gray-300" />
+        <Icon name="back" color="gray-700" />
       </Pressable>
       <View style={styles.title}>
         {title ? (
-          <Text variant="sub3_m_18" color="gray-50" numberOfLines={1}>
+          <Text variant="sub3_m_18" color="gray-700" numberOfLines={1}>
             {title}
           </Text>
         ) : null}
@@ -57,17 +57,6 @@ export function NavIconButton({
   );
 }
 
-/** top-nav (state=text): 탭 첫 화면의 제목만 있는 줄 */
-export function MainNav({ title }: { title: string }) {
-  return (
-    <View style={styles.main}>
-      <Text variant="sub3_m_18" color="gray-50">
-        {title}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   nav: {
     height: 52,
@@ -78,10 +67,4 @@ const styles = StyleSheet.create({
   },
   icon: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   title: { flex: 1 },
-  main: {
-    height: 52,
-    justifyContent: "center",
-    paddingLeft: tokens.spacing["side-margin"],
-    paddingRight: tokens.spacing[8],
-  },
 });

@@ -27,10 +27,10 @@ export function Dialog({ visible, onDismiss, title, description, actions }: Dial
           />
           <Animated.View entering={enterStagger(0, 0)} style={styles.card}>
             <View style={styles.texts}>
-              <Text variant="sub3_m_18" color="gray-50" align="center">
+              <Text variant="sub3_m_18" color="gray-700" align="center">
                 {title}
               </Text>
-              <Text variant="body2_r_16" color="gray-100" align="center">
+              <Text variant="body2_r_14" color="gray-500" align="center">
                 {description}
               </Text>
             </View>
@@ -47,9 +47,9 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     paddingHorizontal: tokens.spacing[12],
-    backgroundColor: tokens.palette["black-alpha-600"],
+    backgroundColor: tokens.palette["black-alpha-700"],
   },
-  card: { borderRadius: tokens.radius[24], backgroundColor: tokens.palette["gray-800"] },
+  card: { borderRadius: tokens.radius[24], backgroundColor: tokens.palette["gray-50"] },
   texts: {
     gap: tokens.spacing[4],
     paddingTop: tokens.spacing[32],

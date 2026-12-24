@@ -1,343 +1,163 @@
 import { tokens } from "@team2/shared";
-import { Icon, Text } from "@team2/ui";
+import { Text } from "@team2/ui";
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/ActionButton";
 import { BottomSheet } from "@/components/BottomSheet";
 import { enterStagger } from "@/components/motion";
 import { PressableScale } from "@/components/PressableScale";
-import { TAB_BAR_HEIGHT } from "@/components/TabBar";
-import { Toast, useToast } from "@/components/Toast";
+import { CameraDialog } from "@/features/mission/CameraDialog";
+import { ensureCamera } from "@/features/mission/cameraPermission";
 import { openMission } from "@/features/mission/MissionShell";
-import { type MissionType, missions } from "@/features/mock/data";
-import { useSettings } from "@/features/settings/SettingsProvider";
+import { type MissionType, missions, missionTypes } from "@/features/mock/data";
 
-const bannerImage = require("../../../assets/images/missions/library/banner.png");
-// 시안의 미션 카드·미리보기 이미지는 아직 한 종류(명상하기)뿐이라 모든 미션에 같은 이미지를 쓴다.
-const cardImage = require("../../../assets/images/missions/library/card-rest.png");
-const previewImage = require("../../../assets/images/missions/library/preview-rest.png");
+// 미션 첫 화면을 찍은 그림. 카드와 상세 미리보기가 같은 그림을 잘라 쓴다 (2.1.1, 2.1.2)
+const images: Record<MissionType, number> = {
+  singing: require("../../../assets/images/missions/library/singing.jpg"),
+  cat: require("../../../assets/images/missions/library/cat.jpg"),
+  pop: require("../../../assets/images/missions/library/pop.jpg"),
+  tree: require("../../../assets/images/missions/library/tree.jpg"),
+  v: require("../../../assets/images/missions/library/v.jpg"),
+  rest: require("../../../assets/images/missions/library/rest.jpg"),
+};
 
-type Tab = "all" | "mine";
-
-/** 2.1 미션 홈 및 설정 (HandOff UI > 최종 MVP > 2.미션) */
+/** 2.1 미션 메인. 카드를 누르면 상세 시트에서 체험해 볼 수 있다 */
 export default function MissionsScreen() {
-  const { enabledMissions, setMissionEnabled, enableAllMissions } = useSettings();
-  const [tab, setTab] = useState<Tab>("all");
   const [selected, setSelected] = useState<MissionType | null>(null);
-  const toast = useToast();
   const { width } = useWindowDimensions();
   // 2열 그리드: 양옆 여백 20, 카드 사이 12
   const cardWidth = (width - tokens.spacing["side-margin"] * 2 - tokens.spacing[12]) / 2;
-  const types = Object.keys(missions) as MissionType[];
-  const mine = types.filter((type) => enabledMissions[type]);
-  const shown = tab === "all" ? types : mine;
-  const allAdded = mine.length === types.length;
-
+  const [cameraBlocked, setCameraBlocked] = useState(false);
   const close = () => setSelected(null);
-  const confirm = () => {
+  const preview = async () => {
     if (!selected) return;
-    const adding = !enabledMissions[selected];
-    setMissionEnabled(selected, adding);
+    if (selected === "v") {
+      // 처음 뜬 팝업에서 거부하면 상세 시트에 그대로 머문다
+      const camera = await ensureCamera();
+      if (camera === "blocked") setCameraBlocked(true);
+      if (camera !== "granted") return;
+    }
     close();
-    toast.show(
-      adding
-        ? { icon: "check-circle", text: "랜덤 미션에 추가했어요" }
-        : { icon: "delete", text: "랜덤 미션에서 제외했어요", dark: true },
-    );
+    openMission(selected, { preview: true });
   };
 
   return (
-    <View style={styles.root}>
-      <SafeAreaView style={styles.flex} edges={["top"]}>
-        <View style={styles.topNav}>
-          <Text variant="sub3_m_18" color="gray-50">
-            미션
+    <SafeAreaView style={styles.root} edges={["top"]}>
+      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+        <View style={styles.title}>
+          <Text variant="sub1_m_24" color="gray-700">
+            {"알림 미션은 \n랜덤으로 실행돼요"}
           </Text>
         </View>
 
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.container}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* *banner-img */}
-          <Animated.View entering={enterStagger(0)} style={styles.section}>
-            <View style={styles.banner}>
-              <Image source={bannerImage} style={StyleSheet.absoluteFill} contentFit="cover" />
-              <View style={styles.bannerTint} />
-              <View style={styles.bannerTitle}>
-                <Text variant="sub2_m_20" color="gray-100">
-                  {"나의 미션 중 하나가\n랜덤으로 실행돼요."}
-                </Text>
-                {allAdded ? null : (
-                  <ActionButton
-                    label="모든 미션 추가하기"
-                    onPress={() => {
-                      enableAllMissions();
-                      toast.show({ icon: "check-circle", text: "랜덤 미션에 추가했어요" });
-                    }}
-                    style={styles.bannerButton}
-                  />
-                )}
-              </View>
-            </View>
-          </Animated.View>
-
-          {/* tab (type=2) */}
-          <View style={styles.tabs}>
-            {(
-              [
-                ["all", "전체", types.length],
-                ["mine", "나의 미션", mine.length],
-              ] as const
-            ).map(([key, label, count]) => {
-              const on = tab === key;
-              return (
-                <Pressable
-                  key={key}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => setTab(key)}
-                  style={[styles.tab, on && styles.tabOn]}
+        <View style={styles.section}>
+          <View style={styles.count}>
+            <Text variant="body1_m_16" color="gray-500">
+              전체 미션
+            </Text>
+            <Text variant="body1_m_16" color="primary-300">
+              {String(missionTypes.length)}
+            </Text>
+          </View>
+          <View style={styles.grid}>
+            {missionTypes.map((type, i) => (
+              <Animated.View key={type} entering={enterStagger(i)} style={{ width: cardWidth }}>
+                <PressableScale
+                  accessibilityRole="button"
+                  accessibilityLabel={`${missions[type].title}, ${missions[type].seconds}초 소요`}
+                  onPress={() => setSelected(type)}
+                  style={styles.card}
                 >
-                  <Text variant="body1_m_16" color={on ? "gray-100" : "gray-500"}>
-                    {label}
-                  </Text>
-                  <Text variant="body1_m_16" color={on ? "gray-400" : "gray-600"}>
-                    {String(count)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <View style={styles.content}>
-            {shown.length === 0 ? (
-              <Animated.View entering={FadeIn.duration(200)} style={styles.empty}>
-                <Icon name="alert-solid" />
-                <View style={styles.emptyText}>
-                  <Text variant="sub3_m_18" color="gray-500" align="center">
-                    추가한 미션이 없어요
-                  </Text>
-                  <Text variant="body2_r_16" color="gray-500" align="center">
-                    미션 없이 시간 낭비 알림만 보내드려요.
-                  </Text>
-                </View>
+                  <Image source={images[type]} style={styles.thumbnail} contentFit="cover" />
+                  <View>
+                    <Text variant="sub3_m_18" color="gray-600" align="center">
+                      {missions[type].title}
+                    </Text>
+                    <Text variant="caption2_r_12" color="gray-500" align="center">
+                      {`${missions[type].seconds}초 소요`}
+                    </Text>
+                  </View>
+                </PressableScale>
               </Animated.View>
-            ) : (
-              <Animated.View layout={LinearTransition} style={styles.grid}>
-                {shown.map((type, i) => {
-                  const added = enabledMissions[type];
-                  return (
-                    <Animated.View
-                      key={type}
-                      entering={enterStagger(i)}
-                      style={{ width: cardWidth }}
-                    >
-                      <PressableScale
-                        accessibilityRole="button"
-                        accessibilityLabel={`${missions[type].title}, ${added ? "추가됨" : "추가 안 됨"}`}
-                        onPress={() => setSelected(type)}
-                        style={styles.card}
-                      >
-                        <Image
-                          source={cardImage}
-                          style={StyleSheet.absoluteFill}
-                          contentFit="cover"
-                        />
-                        <View style={styles.cardShade} />
-                        {/* badge: 추가됨=check, 아니면 plus */}
-                        <View style={[styles.badge, added ? styles.badgeOn : styles.badgeOff]}>
-                          <Icon name={added ? "check" : "plus"} size={16} color="gray-50" />
-                        </View>
-                        <View style={styles.cardText}>
-                          <Text variant="sub3_m_18" color="gray-50">
-                            {missions[type].title}
-                          </Text>
-                          <Text variant="body2_r_16" color="white-alpha-600">
-                            {`${missions[type].duration} 소요`}
-                          </Text>
-                        </View>
-                      </PressableScale>
-                    </Animated.View>
-                  );
-                })}
-              </Animated.View>
-            )}
-            {/* 끝까지 당겨 늘어날 때(iOS 바운스) 아래가 검정으로 갈라져 보이지 않게 같은 색을 이어 붙인다 */}
-            <View style={styles.overscroll} />
+            ))}
           </View>
-        </ScrollView>
-      </SafeAreaView>
+        </View>
+      </ScrollView>
 
+      {/* 2.1.2 미션 상세 및 미리 체험 */}
       <BottomSheet
         visible={selected !== null}
         onClose={close}
-        title={selected ? missions[selected].title : ""}
         actions={
           <>
-            <ActionButton label="닫기" type="alpha" flex onPress={close} />
-            {selected && enabledMissions[selected] ? (
-              <ActionButton label="제외하기" type="warning" flex onPress={confirm} />
-            ) : (
-              <ActionButton label="추가하기" flex onPress={confirm} />
-            )}
+            <ActionButton label="닫기" type="secondary" flex onPress={close} />
+            <ActionButton label="체험하기" flex onPress={preview} />
           </>
         }
       >
         {selected ? (
-          <View style={styles.sheetBody}>
-            <Text variant="body2_r_16" color="gray-300">
-              {missions[selected].summary}
-            </Text>
-            {/* 재생을 누르면 기록 없이 미리 해 본다 */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${missions[selected].title} 미리 해보기`}
-              onPress={() => {
-                const type = selected;
-                close();
-                openMission(type, { preview: true });
-              }}
+          <View style={styles.sheet}>
+            <View style={styles.sheetTitle}>
+              <Text variant="sub3_m_18" color="gray-700">
+                {missions[selected].title}
+              </Text>
+              <Text variant="body2_r_14" color="gray-500">
+                {missions[selected].summary}
+              </Text>
+            </View>
+            <Image
+              source={images[selected]}
+              // 브이하기는 가운데가 빈 카메라 화면이라, 카운트다운이 있는 아래쪽을 보여 준다
+              contentPosition={selected === "v" ? "bottom" : "center"}
               style={styles.preview}
-            >
-              <Image source={previewImage} style={StyleSheet.absoluteFill} contentFit="cover" />
-              <View style={styles.play}>
-                <Icon name="play" />
-              </View>
-            </Pressable>
-            <Text variant="body2_r_16" color="gray-300" align="center">
-              {`${missions[selected].duration} 정도 소요돼요.`}
+              contentFit="cover"
+            />
+            <Text variant="body1_m_14" color="gray-500" align="center">
+              {`${missions[selected].seconds}초 정도 소요돼요.`}
             </Text>
+            <CameraDialog visible={cameraBlocked} onClose={() => setCameraBlocked(false)} />
           </View>
         ) : null}
       </BottomSheet>
-
-      <Toast message={toast.message} />
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  root: { flex: 1, backgroundColor: tokens.palette["gray-1000"] },
-  topNav: {
-    height: 52,
-    justifyContent: "center",
-    paddingLeft: tokens.spacing["side-margin"],
-    paddingRight: tokens.spacing[8],
-  },
-  // 미션 영역(탭·목록)이 화면 끝까지 이어지도록 아래 여백은 목록 안에 둔다
-  container: { flexGrow: 1, paddingTop: tokens.spacing[16] },
-  section: { paddingHorizontal: tokens.spacing["side-margin"], marginBottom: tokens.spacing[32] },
-  banner: {
-    height: 280,
-    padding: tokens.spacing[20],
-    justifyContent: "flex-end",
-    borderRadius: tokens.radius[24],
-    overflow: "hidden",
-    backgroundColor: tokens.palette["gray-900"],
-  },
-  // Figma: 이미지 위에 primary-alpha/200 → 투명 세로 그라데이션 (아래에서 위로)
-  bannerTint: {
-    position: "absolute",
-    inset: 0,
-    experimental_backgroundImage: `linear-gradient(0deg, ${tokens.palette["primary-alpha-200"]} 0%, ${tokens.palette["primary-alpha-200"]}11 46%, ${tokens.palette["primary-alpha-200"]}00 100%)`,
-  },
-  bannerTitle: { gap: tokens.spacing[12] },
-  // Figma: primary/500 → #481E95 대각선 그라데이션. 끝 색은 팔레트에 없는 값이라 시안 값을 그대로 쓴다
-  bannerButton: {
-    experimental_backgroundImage: `linear-gradient(100deg, ${tokens.palette["primary-500"]} 0%, #481E95 100%)`,
-  },
-  tabs: {
-    flexDirection: "row",
-    gap: tokens.spacing[12],
+  root: { flex: 1, backgroundColor: tokens.palette["gray-50"] },
+  container: {
     paddingHorizontal: tokens.spacing["side-margin"],
-    backgroundColor: tokens.palette["gray-900"],
-    borderBottomWidth: 1,
-    borderBottomColor: tokens.palette["gray-700"],
+    paddingBottom: tokens.spacing["bottom-margin"],
   },
-  tab: {
-    flex: 1,
-    height: 56,
+  title: { paddingVertical: tokens.spacing[16] },
+  section: { gap: tokens.spacing[16] },
+  count: { flexDirection: "row", gap: tokens.spacing[4] },
+  grid: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: tokens.spacing[4],
-    marginBottom: -1,
-    paddingHorizontal: tokens.spacing[12],
+    flexWrap: "wrap",
+    columnGap: tokens.spacing[12],
+    rowGap: tokens.spacing[20],
   },
-  tabOn: { borderBottomWidth: 1, borderBottomColor: tokens.palette["gray-100"] },
-  content: {
-    flexGrow: 1,
-    minHeight: 452,
-    paddingTop: tokens.spacing[32],
-    paddingBottom: tokens.spacing[64] + TAB_BAR_HEIGHT,
-    paddingHorizontal: tokens.spacing["side-margin"],
-    backgroundColor: tokens.palette["gray-900"],
-  },
-  overscroll: {
-    position: "absolute",
-    bottom: -1000,
-    left: 0,
-    right: 0,
-    height: 1000,
-    backgroundColor: tokens.palette["gray-900"],
-  },
-  grid: { flexDirection: "row", flexWrap: "wrap", columnGap: tokens.spacing[12], rowGap: 12 },
-  card: {
-    aspectRatio: 154 / 274,
-    padding: tokens.spacing[12],
-    justifyContent: "flex-end",
-    borderRadius: tokens.radius[16],
-    overflow: "hidden",
-    backgroundColor: tokens.palette["gray-700"],
-  },
-  // Figma: 위 5% → 아래 70% 검정 그라데이션
-  cardShade: {
-    position: "absolute",
-    inset: 0,
-    experimental_backgroundImage: `linear-gradient(180deg, ${tokens.palette["black-alpha-50"]} 0%, #000000B2 100%)`,
-  },
-  badge: {
-    position: "absolute",
-    top: 13,
-    right: 13,
-    width: 28,
-    height: 28,
-    borderRadius: tokens.radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
+  card: { gap: tokens.spacing[10] },
+  thumbnail: {
+    aspectRatio: 154 / 277,
+    borderRadius: tokens.radius[20],
     borderWidth: 1,
-    borderColor: tokens.palette["white-alpha-50"],
+    borderColor: tokens.palette["black-alpha-50"],
+    backgroundColor: tokens.palette["gray-100"],
   },
-  badgeOn: { backgroundColor: tokens.palette["primary-600"] },
-  badgeOff: { backgroundColor: tokens.palette["black-alpha-500"] },
-  cardText: {
-    gap: tokens.spacing[2],
-    paddingVertical: tokens.spacing[2],
-    paddingHorizontal: tokens.spacing[4],
+  sheet: {
+    gap: tokens.spacing[20],
+    paddingVertical: tokens.spacing[16],
+    paddingHorizontal: tokens.spacing[20],
   },
-  empty: { alignItems: "center", gap: tokens.spacing[16], paddingTop: tokens.spacing[64] },
-  emptyText: { gap: tokens.spacing[4] },
-  sheetBody: { gap: tokens.spacing[20], paddingHorizontal: tokens.spacing[20] },
+  sheetTitle: { gap: tokens.spacing[4] },
   preview: {
     height: 237,
-    borderRadius: tokens.radius[24],
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: tokens.palette["gray-700"],
-  },
-  play: {
-    width: 48,
-    height: 48,
-    borderRadius: tokens.radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: tokens.palette["black-alpha-800"],
+    borderRadius: tokens.radius[20],
+    backgroundColor: tokens.palette["gray-100"],
   },
 });

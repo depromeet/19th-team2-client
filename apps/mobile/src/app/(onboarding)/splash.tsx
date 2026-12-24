@@ -1,17 +1,18 @@
 import { tokens } from "@team2/shared";
 import { router } from "expo-router";
 import { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
 import { Screen } from "@/components/Screen";
 import { type RestoredSession, restoreSession } from "@/features/auth/session";
 import { Brand } from "@/features/onboarding/Brand";
-import { isOnboarded } from "@/features/onboarding/onboardingState";
+import { isOnboarded, lastStep, type OnboardingStep } from "@/features/onboarding/onboardingState";
+import { getAuthorization, screenTimeMode } from "@/features/screen-time/screenTime";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
-// Figma는 흐린 보라 타원 두 개를 13%·8%로 겹친다. 흐림까지 합친 모양을 원형 그라데이션으로 옮겼다 (팔레트에 없는 시안 값)
+// Figma는 흐린 보라 타원 두 개를 13%·8%로 겹친다 (21 = 13%, 14 = 8%)
+const GLOW = tokens.palette["primary-300"];
 const ATMOSPHERE = [
-  "radial-gradient(ellipse 83% 53% at 50% 49%, #6543D312 0%, #452B980C 40%, #14094300 100%)",
-  "radial-gradient(ellipse 72% 47% at 50% 65%, #9C71F60F 0%, #6D44E009 35%, #36197D00 100%)",
+  `radial-gradient(ellipse 83% 53% at 50% 49%, ${GLOW}21 0%, ${GLOW}00 100%)`,
+  `radial-gradient(ellipse 72% 47% at 50% 65%, ${GLOW}14 0%, ${GLOW}00 100%)`,
 ].join(", ");
 
 const MIN_SPLASH_MS = 1200;
@@ -26,11 +27,14 @@ const delay = <T,>(ms: number, value: T) =>
  * 서버 프로필이 있어도 기기에서 온보딩(앱 선택·권한)을 끝내지 않았으면 온보딩부터 지난다.
  * iOS는 앱을 지웠다 깔면 키체인 토큰만 남아서 이 경우가 생긴다. 가입은 온보딩 끝(0.6)에서 마친다.
  */
-const routeFor = (state: RestoredSession["state"], onboarded: boolean) => {
+const routeFor = (state: RestoredSession["state"], onboarded: boolean, step: OnboardingStep) => {
   if (state === "signedOut") return "/login";
-  if (state === "needsProfile") return "/permissions";
+  // 필수 권한이 꺼졌으면 권한 안내부터 다시 한다. 고른 앱과 시급은 남아 있다
+  const allowed = screenTimeMode === "mock" || getAuthorization() === "granted";
+  const resume = allowed ? step : "/permissions";
+  if (state === "needsProfile") return resume;
   // signedIn, 그리고 서버에 닿지 못한 offline은 기기에 저장된 설정으로 쓸 수 있을 때만 들여보낸다
-  return onboarded ? "/dashboard" : "/permissions";
+  return onboarded ? "/dashboard" : resume;
 };
 
 /** 0.1.1 스플래시: 로고를 보여 주는 동안 자동 로그인을 확인하고 대시보드·온보딩·로그인 중 한 곳으로 */
@@ -45,14 +49,15 @@ export default function SplashScreen() {
       restoreSession().catch((): RestoredSession => ({ state: "signedOut" })),
       delay<RestoredSession>(RESTORE_TIMEOUT_MS, { state: "offline" }),
     ]);
-    Promise.all([session, isOnboarded(), delay(MIN_SPLASH_MS, null)]).then(
-      ([{ state, hourlyRateKrw }, onboarded]) => {
+    Promise.all([session, isOnboarded(), lastStep(), delay(MIN_SPLASH_MS, null)]).then(
+      ([{ state, hourlyRateKrw }, onboarded, step]) => {
         if (cancelled) return;
         // 다시 온보딩하는 가입자는 서버에 저장된 시급으로 시작한다
-        if (!onboarded && hourlyRateKrw !== undefined) setHourlyWage(hourlyRateKrw);
+        if (!onboarded && step === "/permissions" && hourlyRateKrw !== undefined)
+          setHourlyWage(hourlyRateKrw);
         // 가입을 마친 사용자는 서버 설정을 받아 온다. 서버에 닿지 못했으면(offline) 다음 실행 때 다시 맞춘다
         if (state === "signedIn" && onboarded) connectServer().catch(() => {});
-        router.replace(routeFor(state, onboarded));
+        router.replace(routeFor(state, onboarded, step));
       },
     );
     return () => {
@@ -61,18 +66,8 @@ export default function SplashScreen() {
   }, [loaded, setHourlyWage, connectServer]);
 
   return (
-    <Screen
-      background="common-black"
-      backgroundImage={ATMOSPHERE}
-      // 로그인 화면으로 바뀔 때 로고가 움직이지 않도록 로그인 버튼 영역만큼 비워 둔다
-      footer={<View style={styles.loginSpace} />}
-    >
+    <Screen backgroundImage={ATMOSPHERE}>
       <Brand />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  // 안내 32 + 버튼 52 × 2 + 사이 12 × 2
-  loginSpace: { height: 32 + 52 * 2 + tokens.spacing[12] * 2 },
-});

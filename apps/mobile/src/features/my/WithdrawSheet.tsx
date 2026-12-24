@@ -50,8 +50,8 @@ export function WithdrawSheet({ visible, onClose }: { visible: boolean; onClose:
       }
     >
       <View style={styles.body}>
-        <Text variant="body2_r_16" color="gray-200">
-          {"탈퇴하면 사용 기록과 설정이 모두 삭제되며,\n복구할 수 없어요."}
+        <Text variant="body2_r_14" color="gray-500">
+          {"탈퇴하면 사용 기록과 설정이\n모두 삭제되며 복구할 수 없어요."}
         </Text>
         {failed ? (
           <View accessibilityLiveRegion="polite">
