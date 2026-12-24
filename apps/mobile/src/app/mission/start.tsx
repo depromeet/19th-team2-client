@@ -1,20 +1,30 @@
-import { Redirect, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect } from "react";
 import { openMission, pickMission } from "@/features/mission/MissionShell";
+import { isOnboarded } from "@/features/onboarding/onboardingState";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
 /**
  * 미션 알림을 누르면 들어오는 곳 (Android 딥링크, iOS 알림 응답).
- * 켜 둔 미션 중 하나를 골라 이 자리를 바꾼다. 켜 둔 미션이 없으면 홈으로 간다 (2.1.5).
+ * 전체 미션 중 직전에 한 것을 뺀 하나를 골라 이 자리를 바꾼다 (2.1.3).
  */
 export default function MissionStartScreen() {
   const { app } = useLocalSearchParams<{ app?: string }>();
-  const { enabledMissions } = useSettings();
-  const [type] = useState(() => pickMission(enabledMissions));
+  const { loaded, lastMission } = useSettings();
 
   useEffect(() => {
-    if (type) openMission(type, { app, replace: true });
-  }, [type, app]);
+    if (!loaded) return;
+    let cancelled = false;
+    isOnboarded().then((onboarded) => {
+      if (cancelled) return;
+      // 로그아웃하면 온보딩 완료 표시가 지워진다. 남아 있던 알림으로는 미션에 들어올 수 없다 (4.1.1)
+      if (onboarded) openMission(pickMission(lastMission), { app, replace: true });
+      else router.replace("/splash");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [loaded, lastMission, app]);
 
-  return type ? null : <Redirect href="/dashboard" />;
+  return null;
 }

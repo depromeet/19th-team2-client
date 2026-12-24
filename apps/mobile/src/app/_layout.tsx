@@ -4,12 +4,20 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ScreenTimeBridge } from "@/features/screen-time/ScreenTimeBridge";
 import { SettingsProvider } from "@/features/settings/SettingsProvider";
 
 SplashScreen.preventAutoHideAsync();
 
-const missionScreens = ["mission/singing", "mission/cat", "mission/pop", "mission/tree"] as const;
+const missionScreens = [
+  "mission/singing",
+  "mission/cat",
+  "mission/pop",
+  "mission/tree",
+  "mission/v",
+  "mission/rest",
+] as const;
 
 export default function RootLayout() {
   // config plugin으로 임베드하면 Expo Go에서 폰트가 빠지므로, UI 작업을 Expo Go로도 할 수 있게 런타임에 로드한다.
@@ -26,32 +34,34 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   return (
-    <SettingsProvider>
-      {/* 모든 화면이 어두운 배경이라 시계·배터리를 흰색으로 둔다 */}
-      <StatusBar style="light" />
-      <ScreenTimeBridge />
-      <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
-        {/* 온보딩→탭은 밀어내기보다 장면 전환처럼 보이게. 온보딩 안쪽 전환은 (onboarding)/_layout.tsx에서 정한다 */}
-        <Stack.Screen name="(onboarding)" options={{ animation: "fade" }} />
-        <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
-        {/* 미션은 알림을 눌러 끼어드는 흐름이라 아래에서 올라온다. 닫기·그만하기로만 끝내야 결과가 기록되므로 쓸어 닫기는 막는다 */}
-        {missionScreens.map((name) => (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SettingsProvider>
+        {/* 밝은 화면뿐이라 시계·배터리를 검은색으로 둔다. 미션도 위에 흰 상단 바가 겹친다 */}
+        <StatusBar style="dark" />
+        <ScreenTimeBridge />
+        <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
+          {/* 온보딩→탭은 밀어내기보다 장면 전환처럼 보이게. 온보딩 안쪽 전환은 (onboarding)/_layout.tsx에서 정한다 */}
+          <Stack.Screen name="(onboarding)" options={{ animation: "fade" }} />
+          <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+          {/* 미션은 알림을 눌러 끼어드는 흐름이라 아래에서 올라온다. 닫기·그만하기로만 끝내야 결과가 기록되므로 쓸어 닫기는 막는다 */}
+          {missionScreens.map((name) => (
+            <Stack.Screen
+              key={name}
+              name={name}
+              options={{ animation: "slide_from_bottom", gestureEnabled: false }}
+            />
+          ))}
+          {/* 알림을 누르면 들어와서 바로 미션으로 바뀌는 자리. 빈 화면이 번쩍이지 않도록 투명하게 두어 아래 화면을 그대로 보여 준다 */}
           <Stack.Screen
-            key={name}
-            name={name}
-            options={{ animation: "slide_from_bottom", gestureEnabled: false }}
+            name="mission/start"
+            options={{
+              animation: "none",
+              presentation: "transparentModal",
+              contentStyle: { backgroundColor: "transparent" },
+            }}
           />
-        ))}
-        {/* 알림을 누르면 들어와서 바로 미션으로 바뀌는 자리. 빈 화면이 번쩍이지 않도록 투명하게 두어 아래 화면을 그대로 보여 준다 */}
-        <Stack.Screen
-          name="mission/start"
-          options={{
-            animation: "none",
-            presentation: "transparentModal",
-            contentStyle: { backgroundColor: "transparent" },
-          }}
-        />
-      </Stack>
-    </SettingsProvider>
+        </Stack>
+      </SettingsProvider>
+    </GestureHandlerRootView>
   );
 }

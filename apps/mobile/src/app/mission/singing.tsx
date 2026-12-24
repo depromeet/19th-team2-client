@@ -1,7 +1,7 @@
 import { tokens } from "@team2/shared";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { AppState, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -13,14 +13,17 @@ import Animated, {
 import { MISSION_EASE, MissionShell, useMissionStage } from "@/features/mission/MissionShell";
 import { MissionGuide } from "@/features/mission/missions/MissionHud";
 import { useSounds } from "@/features/mission/missions/useSounds";
+import { useWatchedTime } from "@/features/mission/useWatchedTime";
 
 const VIDEO = require("../../../assets/missions/singing-bowl.mp4");
 const SOUNDS = { bowl: require("../../../assets/missions/sounds/bowl.m4a") };
 // 다시 울려도 앞선 여운이 뚝 끊기지 않게 두 개를 번갈아 튼다
 const VOICES = { bowl: 2 };
 
-/** 검은 원이 다 퍼지는 시간. 다 퍼지면 미션을 마친다. 원본은 6초지만 안내 문구의 "10초"에 맞췄다 */
-const REVEAL_MS = 10_000;
+/** 화면을 본 시간이 이만큼 되면 미션을 마친다 (원본 COMPLETE_MS) */
+const COMPLETE_MS = 15_000;
+/** 검은 원이 다 퍼지는 시간 */
+const REVEAL_MS = 6000;
 /** 영상·안내 문구는 3초 뒤에 2초 동안 나타난다 */
 const VIDEO_DELAY_MS = 3000;
 const VIDEO_FADE_MS = 2000;
@@ -28,14 +31,14 @@ const VIDEO_FADE_MS = 2000;
 /** 싱잉볼 (핸드오프 싱잉볼/singing.html): 흰 화면이 가운데부터 어두워지고, 누를 때마다 싱잉볼이 울린다 */
 export default function SingingScreen() {
   return (
-    <MissionShell>
+    <MissionShell type="singing">
       <Singing />
     </MissionShell>
   );
 }
 
 function Singing() {
-  const { started, done, complete } = useMissionStage();
+  const { done, complete } = useMissionStage();
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const sounds = useSounds(SOUNDS, VOICES);
@@ -50,7 +53,6 @@ function Singing() {
   const scene = useSharedValue(0);
 
   useEffect(() => {
-    if (!started) return;
     if (reduceMotion) {
       darkness.value = withTiming(1, { duration: REVEAL_MS, easing: Easing.linear });
     } else {
@@ -69,15 +71,24 @@ function Singing() {
       setRevealed(true);
       player.play();
     }, VIDEO_DELAY_MS);
-    const end = setTimeout(complete, REVEAL_MS);
-    return () => {
-      clearTimeout(video);
-      clearTimeout(end);
-    };
-  }, [started, reduceMotion, complete, sounds, player, darkness, spread, scene]);
+    return () => clearTimeout(video);
+  }, [reduceMotion, sounds, player, darkness, spread, scene]);
+
+  useWatchedTime(!done, (elapsed) => {
+    if (elapsed >= COMPLETE_MS) complete();
+  });
+
+  // 다른 앱에 다녀오면 멈춘 영상을 이어 튼다
+  useEffect(() => {
+    if (!revealed || done) return;
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active" && player.currentTime < player.duration - 0.1) player.play();
+    });
+    return () => subscription.remove();
+  }, [revealed, done, player]);
 
   const strike = () => {
-    if (!started) return;
+    if (done) return;
     sounds.play("bowl");
     if (revealed && !player.playing && player.currentTime < player.duration - 0.1) player.play();
   };

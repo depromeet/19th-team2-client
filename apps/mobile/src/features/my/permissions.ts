@@ -1,4 +1,5 @@
 import type { IconName } from "@team2/ui";
+import { Camera } from "expo-camera";
 import * as Notifications from "expo-notifications";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -9,7 +10,7 @@ import {
   screenTimeMode,
 } from "@/features/screen-time/screenTime";
 
-export type PermissionId = "screenTime" | "notifications";
+export type PermissionId = "screenTime" | "notifications" | "camera";
 
 type PermissionInfo = { icon: IconName; title: string; description: string };
 
@@ -27,18 +28,25 @@ export const permissionInfo: Record<PermissionId, PermissionInfo> = {
     title: "알림 (선택)",
     description: "사용 시간에 맞춰 알림을 보내드려요.",
   },
+  camera: {
+    icon: "camera-solid",
+    title: "카메라 (선택)",
+    description: "미션 진행 중 사용자의 움직임을 인식해요.",
+  },
 };
 
 // 목업(Expo Go)에는 스크린타임이 없어 예시 상태를 보여 준다
 const mockGranted: Record<PermissionId, boolean> = {
   screenTime: true,
   notifications: true,
+  camera: false,
 };
 
 async function readGranted(): Promise<Record<PermissionId, boolean>> {
-  if (screenTimeMode === "mock") return mockGranted;
+  const camera = (await Camera.getCameraPermissionsAsync()).granted;
+  if (screenTimeMode === "mock") return { ...mockGranted, camera };
   const notifications = (await Notifications.getPermissionsAsync()).granted;
-  return { screenTime: getAuthorization() === "granted", notifications };
+  return { screenTime: getAuthorization() === "granted", notifications, camera };
 }
 
 /** 3.4 권한 상태. 화면에 들어오거나 시스템 설정에서 돌아오면 다시 읽는다 */
@@ -71,15 +79,28 @@ export function usePermissions() {
       required: false,
       granted: granted.notifications,
     },
+    {
+      id: "camera",
+      ...permissionInfo.camera,
+      required: false,
+      granted: granted.camera,
+    },
   ];
   return permissions;
 }
 
-/** 권한을 바꾸러 간다. Android 사용 정보 접근은 앱 설정이 아니라 별도 화면에 있다 */
-export function openPermissionSettings(id: PermissionId) {
+/** 권한을 바꾸러 간다. 카메라는 온보딩에서 묻지 않아, 아직 묻지 않았으면 시스템 팝업을 띄운다. Android 사용 정보 접근은 앱 설정이 아니라 별도 화면에 있다 */
+export async function openPermissionSettings(id: PermissionId) {
   if (id === "screenTime" && screenTimeMode !== "mock") {
     requestAuthorization();
     return;
   }
-  Linking.openSettings();
+  if (id === "camera") {
+    const { status } = await Camera.getCameraPermissionsAsync();
+    if (status === "undetermined") {
+      await Camera.requestCameraPermissionsAsync();
+      return;
+    }
+  }
+  await Linking.openSettings();
 }

@@ -20,7 +20,7 @@ import {
   CatGame,
   type CatPhase,
 } from "@/features/mission/missions/catGame";
-import { MissionDim, MissionGuide } from "@/features/mission/missions/MissionHud";
+import { MissionGuide } from "@/features/mission/missions/MissionHud";
 import { useFrameLoop, vibrate } from "@/features/mission/missions/skia";
 import { useSounds } from "@/features/mission/missions/useSounds";
 
@@ -56,14 +56,14 @@ const HEART_MS = 1000;
 /** 고양이 쓰다듬기 (핸드오프 cat.html): 등을 쓰다듬어 점수를 모으고, 귀가 젖혀질 때 계속 만지면 냥펀치를 맞는다 */
 export default function CatScreen() {
   return (
-    <MissionShell>
+    <MissionShell type="cat">
       <Cat />
     </MissionShell>
   );
 }
 
 function Cat() {
-  const { started, complete, navHeight } = useMissionStage();
+  const { done, complete, navHeight } = useMissionStage();
   const [coat] = useState<CatCoat>(
     () => CAT_COATS[Math.floor(Math.random() * CAT_COATS.length)] ?? "black",
   );
@@ -149,8 +149,8 @@ function Cat() {
         const { width, height } = e.nativeEvent.layout;
         setSize({ width, height });
       }}
-      onStartShouldSetResponder={() => started && !!game && !dead}
-      onMoveShouldSetResponder={() => started && !!game && !dead}
+      onStartShouldSetResponder={() => !done && !!game && !dead}
+      onMoveShouldSetResponder={() => !done && !!game && !dead}
       onResponderGrant={(e) => game?.pointerDown(e.nativeEvent.pageX, e.nativeEvent.pageY)}
       onResponderMove={(e) => game?.pointerMove(e.nativeEvent.pageX, e.nativeEvent.pageY)}
       onResponderRelease={() => game?.pointerUp()}
@@ -182,7 +182,6 @@ function Cat() {
           </Text>
         </View>
       ) : null}
-      <MissionDim tone="full" />
     </View>
   );
 }

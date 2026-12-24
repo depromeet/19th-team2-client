@@ -8,7 +8,7 @@ export default function MyLayout() {
       screenOptions={{
         headerShown: false,
         animation: "slide_from_right",
-        contentStyle: { backgroundColor: tokens.palette["gray-1000"] },
+        contentStyle: { backgroundColor: tokens.palette["gray-50"] },
       }}
     />
   );

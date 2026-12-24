@@ -75,62 +75,85 @@ export const allApps: MockApp[] = [
   },
 ];
 
-/** 오늘 제한 앱 사용 시간 (분) */
-export const mockTodayMinutes = 75;
+/** 어제 같은 시각까지 쓴 시간 (분). 홈의 "어제보다 N원" 비교에 쓴다 */
+export const mockYesterdayMinutes = 50;
 
-export type MissionType = "singing" | "cat" | "pop" | "tree";
+export type MissionType = "singing" | "cat" | "pop" | "tree" | "v" | "rest";
 
 export const missions: Record<
   MissionType,
   {
     title: string;
-    duration: string;
+    /** 예상 소요 시간 (초) */
+    seconds: number;
     summary: string;
-    /** 미션 시작 시트의 진행 순서. 시안은 자리표시 문장뿐이라 임시 문구다 */
+    /** 미션 시작 시트의 진행 순서 */
     steps: string[];
   }
 > = {
   singing: {
-    title: "싱잉볼",
-    duration: "10초",
-    summary: "어두워지는 화면에서 싱잉볼 소리를 들어요",
+    title: "싱잉볼 두드리기",
+    seconds: 15,
+    summary: "울림에 집중하며 마음을 가라앉혀 보세요",
     steps: [
-      "① 화면이 천천히 어두워지면 소리에 귀 기울여요",
-      "② 화면을 가볍게 누르면 싱잉볼이 한 번 더 울려요",
-      "③ 화면이 다 어두워지면 끝나요",
+      "① 싱잉볼을 가볍게 두드려 보세요",
+      "② 울려 퍼지는 소리에 집중해 보세요",
+      "③ 정해진 시간 동안 자유롭게 두드려 주세요",
     ],
   },
   cat: {
     title: "고양이 쓰다듬기",
-    duration: "30초",
-    summary: "고양이 등을 쓰다듬고, 귀가 젖혀지면 멈춰요",
+    seconds: 15,
+    summary: "고양이를 쓰다듬으며 잠시 여유를 느껴보세요",
     steps: [
-      "① 화면을 문질러 고양이 등을 쓰다듬어요",
-      "② 귀가 뒤로 젖혀지면 손을 떼고 기다려요",
+      "① 고양이 등을 부드럽게 쓰다듬어 주세요",
+      "② 고양이가 가끔 귀를 젖히고 '으르렁…' 해요",
       "③ 냥펀치를 맞으면 끝나요",
     ],
   },
   pop: {
-    title: "뽁뽁이",
-    duration: "30초",
-    summary: "화면의 뽁뽁이를 하나씩 눌러 터뜨려요",
+    title: "뽁뽁이 터뜨리기",
+    seconds: 30,
+    summary: "뽁뽁이를 터뜨리며 쌓인 긴장을 풀어보세요",
     steps: [
-      "① 버블을 하나씩 눌러 터뜨려요",
-      "② 잘 안 터지는 버블은 한 번 더 눌러요",
-      "③ 모두 터뜨리면 끝나요",
+      "① 화면 속 뽁뽁이를 눌러주세요",
+      "② 자유롭게 하나씩 터뜨려 보세요",
+      "③ 모든 뽁뽁이를 터뜨리면 완료돼요",
     ],
   },
   tree: {
     title: "트리 꾸미기",
-    duration: "30초",
-    summary: "오너먼트를 위로 튕겨 트리에 걸어요",
+    seconds: 15,
+    summary: "트리를 꾸미며 잠시 기분을 환기해 보세요",
     steps: [
-      "① 아래의 오너먼트를 위로 튕겨요",
-      "② 트리에 오너먼트 5개를 걸어요",
-      "③ 트리가 밝아지면 끝나요",
+      "① 오너먼트를 위로 튕겨보세요",
+      "② 오너먼트를 트리에 달아주세요",
+      "③ 오너먼트 5개를 모두 달면 완료돼요",
+    ],
+  },
+  v: {
+    title: "브이하기",
+    seconds: 3,
+    summary: "잠깐 화면에서 벗어나 손의 움직임에 집중해 보세요",
+    steps: [
+      "① 카메라에 손을 보여 주세요",
+      "② 검지와 중지를 펴서 브이를 만들어 주세요",
+      "③ 브이 자세를 3초간 유지해 주세요",
+    ],
+  },
+  rest: {
+    title: "10초 쉬기",
+    seconds: 10,
+    summary: "10초 동안 온전히 나에게 집중해 보세요",
+    steps: [
+      "① 휴대폰을 앞에 내려놓아 주세요",
+      "② 천천히 숨을 들이마시고 내쉬어 보세요",
+      "③ 숫자가 0이 될 때까지 편하게 쉬어 주세요",
     ],
   },
 };
+
+export const missionTypes = Object.keys(missions) as MissionType[];
 
 export const profile = {
   nickname: "그만바",

@@ -1,29 +1,32 @@
 import { tokens } from "@team2/shared";
-import { Image } from "expo-image";
+import { Text } from "@team2/ui";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { ActionButton } from "@/components/ActionButton";
+import { CheckCircle } from "@/components/CheckCircle";
 import { DetailNav } from "@/components/DetailNav";
 import { enterStagger, fadeIn } from "@/components/motion";
 import { Screen } from "@/components/Screen";
 import { Toast, useToast } from "@/components/Toast";
 import { completeSignUp, hasSession } from "@/features/auth/session";
-import { OnboardingHeading } from "@/features/onboarding/OnboardingHeading";
-import { markOnboarded } from "@/features/onboarding/onboardingState";
+import { backTo } from "@/features/onboarding/OnboardingHeader";
+import { markOnboarded, rememberStep } from "@/features/onboarding/onboardingState";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
-const coin = require("../../../assets/images/coin-dots.svg");
+// Figma: 가운데가 진해지는 primary/300 세로 그라데이션을 10%로 덮는다 (1A = 10%)
+const GLOW = `linear-gradient(180deg, ${tokens.palette["primary-300"]}00 5%, ${tokens.palette["primary-300"]}1A 41%, ${tokens.palette["primary-300"]}00 81%)`;
 
-// Figma: gray/900 → primary/500 → gray/900 세로 그라데이션을 15%로 덮는다 (26 = 15%)
-const GLOW = `linear-gradient(180deg, ${tokens.palette["gray-900"]}26 11%, ${tokens.palette["primary-500"]}26 41%, ${tokens.palette["gray-900"]}26 78%)`;
-
-/** 0.6 온보딩 완료 */
+/** 0.5 온보딩 완료 */
 export default function DoneScreen() {
   const { save, hourlyWage, connectServer } = useSettings();
   const toast = useToast();
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    rememberStep("/done");
+  }, []);
 
   const start = async () => {
     if (pending) return;
@@ -56,20 +59,21 @@ export default function DoneScreen() {
   return (
     <View style={styles.flex}>
       <Screen
-        background="common-black"
         backgroundImage={GLOW}
-        header={<DetailNav />}
-        footer={<ActionButton label="시작하기" type="white" disabled={pending} onPress={start} />}
+        header={<DetailNav onBack={backTo("/hourly-wage")} />}
+        footer={<ActionButton label="시작하기" disabled={pending} onPress={start} />}
       >
         <View style={styles.center}>
           <Animated.View entering={fadeIn()}>
-            <Image source={coin} style={styles.coin} contentFit="contain" />
+            <CheckCircle checked size={56} />
           </Animated.View>
-          <Animated.View entering={enterStagger(0, 150)}>
-            <OnboardingHeading
-              title="준비가 끝났어요"
-              description={"이제 흘려보낸 시간을\n돈으로 보여드려요."}
-            />
+          <Animated.View entering={enterStagger(0, 150)} style={styles.text}>
+            <Text variant="sub1_m_24" color="gray-700" align="center">
+              준비가 끝났어요
+            </Text>
+            <Text variant="body2_r_16" color="gray-600" align="center">
+              이제 흘려보낸 시간을 돈으로 보여드려요
+            </Text>
           </Animated.View>
         </View>
       </Screen>
@@ -80,6 +84,6 @@ export default function DoneScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: tokens.spacing[32] },
-  coin: { width: 172.5, height: 171 },
+  center: { alignItems: "center", gap: tokens.spacing[12], paddingTop: 80 - tokens.spacing[24] },
+  text: { gap: tokens.spacing[4] },
 });

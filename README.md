@@ -65,6 +65,7 @@ pnpm ios --device        # = expo run:ios --device. ios/를 생성(prebuild)하�
 | 라이브 액티비티·위젯 | `expo-widgets`                                                        |
 | 소셜 로그인          | `expo-apple-authentication`, `@react-native-kakao/user`               |
 | 미션 알림            | `expo-notifications`                                                  |
+| 브이하기 미션        | `react-native-webview`(손 인식 페이지) / `expo-camera`(권한)          |
 | 미션 그림·소리·영상  | `@shopify/react-native-skia` / `expo-audio` / `expo-video`            |
 | 토큰 / 설정 저장     | `expo-secure-store` / `@react-native-async-storage/async-storage`     |
 
@@ -106,14 +107,13 @@ src/
     index.tsx             # 시작 지점 → /splash
     (onboarding)/         # splash → login → permissions → select-apps → hourly-wage → done (+ 약관·처리방침)
     (tabs)/               # dashboard(홈) · apps · missions · my + 미션 알림 배너
-    app-limit/            # 제한 앱 추가(new) · 상세([id])
-    my/                   # 계정, 시급 수정
-    mission/              # singing(싱잉볼) · cat(고양이 쓰다듬기) · pop(뽁뽁이) · tree(트리 꾸미기)
+    app-limit/            # 관리 앱 상세([id]). 앱 추가는 앱 관리·온보딩에서 AppPicker로 바로 한다
+    mission/              # singing(싱잉볼) · cat(고양이 쓰다듬기) · pop(뽁뽁이) · tree(트리 꾸미기) · v(브이하기) · rest(10초 쉬기) · start(알림에서 들어오는 자리)
   components/             # 도메인 무관 앱 공용 UI (Screen, DetailNav, ActionButton, Toggle, Dialog, motion.ts ...)
   features/
-    settings/             # SettingsProvider(시급·제한 앱·켜 둔 미션·미션 기록), wageError(시급 범위)
-    onboarding/           # 온보딩 공통 머리글(단계 점·제목·로고)
-    app-limit/            # AppLimitForm (앱 추가·상세가 함께 쓰는 폼)
+    settings/             # SettingsProvider(시급·관리 앱·미션 기록), dayCost(시급을 바꾼 날의 금액), WageField(시급 입력칸)
+    onboarding/           # 온보딩 공통 머리글(단계 막대·로고), 끝낸 단계 기억
+    app-limit/            # AppCard, IntervalPickerSheet(알림 주기 휠), 정렬·토스트 문구
     mission/              # MissionShell(미션 공통 틀), openMission. missions/에 미션별 그리기(Skia)·소리
     screen-time/          # 스크린타임 공통 인터페이스(권한·앱 선택·오늘 사용 시간·알림 감시)와 훅
     mock/                 # 서버 연동 전 가짜 데이터. 네이티브 모듈이 없는 Expo Go에서는 스크린타임도 이걸로 대신한다
@@ -124,32 +124,35 @@ modules/pauz-screen-time/ # 로컬 Expo 모듈. Android: 사용 시간·설치 �
 targets/                  # (생성물) 스크린타임 확장 3개 — react-native-device-activity가 만든다
 ```
 
-**화면 흐름**: `index` → 온보딩(스플래시·로그인·권한·제한 앱 선택·시급·완료) → 탭(홈·앱·미션·마이).
-탭 화면 위에 미션 알림(`MissionNotification`)이 뜨고, 누르면 켜 둔 미션 중 하나가 아래에서 올라옵니다.
+**화면 흐름**: `index` → 온보딩(스플래시·로그인·권한·관리 앱 선택·시급·완료) → 탭(홈·앱·미션·마이).
+탭 화면 위에 미션 알림(`MissionNotification`)이 뜨고, 누르면 전체 미션 중 직전에 한 것을 뺀 하나가 아래에서 올라옵니다.
 
 **상태와 데이터**
 
-- 설정은 `SettingsProvider`(React Context)에서 듭니다. 서버 연동 전이라 대부분 메모리에만 있고, 앱을 다시 켜면 초기값으로 돌아갑니다.
-  실제 스크린타임을 쓸 때는 앱이 꺼져도 네이티브 감시가 계속되므로 등록 앱·알림 설정·시급만 AsyncStorage에 저장합니다.
+- 설정은 `SettingsProvider`(React Context)에서 듭니다. 관리 앱·알림 주기·시급은 AsyncStorage에 저장해 앱을 다시 켜도 남습니다. 온보딩도 멈춘 단계부터 이어집니다.
 - 스크린타임은 `features/screen-time/screenTime.ts` 하나로 읽습니다. `screenTimeMode`가 `android`·`ios`·`mock` 중 무엇인지에 따라 구현이 바뀌고, 화면은 모릅니다.
   - Android: 사용 정보 접근 권한(설정 화면에서 켬)으로 오늘 사용 시간을 읽고, 포그라운드 서비스가 30초마다 알림 주기 도달을 확인해 알림을 보냅니다. 알림을 누르면 `/mission/start` 딥링크로 미션이 열립니다.
   - iOS: 앱이 사용 시간·앱 이름을 읽을 수 없습니다. 사용 시간은 "N분 사용" 이벤트가 울린 기록으로 추정하고, 알림은 확장(ActivityMonitor)이 보냅니다. 앱 이름·아이콘은 `AppIcon`·`AppName`이 시스템 Label로 그립니다.
   - mock: Expo Go처럼 네이티브 모듈이 없을 때. 예시 앱과 `features/mock` 사용 시간을 씁니다.
 - 로컬 모듈은 Expo Go에 없어서, 실제 스크린타임은 개발 빌드(`pnpm android`, `pnpm ios --device`)에서만 확인할 수 있습니다.
-- 금액은 항상 `costOf(분, 시급)`으로 계산하고 `formatWon`으로 보여 줍니다.
+- 오늘 금액은 `useTodayUsage()`에서 읽고 `formatWon`으로 보여 줍니다. 시급을 바꾸면 그전에 쓴 시간은 옛 시급으로 남습니다(`dayCost`).
+- 사용 시간은 자정과 앱을 등록한 시각 중 늦은 때부터 셉니다. iOS는 등록 전 사용 시간을 뺄 수 없습니다.
 
 **미션**
 
 - 미션 종류는 `features/mock/data.ts`의 `MissionType`과 `missions`(제목·소요 시간·요약·진행 순서)에서 정합니다.
 - 화면은 `app/mission/<type>.tsx` 하나씩이고, 모두 `MissionShell`로 감쌉니다. `MissionShell`이 맡는 것:
   - 위: "오늘의 낭비" 금액과 닫기(X)
-  - 아래: 미션을 마치면 올라오는 "계속 시간 낭비하러 가시겠어요?"와 "{앱} 그만하기"
+  - 시작 시트: 미션 설명과 "미션 바꾸기". 시작하기를 눌러야 미션 본문이 만들어진다
+  - 종료 시트: 오늘 금액과 다음 알림 때의 금액, "{앱} 그만하기"·"계속 사용하기"
   - 기록: 닫기·Android 뒤로가기는 "계속 사용", 그만하기는 "멈추기"로 `recordMission`에 남김
-- 미션 본문은 화면 전체를 채우고, `useMissionStage()`로 시작 여부(`started`)를 읽고 끝나면 `complete()`를 부릅니다.
+- 미션 본문은 화면 전체를 채우고, `useMissionStage()`로 마쳤는지(`done`)를 읽고 끝나면 `complete()`를 부릅니다. 화면을 본 시간으로 끝나는 미션은 `useWatchedTime`을 씁니다.
 - 고양이·뽁뽁이·트리는 핸드오프 HTML의 canvas 그리기를 `features/mission/missions/*Game.ts`에 Skia로 옮긴 것입니다. 수치는 원본과 같게 둡니다.
-- 미션은 `openMission(type, { preview })`로 엽니다. 미션 탭의 "미리해보기"는 `preview`라 기록하지 않습니다.
+- 브이하기는 손 인식(MediaPipe Hands)이 웹용이라 핸드오프 HTML을 WebView로 띄웁니다(`missions/vPage.ts`). 라이브러리를 jsDelivr에서 받아 인터넷이 필요합니다. 카메라 권한은 시작하기·체험하기를 누를 때 `ensureCamera()`로 확인하고, 카메라나 라이브러리를 쓸 수 없으면 다른 미션으로 바꿉니다.
+- 미션 탭의 그림(`assets/images/missions/library/<type>.jpg`)은 각 미션 첫 화면을 찍은 것입니다. 미션 화면이 바뀌면 다시 찍습니다.
+- 미션은 `openMission(type, { preview })`로 엽니다. 미션 탭의 "체험하기"는 `preview`라 기록하지 않습니다.
 - 루트 Stack에서 미션 화면은 아래에서 올라오고 쓸어 닫기를 막습니다 (닫기·그만하기로만 끝나야 결과가 기록되므로).
-- 새 미션을 추가할 때: `MissionType`·`missions`에 항목 추가 → `app/mission/<type>.tsx` 작성 → `MissionShell`의 `routes`와 `_layout.tsx`의 `missionScreens`에 등록 → `SettingsProvider`의 `enabledMissions` 초기값에 추가.
+- 새 미션을 추가할 때: `MissionType`·`missions`에 항목 추가 → `app/mission/<type>.tsx` 작성 → `MissionShell`의 `routes`와 `_layout.tsx`의 `missionScreens`에 등록.
 
 **모션**: 공통 곡선·길이는 `components/motion.ts`(짧은 ease-out, 튕기는 스프링은 쓰지 않음). 미션 화면은 프로토타입 기준 곡선 `MISSION_EASE`(`cubic-bezier(0.23, 1, 0.32, 1)`)를 씁니다. 미션 화면은 `useReducedMotion()`이 켜져 있으면 위치·크기 변화를 빼고 투명도만 바꿉니다.
 

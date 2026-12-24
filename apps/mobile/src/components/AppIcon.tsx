@@ -18,7 +18,7 @@ export function AppIcon({
   app: Pick<TrackedApp, "name" | "iconColor" | "icon" | "selection"> | undefined;
   size?: number;
 }) {
-  const radius = size * 0.22;
+  const radius = tokens.radius[4];
   if (app?.selection && AppLabel) {
     return (
       <AppLabel

@@ -20,7 +20,7 @@ export function Screen({
   children,
   footer,
   header,
-  background = "gray-1000",
+  background = "gray-50",
   backgroundImage,
   scroll = false,
 }: ScreenProps) {

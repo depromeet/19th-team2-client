@@ -21,5 +21,5 @@ export function ProfileAvatar({ size = DEFAULT_SIZE }: { size?: number }) {
 }
 
 const styles = StyleSheet.create({
-  image: { borderRadius: tokens.radius.pill, backgroundColor: tokens.palette["gray-800"] },
+  image: { borderRadius: tokens.radius.pill, backgroundColor: tokens.palette["gray-100"] },
 });

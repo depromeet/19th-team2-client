@@ -1,37 +1,44 @@
 import { formatWon, tokens } from "@team2/shared";
 import { Icon, Text } from "@team2/ui";
-import { Image } from "expo-image";
+import Constants from "expo-constants";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MainNav } from "@/components/DetailNav";
+import { SmallButton } from "@/components/ActionButton";
 import { MenuCard, MenuRow } from "@/components/MenuCard";
 import { enterStagger } from "@/components/motion";
 import { PressableScale } from "@/components/PressableScale";
 import { TAB_BAR_HEIGHT } from "@/components/TabBar";
+import { Toast, useToast } from "@/components/Toast";
 import { Toggle } from "@/components/Toggle";
-import { signOut } from "@/features/auth/session";
 import { profile } from "@/features/mock/data";
+import { CONTACT_EMAIL } from "@/features/my/legal";
 import { ProfileAvatar } from "@/features/my/ProfileAvatar";
+import { SignOutSheet } from "@/features/my/SignOutSheet";
 import { WithdrawSheet } from "@/features/my/WithdrawSheet";
 import { useSettings } from "@/features/settings/SettingsProvider";
 import { useCountUp } from "@/hooks/useCountUp";
 
-// 홈 "1년 동안 쌓이면" 카드와 같은 보라 빛 배경
-const cardBg = require("@/assets/images/home/year-card-bg.png");
-const cardGlow = require("@/assets/images/home/year-card-glow.png");
+const INQUIRY_URL = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("[Pauz] 문의")}`;
 
-/** 4. 마이페이지 메인 (HandOff 지온 작업실 > 마이페이지 최종 01·02) */
+/** 3.1 마이페이지 메인 */
 export default function MyScreen() {
   const { nickname, hourlyWage, liveActivity, setLiveActivity } = useSettings();
   const shownWage = useCountUp(hourlyWage);
+  const [signingOut, setSigningOut] = useState(false);
+  const toast = useToast();
   const [withdrawing, setWithdrawing] = useState(false);
+
+  const inquire = () => {
+    Linking.openURL(INQUIRY_URL).catch(() =>
+      toast.show({ icon: "alert", text: "메일 앱을 열 수 없어요" }),
+    );
+  };
 
   return (
     <SafeAreaView style={styles.root} edges={["top"]}>
-      <MainNav title="마이" />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* 4.1 프로필 */}
         <Animated.View entering={enterStagger(0)}>
@@ -43,10 +50,10 @@ export default function MyScreen() {
           >
             <ProfileAvatar size={56} />
             <View style={styles.profileText}>
-              <Text variant="title4_b_18" color="common-white">
+              <Text variant="sub2_m_20" color="gray-700">
                 {`${nickname}님`}
               </Text>
-              <Text variant="caption2_r_12" color="gray-300">
+              <Text variant="body3_r_14" color="gray-500">
                 {`${profile.provider} · 함께한 지 ${profile.daysTogether}일째`}
               </Text>
             </View>
@@ -57,32 +64,25 @@ export default function MyScreen() {
         <View style={styles.content}>
           {/* 4.2 내 1시간의 가치 */}
           <Animated.View entering={enterStagger(1)} style={styles.wageCard}>
-            <Image source={cardBg} style={StyleSheet.absoluteFill} contentFit="cover" />
-            <Image source={cardGlow} style={StyleSheet.absoluteFill} contentFit="cover" />
             <View style={styles.wageRow}>
               <View style={styles.wageText}>
-                <Text variant="body1_m_16" color="common-white">
+                <Text variant="body1_m_14" color="gray-700">
                   내 1시간의 가치
                 </Text>
                 <View style={styles.wageValue}>
-                  <Text variant="title1_b_28" color="common-white">
+                  <Text variant="title1_b_28" color="gray-600">
                     {formatWon(shownWage)}
                   </Text>
-                  <Text variant="caption2_r_12" color="gray-200">
+                  <Text variant="caption2_r_12" color="gray-500">
                     쓴 시간을 이 금액으로 계산해요
                   </Text>
                 </View>
               </View>
-              <PressableScale
-                accessibilityRole="button"
-                accessibilityLabel="내 1시간의 가치 바꾸기"
+              <SmallButton
+                label="변경"
+                accessibilityLabel="내 1시간의 가치 변경"
                 onPress={() => router.push("/my/wage")}
-                style={styles.change}
-              >
-                <Text variant="caption1_m_12" color="common-white">
-                  바꾸기
-                </Text>
-              </PressableScale>
+              />
             </View>
           </Animated.View>
 
@@ -105,23 +105,16 @@ export default function MyScreen() {
 
           <Animated.View entering={enterStagger(3)}>
             <MenuCard title="서비스 정보">
-              <MenuRow label="문의하기" onPress={() => router.push("/my/inquiry")} />
+              <MenuRow label="문의하기" onPress={inquire} />
               <MenuRow label="이용약관" onPress={() => router.push("/my/terms")} />
               <MenuRow label="개인정보처리방침" onPress={() => router.push("/my/privacy")} />
-              <MenuRow label="버전정보" onPress={() => router.push("/my/version")} />
+              <MenuRow label="버전정보" value={Constants.expoConfig?.version} />
             </MenuCard>
           </Animated.View>
 
           <Animated.View entering={enterStagger(4)}>
             <MenuCard title="계정 관리">
-              <MenuRow
-                label="로그아웃"
-                onPress={() =>
-                  signOut()
-                    .catch(() => {})
-                    .finally(() => router.replace("/login"))
-                }
-              />
+              <MenuRow label="로그아웃" onPress={() => setSigningOut(true)} />
               {/* 앱 안에서 탈퇴할 수 있어야 앱스토어 심사를 통과한다 (4.6.4) */}
               <MenuRow label="회원 탈퇴" onPress={() => setWithdrawing(true)} />
             </MenuCard>
@@ -129,13 +122,15 @@ export default function MyScreen() {
         </View>
       </ScrollView>
 
+      <SignOutSheet visible={signingOut} onClose={() => setSigningOut(false)} />
       <WithdrawSheet visible={withdrawing} onClose={() => setWithdrawing(false)} />
+      <Toast message={toast.message} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: tokens.palette["gray-1000"] },
+  root: { flex: 1, backgroundColor: tokens.palette["gray-50"] },
   scroll: { paddingBottom: TAB_BAR_HEIGHT + tokens.spacing[24] },
   profile: {
     flexDirection: "row",
@@ -144,10 +139,9 @@ const styles = StyleSheet.create({
     paddingVertical: tokens.spacing[24],
     paddingHorizontal: tokens.spacing["side-margin"],
   },
-  profileText: { flex: 1, gap: tokens.spacing[8] },
+  profileText: { flex: 1, gap: tokens.spacing[2] },
   content: {
     gap: tokens.spacing[16],
-    paddingTop: tokens.spacing[16],
     paddingHorizontal: tokens.spacing["side-margin"],
   },
   wageCard: {
@@ -157,15 +151,11 @@ const styles = StyleSheet.create({
     paddingLeft: tokens.spacing[20],
     borderRadius: tokens.radius[24],
     overflow: "hidden",
-    backgroundColor: tokens.palette["gray-900"],
+    backgroundColor: tokens.palette["common-white"],
+    // Figma: 흰 카드 위에 #A18EFF를 18%에서 12%로 덮는다 (2E = 18%, 1F = 12%)
+    experimental_backgroundImage: "linear-gradient(180deg, #A18EFF2E 0%, #A18EFF1F 100%)",
   },
   wageRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   wageText: { gap: tokens.spacing[8] },
   wageValue: { gap: tokens.spacing[4] },
-  change: {
-    paddingVertical: tokens.spacing[8],
-    paddingHorizontal: 14,
-    borderRadius: 40,
-    backgroundColor: tokens.palette["primary-700"],
-  },
 });

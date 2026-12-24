@@ -1,4 +1,4 @@
-import { costOf, formatDuration, formatNumber } from "@team2/shared";
+import { costOf, formatDuration, formatWon } from "@team2/shared";
 import { requireOptionalNativeModule } from "expo";
 import * as Device from "expo-device";
 import * as Linking from "expo-linking";
@@ -8,7 +8,7 @@ import {
   measureStart,
   minutesFromEventName,
   notifyThresholds,
-  QUIET_END_HOUR,
+  startOfDay,
   thresholdEventName,
   usageThresholds,
 } from "@/features/screen-time/schedule";
@@ -90,7 +90,7 @@ export function appsFromSelection(selection: string): TrackedApp[] {
   }));
 }
 
-/** 앱별 오늘 유효 사용 시간 (분). 고른 요일이 아니거나 쉬는 시간이면 0 (C.1) */
+/** 앱별 오늘 유효 사용 시간 (분) */
 export function getTodayUsage(
   apps: TrackedApp[],
   limits: Record<string, AppLimit>,
@@ -98,8 +98,7 @@ export function getTodayUsage(
 ): Record<string, number> {
   const starts = apps.flatMap((app) => {
     const limit = limits[app.id];
-    const start = limit ? measureStart(limit, now) : null;
-    return start ? [{ id: app.id, start }] : [];
+    return limit ? [{ id: app.id, start: measureStart(limit, now) }] : [];
   });
   const usage: Record<string, number> = Object.fromEntries(apps.map((app) => [app.id, 0]));
 
@@ -121,6 +120,38 @@ export function getTodayUsage(
     }
   }
   return usage;
+}
+
+/**
+ * 어제 같은 시각까지의 사용 시간 (분). 어제 기록이 없으면 null (1.1.4).
+ * iOS는 이벤트가 오늘 것으로 덮여 어제 기록이 남지 않는다.
+ */
+export function getYesterdayUsage(
+  apps: TrackedApp[],
+  limits: Record<string, AppLimit>,
+  now = new Date(),
+): number | null {
+  if (screenTimeMode !== "android" || !PauzScreenTime) return null;
+  const until = new Date(now);
+  until.setDate(until.getDate() - 1);
+  const dayStart = startOfDay(now, 1).getTime();
+  const targets = apps.flatMap((app) => {
+    const limit = limits[app.id];
+    const from = limit ? Math.max(dayStart, limit.registeredAt) : Number.POSITIVE_INFINITY;
+    return from < until.getTime() ? [{ id: app.id, from }] : [];
+  });
+  if (targets.length === 0) return null;
+  const ids = targets.map((target) => target.id);
+  // 네이티브는 "그때부터 지금까지"만 잴 수 있어, 두 구간의 차이로 어제 같은 시각까지를 구한다
+  const sinceStart = PauzScreenTime.getUsageMinutes(
+    ids,
+    targets.map((target) => target.from),
+  );
+  const sinceUntil = PauzScreenTime.getUsageMinutes(
+    ids,
+    ids.map(() => until.getTime()),
+  );
+  return ids.reduce((sum, id) => sum + (sinceStart[id] ?? 0) - (sinceUntil[id] ?? 0), 0);
 }
 
 type MonitoringInput = {
@@ -149,7 +180,7 @@ function configureMissionNotification(
         type: "sendNotification",
         neverTriggerBefore,
         payload: {
-          title: `-${formatNumber(costOf(minutes, hourlyWage))}₩`,
+          title: formatWon(costOf(minutes, hourlyWage), { signed: true }),
           // iOS는 앱 이름을 알 수 없어 넣지 않는다
           body: `${formatDuration(minutes)} · ${message}`,
           sound: "default",
@@ -161,14 +192,14 @@ function configureMissionNotification(
   });
 }
 
-/** 4.1 알림 주기 감시를 지금 설정에 맞춘다. 앱별 알림 OFF·삭제된 앱은 감시하지 않는다 */
+/** 4.1 알림 주기 감시를 지금 설정에 맞춘다. 등록 해제한 앱은 감시하지 않는다 */
 export async function syncMonitoring({ apps, limits, hourlyWage, message }: MonitoringInput) {
   if (getAuthorization() !== "granted") {
     // 사용 정보 접근을 끄면 감시 서비스는 아무것도 못 읽으면서 상태 알림만 남는다
     if (screenTimeMode === "android") PauzScreenTime?.stopMonitoring();
     return;
   }
-  const watched = apps.filter((app) => limits[app.id]?.enabled);
+  const watched = apps.filter((app) => limits[app.id]);
 
   if (screenTimeMode === "android" && PauzScreenTime) {
     if (watched.length === 0) {
@@ -187,8 +218,7 @@ export async function syncMonitoring({ apps, limits, hourlyWage, message }: Moni
             id: app.id,
             name: app.name,
             intervalMinutes: limit.intervalMinutes,
-            quietHours: limit.quietHours,
-            days: limit.days,
+            registeredAt: limit.registeredAt,
             url: Linking.createURL("/mission/start", { queryParams: { app: app.id } }),
           };
         }),
@@ -203,7 +233,7 @@ export async function syncMonitoring({ apps, limits, hourlyWage, message }: Moni
   const signature = JSON.stringify([
     hourlyWage,
     message,
-    watched.map((app) => [app.id, app.selection, limits[app.id]]),
+    watched.map((app) => [app.id, app.selection, limits[app.id]?.intervalMinutes]),
   ]);
   const running = new Set(ios.getActivities());
   const allRunning = watched.every((app) => !app.selection || running.has(activityName(app.id)));
@@ -230,7 +260,7 @@ export async function syncMonitoring({ apps, limits, hourlyWage, message }: Moni
     await ios.startMonitoring(
       name,
       {
-        intervalStart: { hour: limit.quietHours ? QUIET_END_HOUR : 0, minute: 0 },
+        intervalStart: { hour: 0, minute: 0 },
         intervalEnd: { hour: 23, minute: 59 },
         repeats: true,
       },

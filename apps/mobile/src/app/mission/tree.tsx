@@ -5,7 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MissionShell, useMissionStage } from "@/features/mission/MissionShell";
-import { MissionDim, MissionGuide, MissionProgress } from "@/features/mission/missions/MissionHud";
+import { MissionGuide, MissionProgress } from "@/features/mission/missions/MissionHud";
 import { useFrameLoop, vibrate } from "@/features/mission/missions/skia";
 import { TREE_GOAL, TreeGame } from "@/features/mission/missions/treeGame";
 import { useSounds } from "@/features/mission/missions/useSounds";
@@ -28,14 +28,14 @@ const COMPLETION_BODY = 32 + 20 + 12 + 52;
 /** 트리 꾸미기 (핸드오프 tree.html): 오너먼트를 위로 튕겨 5개를 걸면 트리가 밝아지고 손글씨가 써진다 */
 export default function TreeScreen() {
   return (
-    <MissionShell>
+    <MissionShell type="tree">
       <Tree />
     </MissionShell>
   );
 }
 
 function Tree() {
-  const { started, complete, navHeight } = useMissionStage();
+  const { done, complete, navHeight } = useMissionStage();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const sounds = useSounds(SOUNDS);
@@ -101,8 +101,8 @@ function Tree() {
         const { width, height } = e.nativeEvent.layout;
         setSize({ width, height });
       }}
-      onStartShouldSetResponder={() => started}
-      onMoveShouldSetResponder={() => started}
+      onStartShouldSetResponder={() => !done}
+      onMoveShouldSetResponder={() => !done}
       onResponderGrant={(e) => game.down(e.nativeEvent.pageX, e.nativeEvent.pageY)}
       onResponderMove={(e) => game.moveTo(e.nativeEvent.pageX, e.nativeEvent.pageY)}
       onResponderRelease={(e) => game.up(e.nativeEvent.pageX, e.nativeEvent.pageY)}
@@ -117,7 +117,6 @@ function Tree() {
         visible={!thrown}
         shade={false}
       />
-      <MissionDim tone="bottom" />
     </View>
   );
 }

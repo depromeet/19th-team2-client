@@ -115,36 +115,7 @@ export function MissionProgress({ count, total, tone, visible = true }: MissionP
   );
 }
 
-type MissionDimProps = {
-  /** 뽁뽁이·고양이는 화면 전체를 살짝, 트리는 아래만 짙게 덮는다 */
-  tone: "full" | "bottom";
-};
-
-/** 미션을 마치면 완료 영역 뒤를 어둡게 덮고 입력을 막는다 (핸드오프 .pz_dim) */
-export function MissionDim({ tone }: MissionDimProps) {
-  const { done } = useMissionStage();
-  const opacity = useSharedValue(0);
-  useEffect(() => {
-    if (done) opacity.value = withTiming(1, { duration: tone === "full" ? 1000 : 1200 });
-  }, [done, tone, opacity]);
-  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
-  return (
-    <Animated.View
-      pointerEvents={done ? "auto" : "none"}
-      style={[StyleSheet.absoluteFill, tone === "full" ? styles.dimFull : styles.dimBottom, style]}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
-  dimFull: {
-    experimental_backgroundImage:
-      "linear-gradient(0deg, rgba(10,10,11,0.9) 0%, rgba(10,10,11,0.62) 28%, rgba(10,10,11,0.3) 58%, rgba(10,10,11,0.18) 100%)",
-  },
-  dimBottom: {
-    experimental_backgroundImage:
-      "linear-gradient(0deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.35) 16%, rgba(0,0,0,0) 30%)",
-  },
   guide: {
     position: "absolute",
     left: 0,
