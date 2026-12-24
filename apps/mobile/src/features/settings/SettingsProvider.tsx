@@ -27,7 +27,7 @@ import type { UsageRecord } from "@/features/settings/dayCost";
 export type AppLimit = {
   /** 미션 알림 주기 (분) */
   intervalMinutes: number;
-  /** 등록한 시각 (ms). 이때부터 사용 시간을 잰다 */
+  /** 등록한 시각 (ms). 목록 순서와 어제 비교에 쓴다. 사용 시간은 등록 전이라도 자정부터 잰다 */
   registeredAt: number;
 };
 
@@ -245,13 +245,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       registerApps: (picked) => {
         const added = Object.fromEntries(picked.map((app) => [app.id, app]));
         const registeredAt = Date.now();
-        // iOS는 다시 고른 앱에 새 키를 주고, 등록 전에 쓴 시간까지 함께 잰다. 남겨 둔 기록과 두 번 더해지지 않게 지운다
+        // 등록하면 오늘 자정부터 쓴 시간을 모두 잰다. 해제할 때 남겨 둔 기록과 두 번 더해지지 않게 지운다.
+        // iOS는 다시 고른 앱에 새 키를 줘서 선택 값으로 같은 앱을 찾는다
         const selections = new Set(picked.flatMap((app) => app.selection ?? []));
         setRecords((prev) => ({
           ...prev,
           removed: Object.fromEntries(
             Object.entries(prev.removed).filter(
-              ([id]) => !selections.has(apps[id]?.selection ?? ""),
+              ([id]) => !added[id] && !selections.has(apps[id]?.selection ?? ""),
             ),
           ),
         }));

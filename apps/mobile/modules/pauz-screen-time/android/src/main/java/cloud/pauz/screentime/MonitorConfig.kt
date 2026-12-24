@@ -11,8 +11,8 @@ data class MonitoredApp(
   val id: String,
   val name: String,
   val intervalMinutes: Int,
-  /** 등록한 시각 (ms). 이때부터 사용 시간을 잰다 */
-  val registeredAt: Long,
+  /** 앱을 등록하거나 알림 주기를 바꾼 시각 (ms). 그 전에 이미 지난 알림은 보내지 않는다 */
+  val intervalSetAt: Long,
   val url: String,
 )
 
@@ -25,12 +25,22 @@ data class MonitorConfig(
   companion object {
     private const val PREFS = "pauz_screen_time"
     private const val KEY_CONFIG = "config"
+    private const val KEY_INTERVAL_SET_AT = "intervalSetAt"
 
     fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun save(context: Context, json: String) {
-      JSONObject(json) // 잘못된 값은 여기서 바로 실패시킨다
-      prefs(context).edit().putString(KEY_CONFIG, json).apply()
+      val config = JSONObject(json) // 잘못된 값은 여기서 바로 실패시킨다
+      val before = load(context)?.apps.orEmpty().associateBy { it.id }
+      val apps = config.getJSONArray("apps")
+      for (i in 0 until apps.length()) {
+        val app = apps.getJSONObject(i)
+        // 앱으로 돌아올 때마다 같은 설정이 다시 오므로, 새 앱이거나 주기가 바뀐 때만 시각을 새로 적는다
+        val same = before[app.getString("id")]
+          ?.takeIf { it.intervalMinutes == app.getInt("intervalMinutes") }
+        app.put(KEY_INTERVAL_SET_AT, same?.intervalSetAt ?: System.currentTimeMillis())
+      }
+      prefs(context).edit().putString(KEY_CONFIG, config.toString()).apply()
     }
 
     fun clear(context: Context) = prefs(context).edit().remove(KEY_CONFIG).apply()
@@ -48,7 +58,7 @@ data class MonitorConfig(
               name = app.getString("name"),
               intervalMinutes = app.getInt("intervalMinutes"),
               // 앱을 업데이트한 직후에는 이전 버전이 저장한 설정일 수 있다
-              registeredAt = app.optLong("registeredAt", 0L),
+              intervalSetAt = app.optLong(KEY_INTERVAL_SET_AT, 0L),
               url = app.getString("url"),
             )
           },
@@ -88,7 +98,4 @@ data class MonitorConfig(
       return "${NumberFormat.getNumberInstance(Locale.KOREA).format(won)}원"
     }
   }
-
-  /** 오늘 이 앱을 재기 시작하는 시각. 오늘 등록한 앱은 등록한 때부터 잰다 */
-  fun startFor(app: MonitoredApp): Long = maxOf(startOfToday(), app.registeredAt)
 }
