@@ -63,14 +63,24 @@ class UsageMonitorService : Service() {
     val power = getSystemService(Context.POWER_SERVICE) as PowerManager
     if (!power.isInteractive) return
     val config = MonitorConfig.load(this) ?: return stopSelf()
-    val starts = config.apps.associate { app -> app.id to config.startFor(app) }
-    val usage = UsageCalculator.foregroundMillis(this, starts)
+    val startOfToday = MonitorConfig.startOfToday()
+    val usage = UsageCalculator.foregroundMillis(this, config.apps.associate { it.id to startOfToday })
+    // 오늘 등록하거나 주기를 바꾼 앱은 그 뒤에 쓴 시간도 재서, 그 전에 이미 지난 알림을 가려낸다
+    val usageSinceSet = UsageCalculator.foregroundMillis(
+      this,
+      config.apps.filter { it.intervalSetAt > startOfToday }.associate { it.id to it.intervalSetAt },
+    )
     val prefs = MonitorConfig.prefs(this)
     val day = MonitorConfig.todayKey()
     for (app in config.apps) {
       if (app.intervalMinutes <= 0) continue
-      val minutes = ((usage[app.id] ?: continue) / 60_000L).toInt()
-      val reachedMinutes = minutes / app.intervalMinutes * app.intervalMinutes
+      val used = usage[app.id] ?: continue
+      val minutes = (used / 60_000L).toInt()
+      // 하루 알림 수는 iOS와 같게 묶는다 (schedule.ts의 MAX_NOTIFICATIONS_PER_DAY)
+      val times = minOf(minutes / app.intervalMinutes, MAX_NOTIFICATIONS_PER_DAY)
+      val reachedMinutes = times * app.intervalMinutes
+      val minutesBeforeSet = usageSinceSet[app.id]?.let { ((used - it) / 60_000L).toInt() } ?: 0
+      if (reachedMinutes <= minutesBeforeSet) continue
       // 횟수가 아니라 마지막으로 알린 사용 시간을 기억해야, 오늘 중간에 알림 주기를 바꿔도 다음 배수에서 알린다
       val key = "notified_minutes_${day}_${app.id}"
       if (reachedMinutes <= prefs.getInt(key, 0)) continue
@@ -92,6 +102,8 @@ class UsageMonitorService : Service() {
       .setContentText(fill(config.body))
       .setAutoCancel(true)
       .setCategory(Notification.CATEGORY_REMINDER)
+      // 그룹이 없으면 시스템이 상태 알림과 한데 묶고, 묶음을 누르면 미션이 아니라 앱만 열린다
+      .setGroup("pauz-mission-${app.id}")
       .setContentIntent(
         PendingIntent.getActivity(
           this,
@@ -112,6 +124,7 @@ class UsageMonitorService : Service() {
 
   companion object {
     private const val CHECK_EVERY_MS = 30_000L
+    private const val MAX_NOTIFICATIONS_PER_DAY = 48
     private const val STATUS_ID = 7301
     private const val CHANNEL_STATUS = "pauz-usage-status"
     private const val CHANNEL_MISSION = "pauz-mission"
