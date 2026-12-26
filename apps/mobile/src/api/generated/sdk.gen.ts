@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CompleteAvatarUploadData, CompleteAvatarUploadResponses, CreateAppRestrictionData, CreateAppRestrictionResponses, CreateAvatarUploadData, CreateAvatarUploadResponses, CreateProfileData, CreateProfileErrors, CreateProfileResponses, DeleteAppRestrictionData, DeleteAppRestrictionResponses, GetActivityCountsData, GetActivityCountsResponses, GetMissionSettingsData, GetMissionSettingsResponses, GetProfileData, GetProfileResponses, ListAppRestrictionsData, ListAppRestrictionsResponses, ListDefaultAvatarsData, ListDefaultAvatarsResponses, ListMissionsData, ListMissionsResponses, LoginWithKakaoData, LoginWithKakaoErrors, LoginWithKakaoResponses, LoginWithTemporaryCodeData, LoginWithTemporaryCodeResponses, LogoutData, LogoutResponses, RecordAppStopAttemptData, RecordAppStopAttemptResponses, RecordMissionAttemptData, RecordMissionAttemptResponses, ReissueTokenData, ReissueTokenResponses, UpdateAppRestrictionData, UpdateAppRestrictionResponses, UpdateMissionSettingData, UpdateMissionSettingResponses, UpdateProfileData, UpdateProfileResponses, WithdrawData, WithdrawErrors, WithdrawResponses } from './types.gen';
+import type { CompleteAvatarUploadData, CompleteAvatarUploadResponses, CreateAppRestrictionData, CreateAppRestrictionResponses, CreateAvatarUploadData, CreateAvatarUploadResponses, CreateProfileData, CreateProfileErrors, CreateProfileResponses, DeleteAppRestrictionData, DeleteAppRestrictionResponses, GetActivityCountsData, GetActivityCountsResponses, GetMissionSettingsData, GetMissionSettingsResponses, GetProfileData, GetProfileResponses, ListAppRestrictionsData, ListAppRestrictionsResponses, ListDefaultAvatarsData, ListDefaultAvatarsResponses, ListMissionsData, ListMissionsResponses, LoginWithAppleData, LoginWithAppleErrors, LoginWithAppleResponses, LoginWithKakaoData, LoginWithKakaoErrors, LoginWithKakaoResponses, LoginWithTemporaryCodeData, LoginWithTemporaryCodeResponses, LogoutData, LogoutResponses, RecordAppStopAttemptData, RecordAppStopAttemptResponses, RecordMissionAttemptData, RecordMissionAttemptResponses, ReissueTokenData, ReissueTokenResponses, UpdateAppRestrictionData, UpdateAppRestrictionResponses, UpdateMissionSettingData, UpdateMissionSettingResponses, UpdateProfileData, UpdateProfileResponses, WithdrawData, WithdrawErrors, WithdrawResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -263,4 +263,18 @@ export const listDefaultAvatars = <ThrowOnError extends boolean = false>(options
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/profile-avatars',
     ...options
+});
+
+/**
+ * Apple 로그인
+ *
+ * Apple 로그인으로 받은 identityToken 과 authorizationCode 로 로그인하고 우리 서버의 access · refresh token 을 받습니다. 처음 로그인하면 계정을 만들고, hasProfile 이 false 면 POST /api/v1/me/profile 로 가입을 마칩니다.
+ */
+export const loginWithApple = <ThrowOnError extends boolean = false>(options: Options<LoginWithAppleData, ThrowOnError>) => (options.client ?? client).post<LoginWithAppleResponses, LoginWithAppleErrors, ThrowOnError>({
+    url: '/api/v1/auth/login/apple',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });

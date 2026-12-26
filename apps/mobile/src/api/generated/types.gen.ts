@@ -51,10 +51,10 @@ export type ApiResponseAvatarUploadResponse = {
     timestamp: string;
 };
 
-export type ApiResponseKakaoLoginResponse = {
+export type ApiResponseSocialLoginResponse = {
     code: string;
     message: string;
-    result?: KakaoLoginResponse | null;
+    result?: SocialLoginResponse | null;
     success: boolean;
     timestamp: string;
 };
@@ -211,7 +211,7 @@ export type KakaoLoginRequest = {
     kakaoAccessToken: string;
 };
 
-export type KakaoLoginResponse = {
+export type SocialLoginResponse = {
     accessToken: string;
     accessTokenExpiresAt: string;
     /**
@@ -230,6 +230,10 @@ export type MemberProfileResponse = {
     avatarUrlExpiresAt?: string | null;
     hourlyRateKrw: number;
     nickname: string;
+    /**
+     * 프로필 최초 생성일시 (UTC)
+     */
+    createdAt: string;
 };
 
 export type MissionAttempt = {
@@ -285,6 +289,17 @@ export type UpdateMissionSettingRequest = {
     enabled?: boolean;
 };
 
+export type AppleLoginRequest = {
+    /**
+     * Apple 로그인으로 받은 authorizationCode (5분 · 1회용)
+     */
+    authorizationCode: string;
+    /**
+     * Apple 로그인으로 받은 identityToken (JWT)
+     */
+    identityToken: string;
+};
+
 export type LoginWithKakaoData = {
     body: KakaoLoginRequest;
     path?: never;
@@ -309,7 +324,7 @@ export type LoginWithKakaoResponses = {
     /**
      * OK
      */
-    200: ApiResponseKakaoLoginResponse;
+    200: ApiResponseSocialLoginResponse;
 };
 
 export type LoginWithKakaoResponse = LoginWithKakaoResponses[keyof LoginWithKakaoResponses];
@@ -680,3 +695,32 @@ export type ListDefaultAvatarsResponses = {
 };
 
 export type ListDefaultAvatarsResponse = ListDefaultAvatarsResponses[keyof ListDefaultAvatarsResponses];
+
+export type LoginWithAppleData = {
+    body: AppleLoginRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/login/apple';
+};
+
+export type LoginWithAppleErrors = {
+    /**
+     * identityToken 검증 실패 (AUTH_APPLE_INVALID_TOKEN), 만료 · 사용한 code (AUTH_APPLE_INVALID_CODE)
+     */
+    401: ErrorResponse;
+    /**
+     * Apple 서버 응답 실패 · 시간 초과 (AUTH_APPLE_UNAVAILABLE)
+     */
+    502: ErrorResponse;
+};
+
+export type LoginWithAppleError = LoginWithAppleErrors[keyof LoginWithAppleErrors];
+
+export type LoginWithAppleResponses = {
+    /**
+     * OK
+     */
+    200: ApiResponseSocialLoginResponse;
+};
+
+export type LoginWithAppleResponse = LoginWithAppleResponses[keyof LoginWithAppleResponses];

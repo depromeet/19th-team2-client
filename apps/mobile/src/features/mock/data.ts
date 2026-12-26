@@ -157,6 +157,4 @@ export const missionTypes = Object.keys(missions) as MissionType[];
 
 export const profile = {
   nickname: "그만바",
-  provider: "카카오",
-  daysTogether: 23,
 };

@@ -13,7 +13,7 @@ import { PressableScale } from "@/components/PressableScale";
 import { TAB_BAR_HEIGHT } from "@/components/TabBar";
 import { Toast, useToast } from "@/components/Toast";
 import { Toggle } from "@/components/Toggle";
-import { profile } from "@/features/mock/data";
+import { useAccountSummary } from "@/features/my/accountSummary";
 import { CONTACT_EMAIL } from "@/features/my/legal";
 import { ProfileAvatar } from "@/features/my/ProfileAvatar";
 import { SignOutSheet } from "@/features/my/SignOutSheet";
@@ -26,6 +26,7 @@ const INQUIRY_URL = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("[Pauz
 /** 3.1 마이페이지 메인 */
 export default function MyScreen() {
   const { nickname, hourlyWage, liveActivity, setLiveActivity } = useSettings();
+  const { provider, together } = useAccountSummary();
   const shownWage = useCountUp(hourlyWage);
   const [signingOut, setSigningOut] = useState(false);
   const toast = useToast();
@@ -53,9 +54,11 @@ export default function MyScreen() {
               <Text variant="sub2_m_20" color="gray-700">
                 {`${nickname}님`}
               </Text>
-              <Text variant="body3_r_14" color="gray-500">
-                {`${profile.provider} · 함께한 지 ${profile.daysTogether}일째`}
-              </Text>
+              {(provider || together) && (
+                <Text variant="body3_r_14" color="gray-500">
+                  {[provider, together].filter(Boolean).join(" · ")}
+                </Text>
+              )}
             </View>
             <Icon name="chevron-right" color="gray-500" />
           </PressableScale>
