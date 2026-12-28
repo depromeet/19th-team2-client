@@ -33,6 +33,11 @@
       "environment": "production",
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://api.pauz.cloud"
+      },
+      "android": {
+        "env": {
+          "GRADLE_OPTS": "-Dorg.gradle.jvmargs=\"-XX:MaxMetaspaceSize=1g -Xmx4g -Dfile.encoding=UTF-8\" -Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false"
+        }
       }
     }
   },
