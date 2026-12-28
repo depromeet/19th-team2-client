@@ -35,6 +35,7 @@ pauz(`apps/mobile`)를 App Store·Google Play에 올릴 때 미리 알아야 할
 - 계정 비밀번호·2단계 인증을 공유하지 않는다. App Store Connect·Play Console에서 팀원을 **역할(Admin / Developer / App Manager 등)로 초대**한다.
 - 서명 키·인증서·API 키는 EAS(`eas credentials`)에 맡기고, 개인 PC나 레포에 두지 않는다. `.env*`는 커밋 금지 (AGENTS.md).
 - `APPLE_TEAM_ID`, `KAKAO_NATIVE_APP_KEY`는 `app.config.ts`가 환경 변수로 읽는다. 배포 빌드는 EAS 환경 변수(Secret)로 넣는다.
+- GA(Firebase) 설정 파일은 EAS 파일 환경 변수 `GOOGLE_SERVICES_PLIST`, `GOOGLE_SERVICES_JSON`으로 넣는다. 둘 중 하나라도 없으면 GA 없이 빌드된다.
 
 ### 식별자는 한 번 정하면 못 바꾼다
 
@@ -108,7 +109,7 @@ pauz(`apps/mobile`)를 App Store·Google Play에 올릴 때 미리 알아야 할
 **빌드**
 
 - [ ] `pnpm check` 통과, CI `mobile` 잡(`expo-doctor` + export) 통과
-- [ ] `eas build --profile production`에 EAS 환경 변수(`APPLE_TEAM_ID`, `KAKAO_NATIVE_APP_KEY`) 설정
+- [ ] `eas build --profile production`에 EAS 환경 변수(`APPLE_TEAM_ID`, `KAKAO_NATIVE_APP_KEY`, `GOOGLE_SERVICES_PLIST`, `GOOGLE_SERVICES_JSON`) 설정
 - [ ] mock 데이터·개발용 기능이 배포 빌드에 노출되지 않음
 - [ ] Android에서 Apple 로그인 버튼 숨김
 

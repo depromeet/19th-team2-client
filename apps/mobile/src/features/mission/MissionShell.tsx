@@ -7,6 +7,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -16,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/ActionButton";
 import { BottomSheet } from "@/components/BottomSheet";
 import { PressableScale } from "@/components/PressableScale";
+import { missionInfo, type SheetName, track, trackScreen } from "@/features/analytics/analytics";
 import { CameraDialog } from "@/features/mission/CameraDialog";
 import { ensureCamera } from "@/features/mission/cameraPermission";
 import { MissionErrorBoundary } from "@/features/mission/MissionErrorBoundary";
@@ -130,6 +132,49 @@ export function MissionShell({ type, children }: MissionShellProps) {
   const interval = (appId ? limits[appId]?.intervalMinutes : undefined) ?? 60;
   const nextCost = appCost + costOf(interval, hourlyWage);
 
+  const info = useMemo(() => missionInfo(type, preview), [type, preview]);
+  const click = (sheet_name: SheetName, button_name: string) =>
+    track("button_click", { sheet_name, button_name, ...info }, "mission_progress");
+
+  // GA에 시작·완료·중단을 한 번씩만 남기기 위한 진행 상태
+  const phase = useRef<"intro" | "playing" | "done" | "failed">("intro");
+  const trackFailure = () => {
+    if (phase.current === "failed") return;
+    phase.current = "failed";
+    track("app_error", { error_type: "mission_load_failed", ...info }, "mission_progress");
+  };
+
+  useEffect(() => {
+    if (!started) return;
+    if (attempt === 0) trackScreen("mission_progress");
+    // 그리다 실패했으면 이 effect보다 먼저 failed가 되어 있다
+    if (phase.current === "failed") return;
+    phase.current = "playing";
+    track("mission_start", info, "mission_progress");
+  }, [started, attempt, info]);
+
+  // 닫기·뒤로가기뿐 아니라 다른 화면으로 밀려나 사라질 때도 중단으로 남긴다
+  useEffect(
+    () => () => {
+      if (phase.current === "playing") track("mission_exit", info, "mission_progress");
+    },
+    [info],
+  );
+
+  const shownSheet = !focused
+    ? null
+    : !started
+      ? "mission_intro"
+      : ending
+        ? "mission_result"
+        : failed
+          ? "mission_load_error"
+          : null;
+  useEffect(() => {
+    if (!shownSheet) return;
+    track("bottom_sheet_view", { sheet_name: shownSheet, ...info }, "mission_progress");
+  }, [shownSheet, info]);
+
   // 닫히는 동안 한 번 더 누르면 기록과 뒤로가기가 두 번 되므로 처음 한 번만 받는다
   const left = useRef(false);
   const leave = useCallback(
@@ -166,9 +211,10 @@ export function MissionShell({ type, children }: MissionShellProps) {
   }, [done, focused, preview, leave]);
 
   const start = async () => {
+    click("mission_intro", "start");
     if (type === "v") {
       // 처음 뜬 팝업에서 거부하면 시작 안내에 그대로 머문다
-      const camera = await ensureCamera();
+      const camera = await ensureCamera("mission_progress");
       if (camera === "blocked") setCameraBlocked(true);
       if (camera !== "granted") return;
     }
@@ -177,15 +223,28 @@ export function MissionShell({ type, children }: MissionShellProps) {
   };
   const change = () => openMission(pickMission(type), { app: appId, replace: true });
   const unavailable = () => {
+    trackFailure();
     if (preview) setFailed(true);
     else change();
   };
   const retry = () => {
+    click("mission_load_error", "retry");
+    phase.current = "intro";
     setFailed(false);
     setAttempt((n) => n + 1);
   };
 
-  const complete = useCallback(() => setDone(true), []);
+  const complete = useCallback(() => {
+    if (phase.current === "playing") {
+      phase.current = "done";
+      track("mission_complete", info, "mission_progress");
+    }
+    setDone(true);
+  }, [info]);
+  const closeSheet = (sheet: SheetName) => {
+    click(sheet, "close");
+    leave(false);
+  };
   const stage: MissionStage = { done, complete, unavailable, navHeight };
 
   return (
@@ -193,7 +252,13 @@ export function MissionShell({ type, children }: MissionShellProps) {
       {started ? (
         <MissionStageContext value={stage}>
           <View style={StyleSheet.absoluteFill}>
-            <MissionErrorBoundary key={attempt} onError={() => setFailed(true)}>
+            <MissionErrorBoundary
+              key={attempt}
+              onError={() => {
+                trackFailure();
+                setFailed(true);
+              }}
+            >
               {children}
             </MissionErrorBoundary>
           </View>
@@ -223,10 +288,15 @@ export function MissionShell({ type, children }: MissionShellProps) {
       {/* 2.2.1 미션 시작 안내 */}
       <BottomSheet
         visible={!started && focused}
-        onClose={() => leave(false)}
+        onClose={() => closeSheet("mission_intro")}
         actions={
           <>
-            <ActionButton label="닫기" type="secondary" flex onPress={() => leave(false)} />
+            <ActionButton
+              label="닫기"
+              type="secondary"
+              flex
+              onPress={() => closeSheet("mission_intro")}
+            />
             <ActionButton label="시작하기" flex onPress={start} />
           </>
         }
@@ -247,24 +317,50 @@ export function MissionShell({ type, children }: MissionShellProps) {
               </Text>
             ))}
           </View>
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={change} style={styles.change}>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => {
+              click("mission_intro", "change_mission");
+              change();
+            }}
+            style={styles.change}
+          >
             <Text variant="body1_m_14" color="gray-500" align="center">
               미션 바꾸기
             </Text>
           </Pressable>
-          <CameraDialog visible={cameraBlocked} onClose={() => setCameraBlocked(false)} />
+          <CameraDialog
+            visible={cameraBlocked}
+            onClose={() => setCameraBlocked(false)}
+            screen="mission_progress"
+            mission={info}
+          />
         </View>
       </BottomSheet>
 
       {/* 2.3.1 미션 종료 및 앱 사용 선택 */}
       <BottomSheet
         visible={ending && focused}
-        onClose={() => leave(false)}
+        onClose={() => closeSheet("mission_result")}
         stacked
         actions={
           <>
-            <ActionButton label={`${appName} 그만하기`} onPress={() => leave(true)} />
-            <ActionButton label="계속 사용하기" type="secondary" onPress={() => leave(false)} />
+            <ActionButton
+              label={`${appName} 그만하기`}
+              onPress={() => {
+                click("mission_result", "stop");
+                leave(true);
+              }}
+            />
+            <ActionButton
+              label="계속 사용하기"
+              type="secondary"
+              onPress={() => {
+                click("mission_result", "continue");
+                leave(false);
+              }}
+            />
           </>
         }
       >
@@ -281,10 +377,15 @@ export function MissionShell({ type, children }: MissionShellProps) {
       {/* 2.2.3 미션 불러오기 실패 */}
       <BottomSheet
         visible={failed && focused}
-        onClose={() => leave(false)}
+        onClose={() => closeSheet("mission_load_error")}
         actions={
           <>
-            <ActionButton label="닫기" type="alpha" flex onPress={() => leave(false)} />
+            <ActionButton
+              label="닫기"
+              type="alpha"
+              flex
+              onPress={() => closeSheet("mission_load_error")}
+            />
             <ActionButton
               label="다시 시도"
               icon={<Icon name="arrows" size={20} color="primary-50" />}

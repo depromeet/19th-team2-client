@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
+import { track } from "@/features/analytics/analytics";
 import {
   getAuthorization,
   requestAuthorization,
@@ -13,6 +14,8 @@ const CHECK_DELAY_MS = 800;
 let allowed: boolean | null = screenTimeMode === "mock" ? true : null;
 // 권한 안내를 "나중에"로 닫았으면 앱을 다시 켤 때까지 또 띄우지 않는다
 let postponed = false;
+// Android 설정 화면으로 보냈는지. 돌아와서 확인한 결과를 한 번만 기록한다
+let waitingResult = false;
 const listeners = new Set<() => void>();
 
 const notify = () => {
@@ -25,6 +28,12 @@ const check = () => {
   notify();
 };
 
+const trackResult = () =>
+  track("permission_result", {
+    permission_type: "screen_time",
+    result: allowed ? "granted" : "denied",
+  });
+
 export function postponeAccess() {
   postponed = true;
   notify();
@@ -35,6 +44,8 @@ export async function requestAccess(): Promise<boolean> {
   if (screenTimeMode === "mock") return true;
   await requestAuthorization();
   check();
+  if (screenTimeMode === "ios") trackResult();
+  else waitingResult = true;
   return allowed === true;
 }
 
@@ -52,7 +63,11 @@ export function useScreenTimeAccess() {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active") return;
       clearTimeout(timer);
-      timer = setTimeout(check, CHECK_DELAY_MS);
+      timer = setTimeout(() => {
+        check();
+        if (waitingResult) trackResult();
+        waitingResult = false;
+      }, CHECK_DELAY_MS);
     });
     return () => {
       clearTimeout(timer);

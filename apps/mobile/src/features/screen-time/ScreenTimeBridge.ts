@@ -53,7 +53,7 @@ export function useMissionNotificationTap() {
       if (identifier === handled) return;
       handled = identifier;
       Notifications.clearLastNotificationResponseAsync().catch(() => {});
-      router.push({ pathname: "/mission/start", params: { app: data.appId } });
+      router.push({ pathname: "/mission/start", params: { app: data.appId, nid: identifier } });
     };
     Notifications.getLastNotificationResponseAsync().then(open);
     const subscription = Notifications.addNotificationResponseReceivedListener(open);

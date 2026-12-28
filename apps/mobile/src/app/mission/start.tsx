@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
+import { track } from "@/features/analytics/analytics";
 import { openMission, pickMission } from "@/features/mission/MissionShell";
 import { isOnboarded } from "@/features/onboarding/onboardingState";
 import { useSettings } from "@/features/settings/SettingsProvider";
@@ -9,8 +10,17 @@ import { useSettings } from "@/features/settings/SettingsProvider";
  * 전체 미션 중 직전에 한 것을 뺀 하나를 골라 이 자리를 바꾼다 (2.1.3).
  */
 export default function MissionStartScreen() {
-  const { app } = useLocalSearchParams<{ app?: string }>();
+  // nid: 알림 번호. 보낸 기록과 이어 보는 데만 쓴다 (GA notification_id)
+  const { app, nid } = useLocalSearchParams<{ app?: string; nid?: string }>();
   const { loaded, lastMission } = useSettings();
+
+  useEffect(() => {
+    track(
+      "mission_notification_open",
+      { notification_type: "mission", ...(nid ? { notification_id: nid } : {}) },
+      null,
+    );
+  }, [nid]);
 
   useEffect(() => {
     if (!loaded) return;

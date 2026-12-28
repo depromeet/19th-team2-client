@@ -10,6 +10,7 @@ import { DetailNav } from "@/components/DetailNav";
 import { enterStagger, fadeIn } from "@/components/motion";
 import { Screen } from "@/components/Screen";
 import { Toast, useToast } from "@/components/Toast";
+import { track } from "@/features/analytics/analytics";
 import { completeSignUp, hasSession } from "@/features/auth/session";
 import { backTo } from "@/features/onboarding/OnboardingHeader";
 import { markOnboarded, rememberStep } from "@/features/onboarding/onboardingState";
@@ -30,6 +31,7 @@ export default function DoneScreen() {
 
   const start = async () => {
     if (pending) return;
+    track("button_click", { button_name: "start" });
     setPending(true);
     try {
       // 저장이 안 된 채 넘어가면 앱을 다시 켰을 때 고른 앱이 사라진다
@@ -49,7 +51,9 @@ export default function DoneScreen() {
       // 표시를 못 남기면 다음 실행 때 온보딩을 한 번 더 지날 뿐이라 실패해도 넘어간다
       await markOnboarded().catch(() => {});
       router.replace("/dashboard");
+      track("onboarding_complete", {});
     } catch {
+      track("app_error", { error_type: "onboarding_save_failed" });
       // 토스트로 알렸다
     } finally {
       setPending(false);

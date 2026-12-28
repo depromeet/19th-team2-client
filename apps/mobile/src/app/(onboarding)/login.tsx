@@ -2,12 +2,14 @@ import { tokens } from "@team2/shared";
 import { Text } from "@team2/ui";
 import { Image } from "expo-image";
 import { Link, router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ApiError } from "@/api/unwrap";
 import { PressableScale } from "@/components/PressableScale";
 import { Screen } from "@/components/Screen";
 import { Toast, useToast } from "@/components/Toast";
+import { trackOnboardingStart } from "@/features/analytics/AnalyticsBridge";
+import { track } from "@/features/analytics/analytics";
 import { appleAvailable, appleSupported } from "@/features/auth/apple";
 import { kakaoAvailable } from "@/features/auth/kakao";
 import { type SignInResult, signInWithApple, signInWithKakao } from "@/features/auth/session";
@@ -36,6 +38,9 @@ export default function LoginScreen() {
   const toast = useToast();
   const { setHourlyWage, connectServer } = useSettings();
   const [pending, setPending] = useState(false);
+  useEffect(() => {
+    trackOnboardingStart();
+  }, []);
   const skip = async () => router.replace(await lastStep());
 
   const login = async (available: boolean, signIn: () => Promise<SignInResult>) => {
@@ -58,7 +63,10 @@ export default function LoginScreen() {
           "[login]",
           error instanceof ApiError ? `${error.status} ${error.code} ${error.message}` : error,
         );
-      if (!isCancelled(error)) toast.show({ icon: "alert", text: "로그인 중 오류가 발생했어요" });
+      if (!isCancelled(error)) {
+        track("app_error", { error_type: "login_failed" });
+        toast.show({ icon: "alert", text: "로그인 중 오류가 발생했어요" });
+      }
     } finally {
       setPending(false);
     }
@@ -82,7 +90,10 @@ export default function LoginScreen() {
             </Text>
             <PressableScale
               accessibilityRole="button"
-              onPress={() => login(kakaoAvailable, signInWithKakao)}
+              onPress={() => {
+                track("button_click", { button_name: "kakao_login" });
+                login(kakaoAvailable, signInWithKakao);
+              }}
               disabled={pending}
               style={[styles.social, { backgroundColor: KAKAO_YELLOW }]}
             >
@@ -94,7 +105,10 @@ export default function LoginScreen() {
             {appleSupported && (
               <PressableScale
                 accessibilityRole="button"
-                onPress={() => login(appleAvailable, signInWithApple)}
+                onPress={() => {
+                  track("button_click", { button_name: "apple_login" });
+                  login(appleAvailable, signInWithApple);
+                }}
                 disabled={pending}
                 style={[styles.social, { backgroundColor: tokens.palette["gray-900"] }]}
               >

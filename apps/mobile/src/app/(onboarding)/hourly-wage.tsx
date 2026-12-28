@@ -6,6 +6,7 @@ import { ActionButton } from "@/components/ActionButton";
 import { PageHeading } from "@/components/PageHeading";
 import { Screen } from "@/components/Screen";
 import { Toast, useToast } from "@/components/Toast";
+import { track } from "@/features/analytics/analytics";
 import { OnboardingHeader } from "@/features/onboarding/OnboardingHeader";
 import { rememberStep } from "@/features/onboarding/onboardingState";
 import { useSettings } from "@/features/settings/SettingsProvider";
@@ -31,11 +32,14 @@ export default function HourlyWageScreen() {
   };
   const next = async () => {
     if (pending) return;
+    track("button_click", { button_name: "next" });
     setPending(true);
     try {
       await save({ hourlyWage: Number(input) });
+      track("setting_save", { setting_name: "hourly_wage" });
       router.push("/done");
     } catch {
+      track("app_error", { error_type: "onboarding_save_failed" });
       toast.show({ icon: "alert", text: "설정값을 저장하지 못했어요" });
     } finally {
       setPending(false);

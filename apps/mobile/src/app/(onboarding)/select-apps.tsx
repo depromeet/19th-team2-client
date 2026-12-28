@@ -13,11 +13,13 @@ import { PressableScale } from "@/components/PressableScale";
 import { Screen } from "@/components/Screen";
 import { SwipeToDelete } from "@/components/SwipeToDelete";
 import { Toast, useToast } from "@/components/Toast";
+import { track } from "@/features/analytics/analytics";
 import { appLabel, removedMessage } from "@/features/app-limit/appLabel";
 import { OnboardingHeader } from "@/features/onboarding/OnboardingHeader";
 import { rememberStep } from "@/features/onboarding/onboardingState";
 import { AppPicker } from "@/features/screen-time/AppPicker";
 import { requestAccess, useScreenTimeAccess } from "@/features/screen-time/access";
+import { screenTimeMode } from "@/features/screen-time/screenTime";
 import type { TrackedApp } from "@/features/screen-time/types";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
@@ -34,11 +36,22 @@ export default function SelectAppsScreen() {
   }, []);
 
   const openPicker = async () => {
+    track("button_click", { button_name: "add_app" });
     if (allowed !== false || (await requestAccess())) setPickerOpen(true);
   };
   const add = (apps: TrackedApp[]) => {
     registerApps(apps);
     setPickerOpen(false);
+  };
+  const next = () => {
+    track("button_click", { button_name: "next" });
+    if (!empty) {
+      track("setting_save", {
+        setting_name: "app_selection",
+        ...(screenTimeMode === "ios" ? {} : { selected_app_count: registeredApps.length }),
+      });
+    }
+    router.push("/hourly-wage");
   };
   const remove = (app: TrackedApp) => {
     removeLimit(app.id);
@@ -49,13 +62,7 @@ export default function SelectAppsScreen() {
     <View style={styles.flex}>
       <Screen
         header={<OnboardingHeader step={1} previous="/permissions" />}
-        footer={
-          <ActionButton
-            label="다음"
-            disabled={empty && allowed !== false}
-            onPress={() => router.push("/hourly-wage")}
-          />
-        }
+        footer={<ActionButton label="다음" disabled={empty && allowed !== false} onPress={next} />}
         scroll
       >
         <PageHeading

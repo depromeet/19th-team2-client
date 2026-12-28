@@ -10,6 +10,7 @@ import { DetailNav } from "@/components/DetailNav";
 import { PressableScale } from "@/components/PressableScale";
 import { Screen } from "@/components/Screen";
 import { Toast, useToast } from "@/components/Toast";
+import { track } from "@/features/analytics/analytics";
 import { IntervalPickerSheet } from "@/features/app-limit/IntervalPickerSheet";
 import type { TrackedApp } from "@/features/screen-time/types";
 import { useSettings } from "@/features/settings/SettingsProvider";
@@ -37,11 +38,17 @@ function Detail({ app, saved }: { app: TrackedApp; saved: number }) {
   const toast = useToast();
 
   const save = () => {
+    track("button_click", { button_name: "save" });
     if (minutes === saved) {
       toast.show({ icon: "alert", text: "변경된 설정이 없어요" });
       return;
     }
     setAlertInterval(app.id, minutes);
+    track("setting_save", {
+      setting_name: "notification_interval",
+      previous_interval_minutes: saved,
+      new_interval_minutes: minutes,
+    });
     router.back();
   };
 
