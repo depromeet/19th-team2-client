@@ -13,7 +13,7 @@ describe("money", () => {
     expect(formatWon(12000)).toBe("12,000원");
     expect(formatWon(4708500, { signed: true })).toBe("-4,708,500원");
     expect(formatWon(0, { signed: true })).toBe("0원");
-    expect(formatNumber(MINIMUM_WAGE)).toBe("10,320");
+    expect(formatNumber(MINIMUM_WAGE)).toBe("10,700");
   });
 
   it("분을 시간·분으로 쓴다", () => {
@@ -25,7 +25,7 @@ describe("money", () => {
 
   it("쓴 시간을 시급으로 바꾼다", () => {
     expect(costOf(75, 12000)).toBe(15000);
-    expect(costOf(30, MINIMUM_WAGE)).toBe(5160);
+    expect(costOf(30, MINIMUM_WAGE)).toBe(5350);
   });
 
   it("하루 사용 시간을 1년 중 화면 속에서 보낸 날로 바꾼다", () => {
