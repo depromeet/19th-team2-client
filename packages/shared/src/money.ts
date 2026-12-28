@@ -1,5 +1,5 @@
-/** 2026년 최저시급 (원). 시급을 직접 입력하지 않으면 이 값으로 계산한다. */
-export const MINIMUM_WAGE = 10_320;
+/** 2027년 최저시급 (원). 시급을 직접 입력하지 않으면 이 값으로 계산한다. */
+export const MINIMUM_WAGE = 10_700;
 
 const withCommas = (n: number) =>
   String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
