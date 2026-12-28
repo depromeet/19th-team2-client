@@ -17,6 +17,7 @@ import { appLabel, removedMessage } from "@/features/app-limit/appLabel";
 import { OnboardingHeader } from "@/features/onboarding/OnboardingHeader";
 import { rememberStep } from "@/features/onboarding/onboardingState";
 import { AppPicker } from "@/features/screen-time/AppPicker";
+import { requestAccess, useScreenTimeAccess } from "@/features/screen-time/access";
 import type { TrackedApp } from "@/features/screen-time/types";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
@@ -25,12 +26,16 @@ export default function SelectAppsScreen() {
   const { registeredApps, registerApps, removeLimit } = useSettings();
   const [pickerOpen, setPickerOpen] = useState(false);
   const toast = useToast();
+  const { allowed } = useScreenTimeAccess();
   const empty = registeredApps.length === 0;
 
   useEffect(() => {
     rememberStep("/select-apps");
   }, []);
 
+  const openPicker = async () => {
+    if (allowed !== false || (await requestAccess())) setPickerOpen(true);
+  };
   const add = (apps: TrackedApp[]) => {
     registerApps(apps);
     setPickerOpen(false);
@@ -45,7 +50,11 @@ export default function SelectAppsScreen() {
       <Screen
         header={<OnboardingHeader step={1} previous="/permissions" />}
         footer={
-          <ActionButton label="다음" disabled={empty} onPress={() => router.push("/hourly-wage")} />
+          <ActionButton
+            label="다음"
+            disabled={empty && allowed !== false}
+            onPress={() => router.push("/hourly-wage")}
+          />
         }
         scroll
       >
@@ -80,11 +89,7 @@ export default function SelectAppsScreen() {
               ))}
             </Animated.View>
           )}
-          <PressableScale
-            accessibilityRole="button"
-            onPress={() => setPickerOpen(true)}
-            style={styles.add}
-          >
+          <PressableScale accessibilityRole="button" onPress={openPicker} style={styles.add}>
             <Icon name="plus" size={20} color="gray-700" />
             <Text variant="body1_m_14" color="gray-700">
               앱 추가하기

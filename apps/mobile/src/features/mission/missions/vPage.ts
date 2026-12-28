@@ -1,7 +1,7 @@
 /**
  * 브이하기 미션 페이지 (핸드오프 v.html). 손 인식(MediaPipe Hands)이 웹용이라 WebView로 띄운다.
  * 수치·문구는 원본과 같고, 신호를 앱으로 보내는 부분만 바꿨다.
- * 손 인식 라이브러리는 jsDelivr에서 불러와 인터넷이 필요하다.
+ * 손 인식 파일은 앱에 들어 있고, 앱이 HandFiles.add로 넣어 주면 시작한다 (handFiles.ts).
  */
 export const vPage = `<!doctype html>
 <html lang="ko">
@@ -197,7 +197,6 @@ export const vPage = `<!doctype html>
         <div id="error" hidden></div>
       </section>
     </main>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
     <script>
       const $ = (id) => document.getElementById(id),
         video = $('video'),
@@ -361,7 +360,7 @@ export const vPage = `<!doctype html>
         try {
           if (!navigator.mediaDevices?.getUserMedia)
             throw Error('카메라를 사용하려면 HTTPS 또는 localhost에서 열어주세요.');
-          if (!window.Hands) throw Error('손 인식 모델을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
+          if (!window.Hands) throw Error('손 인식 모델을 불러오지 못했어요.');
           const camera = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 960 } },
             audio: false,
@@ -375,7 +374,7 @@ export const vPage = `<!doctype html>
           await video.play();
           if (token !== run) return;
           model = new Hands({
-            locateFile: (f) => 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/' + f,
+            locateFile: (f) => HandFiles.url(f),
           });
           model.setOptions({
             maxNumHands: 1,
@@ -436,7 +435,7 @@ export const vPage = `<!doctype html>
       window.addEventListener('pagehide', stop);
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) stop();
-        else if (!completed && !ended) start();
+        else if (window.Hands && !completed && !ended) start();
       });
       MissionBridge.register({
         setMuted() {}, // 소리 없음
@@ -446,7 +445,30 @@ export const vPage = `<!doctype html>
           stop();
         },
       });
-      start();
+      // 앱이 손 인식 파일을 조각내어 보내면 이어 붙여 blob 주소로 만든다
+      window.HandFiles = (() => {
+        const parts = {},
+          urls = {};
+        return {
+          add(name, type, base64, last) {
+            const text = atob(base64),
+              bytes = new Uint8Array(text.length);
+            for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+            (parts[name] ||= []).push(bytes);
+            if (!last) return;
+            urls[name] = URL.createObjectURL(new Blob(parts[name], { type }));
+            delete parts[name];
+            if (name !== 'hands.js') return;
+            const script = document.createElement('script');
+            script.src = urls[name];
+            script.onload = start;
+            script.onerror = () => fail(Error('손 인식 모델을 불러오지 못했어요.'));
+            document.body.appendChild(script);
+          },
+          url: (name) => urls[name] ?? name,
+        };
+      })();
+      window.ReactNativeWebView?.postMessage('ready');
     </script>
   </body>
 </html>

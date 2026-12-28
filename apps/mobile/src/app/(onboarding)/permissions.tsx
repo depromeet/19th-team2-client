@@ -1,7 +1,7 @@
 import { tokens } from "@team2/shared";
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, AppState, StyleSheet, View } from "react-native";
 import { ActionButton } from "@/components/ActionButton";
 import { Dialog } from "@/components/Dialog";
@@ -11,6 +11,7 @@ import { Screen } from "@/components/Screen";
 import { permissionInfo } from "@/features/my/permissions";
 import { OnboardingHeader } from "@/features/onboarding/OnboardingHeader";
 import { rememberStep } from "@/features/onboarding/onboardingState";
+import { postponeAccess } from "@/features/screen-time/access";
 import {
   getAuthorization,
   requestAuthorization,
@@ -45,11 +46,15 @@ async function notificationStatus(): Promise<Status> {
 /**
  * 0.2 권한 설정. "다음"을 누를 때마다 사용 시간 접근(필수) → 알림(선택) 순서로 묻고, 둘 다 정해지면 넘어간다.
  * 알림은 선택이라 거부해도 막지 않는다.
+ * 사용 시간 접근도 "나중에"로 미룰 수 있다. 그러면 앱 선택을 건너뛰고, 홈에서 다시 허용할 수 있다.
  */
 export default function PermissionsScreen() {
   const [screenTime, setScreenTime] = useState<Status>(() => (mock ? "idle" : screenTimeStatus()));
   const [notification, setNotification] = useState<Status>("idle");
   const [denied, setDenied] = useState(false);
+  const [postponed, setPostponed] = useState(false);
+  // Android 설정 화면으로 보냈는지. 허용하지 않고 돌아오면 안내한다
+  const sentToSettings = useRef(false);
 
   // 0.2.1 시스템 설정에서 돌아오면 실제 권한 상태를 다시 확인한다 (Android 사용 정보 접근은 설정에서만 켤 수 있다)
   useEffect(() => {
@@ -63,7 +68,10 @@ export default function PermissionsScreen() {
     };
     refresh();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") refresh();
+      if (state !== "active") return;
+      refresh();
+      if (sentToSettings.current && screenTimeStatus() !== "granted") setDenied(true);
+      sentToSettings.current = false;
     });
     return () => subscription.remove();
   }, []);
@@ -83,6 +91,7 @@ export default function PermissionsScreen() {
       setDenied(!ok);
       return;
     }
+    sentToSettings.current = screenTimeMode === "android";
     const auth = await requestAuthorization();
     setScreenTime(auth === "granted" ? "granted" : auth === "denied" ? "denied" : "idle");
     // Android는 설정 화면이 열려 있어 결과를 아직 모른다. 돌아오면 위 effect가 갱신한다
@@ -100,9 +109,16 @@ export default function PermissionsScreen() {
   };
 
   const next = () => {
-    if (screenTime !== "granted") requestScreenTime();
+    if (screenTime !== "granted" && !postponed) requestScreenTime();
     else if (notification === "idle") requestNotification();
-    else router.push("/select-apps");
+    // 권한이 없으면 앱을 골라도 시간을 잴 수 없어 바로 시급으로 간다
+    else router.push(screenTime === "granted" ? "/select-apps" : "/hourly-wage");
+  };
+
+  const postpone = () => {
+    postponeAccess();
+    setPostponed(true);
+    setDenied(false);
   };
 
   return (
@@ -124,8 +140,12 @@ export default function PermissionsScreen() {
         onDismiss={() => setDenied(false)}
         title="사용 시간 접근 권한이 필요해요"
         description={"앱 사용 시간을 확인하려면\n스크린타임 권한을 허용해 주세요."}
-        // 권한 없이는 사용 시간을 잴 수 없어 넘어가는 선택지를 두지 않는다 (0.2.3)
-        actions={<ActionButton label="다음" flex onPress={requestScreenTime} />}
+        actions={
+          <>
+            <ActionButton label="나중에" type="alpha" flex onPress={postpone} />
+            <ActionButton label="허용하기" flex onPress={requestScreenTime} />
+          </>
+        }
       />
     </Screen>
   );

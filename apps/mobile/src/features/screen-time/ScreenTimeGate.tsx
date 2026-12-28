@@ -1,47 +1,27 @@
-import { useCallback, useEffect, useState } from "react";
-import { AppState } from "react-native";
 import { ActionButton } from "@/components/ActionButton";
 import { Dialog } from "@/components/Dialog";
-import { getAuthorization, requestAuthorization } from "@/features/screen-time/screenTime";
+import { postponeAccess, requestAccess, useScreenTimeAccess } from "@/features/screen-time/access";
 
-/** iOS는 앱을 켠 직후 잠깐 "아직 묻지 않음"으로 읽혀, 조금 뒤에 확인한다 */
-const CHECK_DELAY_MS = 800;
-
-/** 사용 시간 접근 권한이 꺼져 있으면 허용할 때까지 홈·미션·마이를 막는다 */
+/** 사용 시간 접근 권한이 꺼져 있으면 알려 준다. 허용하지 않아도 미션·마이는 쓸 수 있게 닫을 수 있다 */
 export function ScreenTimeGate() {
-  const [blocked, setBlocked] = useState(false);
-  const check = useCallback(() => setBlocked(getAuthorization() !== "granted"), []);
-
-  useEffect(() => {
-    let timer = setTimeout(check, CHECK_DELAY_MS);
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state !== "active") return;
-      clearTimeout(timer);
-      timer = setTimeout(check, CHECK_DELAY_MS);
-    });
-    return () => {
-      clearTimeout(timer);
-      subscription.remove();
-    };
-  }, [check]);
-
+  const { allowed, postponed } = useScreenTimeAccess();
   return (
     <Dialog
-      visible={blocked}
-      // 허용하기 전에는 닫을 수 없다
-      onDismiss={() => {}}
+      visible={allowed === false && !postponed}
+      onDismiss={postponeAccess}
       title="사용 시간 접근 권한이 필요해요"
       description="앱 사용 시간을 확인하려면 스크린타임 권한을 허용해 주세요."
       actions={
-        <ActionButton
-          label="다음"
-          flex
-          onPress={() => {
-            requestAuthorization()
-              .then(check)
-              .catch(() => {});
-          }}
-        />
+        <>
+          <ActionButton label="나중에" type="alpha" flex onPress={postponeAccess} />
+          <ActionButton
+            label="허용하기"
+            flex
+            onPress={() => {
+              requestAccess().catch(() => {});
+            }}
+          />
+        </>
       }
     />
   );

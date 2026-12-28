@@ -23,7 +23,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   // 카카오 SDK는 config plugin(네이티브 설정)과 별개로 JS에서도 앱 키로 초기화해야 한다 (src/features/auth/kakao.ts)
   extra: { ...config.extra, kakaoNativeAppKey },
-  name: config.name ?? "pauz",
+  name: config.name ?? "Pauz",
   slug: config.slug ?? "pauz",
   ios: {
     ...config.ios,
@@ -33,7 +33,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     ...(config.plugins ?? []),
     ["expo-widgets", { groupIdentifier: APP_GROUP }],
-    "expo-secure-store",
+    // Face ID를 쓰지 않으므로 기본으로 들어가는 영어 권한 문구를 뺀다
+    ["expo-secure-store", { faceIDPermission: false }],
+    // 카카오 SDK는 기본 저장소에 없다. 카카오 플러그인이 넣어 주지 않아 직접 더한다. 빠지면 Android 빌드가 실패한다
+    [
+      "expo-build-properties",
+      {
+        android: {
+          extraMavenRepos: ["https://devrepo.kakao.com/nexus/content/groups/public/"],
+        },
+      },
+    ],
     ["expo-notifications", {}],
     ...optionalPlugins,
   ],

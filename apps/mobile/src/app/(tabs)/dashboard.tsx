@@ -12,6 +12,7 @@ import { AppName } from "@/components/AppName";
 import { enterStagger } from "@/components/motion";
 import { Toast, useToast } from "@/components/Toast";
 import { sortApps } from "@/features/app-limit/sortApps";
+import { requestAccess, useScreenTimeAccess } from "@/features/screen-time/access";
 import { startOfDay } from "@/features/screen-time/schedule";
 import { useTodayUsage } from "@/features/screen-time/useTodayUsage";
 import { useSettings } from "@/features/settings/SettingsProvider";
@@ -39,6 +40,7 @@ function idleLabel(now = new Date()) {
 /** 1. 홈. 오늘 쓴 시간이 없으면 1.1.6 앱 사용량 없음 화면이 된다 */
 export default function DashboardScreen() {
   const usage = useTodayUsage();
+  const { allowed } = useScreenTimeAccess();
   const toast = useToast();
   const [refreshing, setRefreshing] = useState(false);
   const { notice } = useLocalSearchParams<{ notice?: string }>();
@@ -75,7 +77,9 @@ export default function DashboardScreen() {
           />
         }
       >
-        {usage.total.minutes > 0 ? (
+        {allowed === false ? (
+          <NoAccess />
+        ) : usage.total.minutes > 0 ? (
           <Report usage={usage} />
         ) : usage.ready ? (
           <NoUsage />
@@ -220,6 +224,28 @@ function Comparison({ diff }: { diff: number }) {
   );
 }
 
+/** 사용 시간 접근 권한이 없을 때. 금액 대신 권한을 켜는 길을 보여 준다 */
+function NoAccess() {
+  return (
+    <Hero height={EMPTY_HERO_HEIGHT}>
+      <Animated.View entering={enterStagger(0)} style={styles.noAccess}>
+        <Text variant="sub2_m_20" color="gray-800" align="center">
+          사용 시간을 볼 수 없어요
+        </Text>
+        <Text variant="body2_r_14" color="black-alpha-700" align="center">
+          {"스크린타임 권한을 허용하면\n쓴 시간을 금액으로 보여드려요"}
+        </Text>
+        <SmallButton
+          label="권한 허용하기"
+          onPress={() => {
+            requestAccess().catch(() => {});
+          }}
+        />
+      </Animated.View>
+    </Hero>
+  );
+}
+
 /** 1.1.6 앱 사용량 없음 */
 function NoUsage() {
   const { registeredApps, limits } = useSettings();
@@ -345,6 +371,14 @@ const styles = StyleSheet.create({
   },
   appRow: { height: 44, flexDirection: "row", alignItems: "center", gap: tokens.spacing[16] },
   idle: { position: "absolute", top: 200, left: 0, right: 0 },
+  noAccess: {
+    position: "absolute",
+    top: 200,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    gap: tokens.spacing[12],
+  },
   praise: { marginTop: tokens.spacing[12] },
   addCard: {
     alignItems: "center",
