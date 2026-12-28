@@ -18,6 +18,8 @@
     "@expo/ui": "~58.2.1",
     "@mediapipe/hands": "0.4.1675469240",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-firebase/analytics": "^27.2.0",
+    "@react-native-firebase/app": "^27.2.0",
     "@react-native-kakao/core": "^3.2.0",
     "@react-native-kakao/user": "^3.2.0",
     "@shopify/react-native-skia": "2.14.0",

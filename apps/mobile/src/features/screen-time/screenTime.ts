@@ -13,7 +13,11 @@ import {
 } from "@/features/screen-time/schedule";
 import type { Authorization, TrackedApp } from "@/features/screen-time/types";
 import type { AppLimit } from "@/features/settings/SettingsProvider";
-import { type InstalledApp, PauzScreenTime } from "@/modules/pauz-screen-time";
+import {
+  type InstalledApp,
+  PauzScreenTime,
+  type SentNotification,
+} from "@/modules/pauz-screen-time";
 
 type DeviceActivityApi = typeof DeviceActivity;
 
@@ -270,6 +274,19 @@ export async function syncMonitoring({ apps, limits, hourlyWage, message }: Moni
     );
   }
   ios.userDefaultsSet(SIGNATURE_KEY, signature);
+}
+
+/**
+ * 앱이 닫힌 사이 나간 미션 알림을 꺼내고 비운다 (GA용).
+ * Android만 된다. iOS 스크린타임에서 얻은 정보는 외부 분석 도구에 넘길 수 없다 (Apple 개발자 약관 3.3.3(P)).
+ */
+export function takeSentNotifications(): SentNotification[] {
+  if (screenTimeMode !== "android" || !PauzScreenTime) return [];
+  try {
+    return PauzScreenTime.takeSentNotifications();
+  } catch {
+    return [];
+  }
 }
 
 const SIGNATURE_KEY = "pauz-monitor-signature";

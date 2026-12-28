@@ -3,6 +3,7 @@ import { fontFamilyByWeight, Text } from "@team2/ui";
 import { useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import { SmallButton } from "@/components/ActionButton";
+import { track } from "@/features/analytics/analytics";
 import { wageError } from "@/features/settings/wage";
 
 const MAX_DIGITS = 6;
@@ -46,7 +47,13 @@ export function WageField({ value, onChange }: WageFieldProps) {
             </Text>
           ) : null}
         </View>
-        <SmallButton label="최저시급 적용" onPress={() => onChange(String(MINIMUM_WAGE))} />
+        <SmallButton
+          label="최저시급 적용"
+          onPress={() => {
+            track("button_click", { button_name: "minimum_wage" });
+            onChange(String(MINIMUM_WAGE));
+          }}
+        />
       </View>
     </View>
   );

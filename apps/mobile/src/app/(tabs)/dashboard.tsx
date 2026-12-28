@@ -11,6 +11,7 @@ import { AppIcon } from "@/components/AppIcon";
 import { AppName } from "@/components/AppName";
 import { enterStagger } from "@/components/motion";
 import { Toast, useToast } from "@/components/Toast";
+import { track } from "@/features/analytics/analytics";
 import { sortApps } from "@/features/app-limit/sortApps";
 import { requestAccess, useScreenTimeAccess } from "@/features/screen-time/access";
 import { startOfDay } from "@/features/screen-time/schedule";
@@ -58,7 +59,10 @@ export default function DashboardScreen() {
     // 바로 읽혀서 로딩이 번쩍이고 사라지지 않게 잠깐 보여 준다
     setTimeout(() => {
       setRefreshing(false);
-      if (!ok) toast.show({ icon: "alert", text: "새로고침에 실패했어요" });
+      if (!ok) {
+        track("app_error", { error_type: "home_refresh_failed" });
+        toast.show({ icon: "alert", text: "새로고침에 실패했어요" });
+      }
     }, REFRESH_MS);
   };
 
@@ -171,7 +175,10 @@ function Report({ usage }: { usage: ReturnType<typeof useTodayUsage> }) {
             accessibilityRole="button"
             accessibilityLabel="앱 관리 더보기"
             hitSlop={8}
-            onPress={() => router.push("/apps")}
+            onPress={() => {
+              track("button_click", { button_name: "view_all" });
+              router.push("/apps");
+            }}
             style={styles.more}
           >
             <Text variant="body1_m_14" color="gray-500">
@@ -277,7 +284,13 @@ function NoUsage() {
               <AppIcon key={app.id} app={app} size={36} />
             ))}
           </View>
-          <SmallButton label="관리 앱 더 추가하기" onPress={() => router.push("/apps")} />
+          <SmallButton
+            label="관리 앱 더 추가하기"
+            onPress={() => {
+              track("button_click", { button_name: "add_app" });
+              router.push("/apps");
+            }}
+          />
         </View>
       </Animated.View>
     </>

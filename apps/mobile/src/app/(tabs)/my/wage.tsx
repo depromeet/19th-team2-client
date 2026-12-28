@@ -6,6 +6,7 @@ import { ActionButton } from "@/components/ActionButton";
 import { DetailNav } from "@/components/DetailNav";
 import { PageHeading } from "@/components/PageHeading";
 import { Screen } from "@/components/Screen";
+import { track } from "@/features/analytics/analytics";
 import { useTodayUsage } from "@/features/screen-time/useTodayUsage";
 import { useSettings } from "@/features/settings/SettingsProvider";
 import { WageField } from "@/features/settings/WageField";
@@ -20,7 +21,9 @@ export default function MyWageScreen() {
   const canSave = input !== "" && wageError(input) === null && next !== hourlyWage;
 
   const save = () => {
+    track("button_click", { button_name: "save" });
     changeHourlyWage(next, usage.byApp);
+    track("setting_save", { setting_name: "hourly_wage" });
     router.back();
   };
 

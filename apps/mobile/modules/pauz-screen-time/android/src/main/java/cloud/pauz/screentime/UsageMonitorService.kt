@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.os.PowerManager
+import java.util.UUID
 
 /**
  * 4.1 미션 알림. 앱별 오늘 사용 시간이 알림 주기의 배수에 닿을 때마다 알림을 보낸다.
@@ -94,7 +95,10 @@ class UsageMonitorService : Service() {
       .replace("{app}", app.name)
       .replace("{duration}", MonitorConfig.formatDuration(minutes))
       .replace("{money}", MonitorConfig.formatMoney(minutes, config.hourlyWage))
-    val tap = Intent(Intent.ACTION_VIEW, Uri.parse(app.url)).setPackage(packageName)
+    // 보낸 알림과 누른 알림을 잇는 번호 (GA notification_id)
+    val id = UUID.randomUUID().toString()
+    val url = Uri.parse(app.url).buildUpon().appendQueryParameter("nid", id).build()
+    val tap = Intent(Intent.ACTION_VIEW, url).setPackage(packageName)
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val notification = Notification.Builder(this, CHANNEL_MISSION)
       .setSmallIcon(applicationInfo.icon)
@@ -115,6 +119,7 @@ class UsageMonitorService : Service() {
       .build()
     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     manager.notify(app.id.hashCode(), notification)
+    if (manager.areNotificationsEnabled()) SentNotifications.add(this, id, app.intervalMinutes)
   }
 
   private fun openAppIntent(): PendingIntent? {

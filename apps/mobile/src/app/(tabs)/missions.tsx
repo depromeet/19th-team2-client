@@ -9,6 +9,7 @@ import { ActionButton } from "@/components/ActionButton";
 import { BottomSheet } from "@/components/BottomSheet";
 import { enterStagger } from "@/components/motion";
 import { PressableScale } from "@/components/PressableScale";
+import { missionInfo, track } from "@/features/analytics/analytics";
 import { CameraDialog } from "@/features/mission/CameraDialog";
 import { ensureCamera } from "@/features/mission/cameraPermission";
 import { openMission } from "@/features/mission/MissionShell";
@@ -31,16 +32,32 @@ export default function MissionsScreen() {
   // 2열 그리드: 양옆 여백 20, 카드 사이 12
   const cardWidth = (width - tokens.spacing["side-margin"] * 2 - tokens.spacing[12]) / 2;
   const [cameraBlocked, setCameraBlocked] = useState(false);
-  const close = () => setSelected(null);
+  const click = (button_name: "preview" | "close") => {
+    if (!selected) return;
+    track("button_click", {
+      sheet_name: "mission_detail",
+      button_name,
+      ...missionInfo(selected, true),
+    });
+  };
+  const open = (type: MissionType) => {
+    setSelected(type);
+    track("bottom_sheet_view", { sheet_name: "mission_detail", ...missionInfo(type, true) });
+  };
+  const close = () => {
+    click("close");
+    setSelected(null);
+  };
   const preview = async () => {
     if (!selected) return;
+    click("preview");
     if (selected === "v") {
       // 처음 뜬 팝업에서 거부하면 상세 시트에 그대로 머문다
-      const camera = await ensureCamera();
+      const camera = await ensureCamera("mission_home");
       if (camera === "blocked") setCameraBlocked(true);
       if (camera !== "granted") return;
     }
-    close();
+    setSelected(null);
     openMission(selected, { preview: true });
   };
 
@@ -68,7 +85,7 @@ export default function MissionsScreen() {
                 <PressableScale
                   accessibilityRole="button"
                   accessibilityLabel={`${missions[type].title}, ${missions[type].seconds}초 소요`}
-                  onPress={() => setSelected(type)}
+                  onPress={() => open(type)}
                   style={styles.card}
                 >
                   <Image source={images[type]} style={styles.thumbnail} contentFit="cover" />
@@ -118,7 +135,12 @@ export default function MissionsScreen() {
             <Text variant="body1_m_14" color="gray-500" align="center">
               {`${missions[selected].seconds}초 정도 소요돼요.`}
             </Text>
-            <CameraDialog visible={cameraBlocked} onClose={() => setCameraBlocked(false)} />
+            <CameraDialog
+              visible={cameraBlocked}
+              onClose={() => setCameraBlocked(false)}
+              screen="mission_home"
+              mission={missionInfo(selected, true)}
+            />
           </View>
         ) : null}
       </BottomSheet>

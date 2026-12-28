@@ -10,11 +10,13 @@ import { enterStagger } from "@/components/motion";
 import { PageHeading } from "@/components/PageHeading";
 import { SwipeToDelete } from "@/components/SwipeToDelete";
 import { Toast, useToast } from "@/components/Toast";
+import { track } from "@/features/analytics/analytics";
 import { AppCard } from "@/features/app-limit/AppCard";
 import { addedMessage, appLabel, removedMessage } from "@/features/app-limit/appLabel";
 import { sortApps } from "@/features/app-limit/sortApps";
 import { AppPicker } from "@/features/screen-time/AppPicker";
 import { requestAccess, useScreenTimeAccess } from "@/features/screen-time/access";
+import { screenTimeMode } from "@/features/screen-time/screenTime";
 import type { TrackedApp } from "@/features/screen-time/types";
 import { useTodayUsage } from "@/features/screen-time/useTodayUsage";
 import { useSettings } from "@/features/settings/SettingsProvider";
@@ -32,11 +34,16 @@ export default function AppsScreen() {
   const apps = sortApps(registeredApps, limits, minutes);
 
   const openPicker = async () => {
+    track("button_click", { button_name: "add_app" });
     if (allowed !== false || (await requestAccess())) setPickerOpen(true);
   };
   const add = (picked: TrackedApp[]) => {
     setPickerOpen(false);
     registerApps(picked);
+    track("setting_save", {
+      setting_name: "app_add",
+      ...(screenTimeMode === "ios" ? {} : { added_app_count: picked.length }),
+    });
     toast.show({ icon: "check-circle", text: addedMessage(picked) });
   };
   const remove = (app: TrackedApp) => {
@@ -46,6 +53,7 @@ export default function AppsScreen() {
       return;
     }
     removeLimit(app.id, usage.byApp[app.id]);
+    track("setting_save", { setting_name: "app_delete" });
     toast.show({ icon: "delete", text: removedMessage(app) });
   };
 
@@ -87,9 +95,10 @@ export default function AppsScreen() {
                     app={app}
                     usage={usage.byApp[app.id] ?? { minutes: 0, cost: 0 }}
                     intervalMinutes={limit.intervalMinutes}
-                    onPress={() =>
-                      router.push({ pathname: "/app-limit/[id]", params: { id: app.id } })
-                    }
+                    onPress={() => {
+                      track("button_click", { button_name: "app_detail" });
+                      router.push({ pathname: "/app-limit/[id]", params: { id: app.id } });
+                    }}
                   />
                 </SwipeToDelete>
               </Animated.View>

@@ -5,6 +5,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { AnalyticsBridge } from "@/features/analytics/AnalyticsBridge";
 import { ScreenTimeBridge } from "@/features/screen-time/ScreenTimeBridge";
 import { SettingsProvider } from "@/features/settings/SettingsProvider";
 
@@ -39,6 +40,7 @@ export default function RootLayout() {
         {/* 밝은 화면뿐이라 시계·배터리를 검은색으로 둔다. 미션도 위에 흰 상단 바가 겹친다 */}
         <StatusBar style="dark" />
         <ScreenTimeBridge />
+        <AnalyticsBridge />
         <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
           {/* 온보딩→탭은 밀어내기보다 장면 전환처럼 보이게. 온보딩 안쪽 전환은 (onboarding)/_layout.tsx에서 정한다 */}
           <Stack.Screen name="(onboarding)" options={{ animation: "fade" }} />

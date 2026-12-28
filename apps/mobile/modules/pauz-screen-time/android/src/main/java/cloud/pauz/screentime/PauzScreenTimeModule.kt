@@ -46,5 +46,12 @@ class PauzScreenTimeModule : Module() {
       MonitorConfig.clear(context)
       UsageMonitorService.stop(context)
     }
+
+    /** 앱이 닫힌 사이 나간 알림. 꺼내면 비운다 */
+    Function("takeSentNotifications") {
+      SentNotifications.take(context).map { (id, minutes) ->
+        mapOf("id" to id, "intervalMinutes" to minutes)
+      }
+    }
   }
 }

@@ -8,6 +8,7 @@ import { Dialog } from "@/components/Dialog";
 import { PageHeading } from "@/components/PageHeading";
 import { PermissionCard } from "@/components/PermissionCard";
 import { Screen } from "@/components/Screen";
+import { track } from "@/features/analytics/analytics";
 import { permissionInfo } from "@/features/my/permissions";
 import { OnboardingHeader } from "@/features/onboarding/OnboardingHeader";
 import { rememberStep } from "@/features/onboarding/onboardingState";
@@ -70,7 +71,14 @@ export default function PermissionsScreen() {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active") return;
       refresh();
-      if (sentToSettings.current && screenTimeStatus() !== "granted") setDenied(true);
+      if (sentToSettings.current) {
+        const granted = screenTimeStatus() === "granted";
+        track("permission_result", {
+          permission_type: "screen_time",
+          result: granted ? "granted" : "denied",
+        });
+        if (!granted) setDenied(true);
+      }
       sentToSettings.current = false;
     });
     return () => subscription.remove();
@@ -95,7 +103,12 @@ export default function PermissionsScreen() {
     const auth = await requestAuthorization();
     setScreenTime(auth === "granted" ? "granted" : auth === "denied" ? "denied" : "idle");
     // Android는 설정 화면이 열려 있어 결과를 아직 모른다. 돌아오면 위 effect가 갱신한다
-    if (screenTimeMode === "ios" && auth !== "granted") setDenied(true);
+    if (screenTimeMode !== "ios") return;
+    track("permission_result", {
+      permission_type: "screen_time",
+      result: auth === "granted" ? "granted" : "denied",
+    });
+    if (auth !== "granted") setDenied(true);
   };
 
   const requestNotification = async () => {
@@ -106,9 +119,14 @@ export default function PermissionsScreen() {
         )
       : (await Notifications.requestPermissionsAsync()).status === "granted";
     setNotification(ok ? "granted" : "denied");
+    track("permission_result", {
+      permission_type: "notification",
+      result: ok ? "granted" : "denied",
+    });
   };
 
   const next = () => {
+    track("button_click", { button_name: "next" });
     if (screenTime !== "granted" && !postponed) requestScreenTime();
     else if (notification === "idle") requestNotification();
     // 권한이 없으면 앱을 골라도 시간을 잴 수 없어 바로 시급으로 간다
@@ -116,6 +134,7 @@ export default function PermissionsScreen() {
   };
 
   const postpone = () => {
+    track("button_click", { modal_name: "screen_time_required", button_name: "later" });
     postponeAccess();
     setPostponed(true);
     setDenied(false);
@@ -143,7 +162,14 @@ export default function PermissionsScreen() {
         actions={
           <>
             <ActionButton label="나중에" type="alpha" flex onPress={postpone} />
-            <ActionButton label="허용하기" flex onPress={requestScreenTime} />
+            <ActionButton
+              label="허용하기"
+              flex
+              onPress={() => {
+                track("button_click", { modal_name: "screen_time_required", button_name: "allow" });
+                requestScreenTime();
+              }}
+            />
           </>
         }
       />

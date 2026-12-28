@@ -2,7 +2,7 @@ import { formatWon, tokens } from "@team2/shared";
 import { Icon, Text } from "@team2/ui";
 import Constants from "expo-constants";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -12,6 +12,13 @@ import { enterStagger } from "@/components/motion";
 import { PressableScale } from "@/components/PressableScale";
 import { TAB_BAR_HEIGHT } from "@/components/TabBar";
 import { Toast, useToast } from "@/components/Toast";
+import { Toggle } from "@/components/Toggle";
+import {
+  analyticsAvailable,
+  isCollecting,
+  setCollecting,
+  track,
+} from "@/features/analytics/analytics";
 import { useAccountSummary } from "@/features/my/accountSummary";
 import { CONTACT_EMAIL } from "@/features/my/legal";
 import { ProfileAvatar } from "@/features/my/ProfileAvatar";
@@ -30,6 +37,18 @@ export default function MyScreen() {
   const [signingOut, setSigningOut] = useState(false);
   const toast = useToast();
   const [withdrawing, setWithdrawing] = useState(false);
+
+  const [collecting, setCollectingState] = useState(true);
+  useEffect(() => {
+    isCollecting().then(setCollectingState);
+  }, []);
+  const changeCollecting = (on: boolean) => {
+    setCollectingState(on);
+    setCollecting(on).catch(() => {
+      setCollectingState(!on);
+      toast.show({ icon: "alert", text: "설정값을 저장하지 못했어요" });
+    });
+  };
 
   const inquire = () => {
     Linking.openURL(INQUIRY_URL).catch(() =>
@@ -83,7 +102,10 @@ export default function MyScreen() {
               <SmallButton
                 label="변경"
                 accessibilityLabel="내 1시간의 가치 변경"
-                onPress={() => router.push("/my/wage")}
+                onPress={() => {
+                  track("button_click", { button_name: "hourly_wage" });
+                  router.push("/my/wage");
+                }}
               />
             </View>
           </Animated.View>
@@ -93,6 +115,19 @@ export default function MyScreen() {
               {/* "실시간 금액 표시"는 라이브 액티비티를 만들 때 다시 넣는다. 눌러도 아무 일이 없는 메뉴는 심사에서 반려될 수 있다 */}
               <MenuRow label="권한 관리" onPress={() => router.push("/my/permissions")} />
               <MenuRow label="앱 관리" onPress={() => router.push("/apps")} />
+              {/* 통계 수집은 앱 안에서 쉽게 끌 수 있어야 한다 (App Store 심사 지침 5.1.1(ii), 처리방침 9항) */}
+              {analyticsAvailable ? (
+                <MenuRow
+                  label="이용 통계 수집"
+                  trailing={
+                    <Toggle
+                      value={collecting}
+                      onChange={changeCollecting}
+                      accessibilityLabel="이용 통계 수집"
+                    />
+                  }
+                />
+              ) : null}
             </MenuCard>
           </Animated.View>
 
