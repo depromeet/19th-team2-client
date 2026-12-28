@@ -1,9 +1,9 @@
 // 이용약관·개인정보처리방침 본문. Figma 마이페이지 시안의 초안을 앱이 실제로 하는 일에 맞춰 고쳤다.
 // 분석 도구·푸시 서버·사진 올리기를 붙이면 처리방침 2·4·7·8·9항도 함께 고쳐야 한다.
 
-const OPERATOR = "천성윤";
+const OPERATOR = "퍼즈 팀";
 /** 문의하기와 처리방침의 연락처 */
-export const CONTACT_EMAIL = "1112csy@naver.com";
+export const CONTACT_EMAIL = "pauzdev@gmail.com";
 
 export const terms = {
   title: "Pauz 이용약관",
