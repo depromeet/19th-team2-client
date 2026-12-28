@@ -40,7 +40,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-build-properties",
       {
         android: {
-          // 휴대폰용만 만든다. x86까지 네 가지를 함께 만들면 EAS 빌드 서버에서 Gradle이 강제 종료된다
+          // 휴대폰용만 만든다. x86은 에뮬레이터용이라 스토어에 필요 없고 빌드 시간만 늘린다
           buildArchs: ["armeabi-v7a", "arm64-v8a"],
           extraMavenRepos: ["https://devrepo.kakao.com/nexus/content/groups/public/"],
         },
