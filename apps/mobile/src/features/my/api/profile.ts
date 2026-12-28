@@ -14,6 +14,8 @@ export type Profile = {
   hourlyRateKrw: number;
   /** 직접 올린 사진만. 기본 이미지는 시안 아바타 아이콘으로 그린다 */
   avatarUrl?: string;
+  /** 가입한 시각 (ISO, UTC) */
+  joinedAt?: string;
 };
 
 // 서버 기본 이미지는 아직 자리표시 주소라, 직접 올린 사진(upload_ 접두어)만 화면에 쓴다
@@ -23,6 +25,7 @@ const toProfile = (profile: MemberProfileResponse): Profile => ({
   nickname: profile.nickname,
   hourlyRateKrw: profile.hourlyRateKrw,
   avatarUrl: UPLOADED_AVATAR.test(profile.avatarId) ? profile.avatarUrl : undefined,
+  joinedAt: profile.createdAt,
 });
 
 export async function fetchProfile(): Promise<Profile> {

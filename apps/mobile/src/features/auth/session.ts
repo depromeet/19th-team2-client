@@ -2,14 +2,18 @@ import { isRejected, refreshAccessToken } from "@/api/client";
 import {
   createProfile,
   getProfile,
+  loginWithApple,
   loginWithKakao,
   logout,
   updateProfile,
   withdraw,
 } from "@/api/generated/sdk.gen";
+import type { SocialLoginResponse } from "@/api/generated/types.gen";
 import { ApiError, unwrap, unwrapVoid } from "@/api/unwrap";
 import { clearRestrictionLinks } from "@/features/app-limit/api/restrictions";
+import { loginWithAppleSdk } from "@/features/auth/apple";
 import { loginWithKakaoSdk, logoutKakaoSdk } from "@/features/auth/kakao";
+import { clearProvider, type LoginProvider, rememberProvider } from "@/features/auth/loginProvider";
 import { clearTokens, loadTokens, saveTokens } from "@/features/auth/tokenStorage";
 import { clearOnboarded } from "@/features/onboarding/onboardingState";
 
@@ -29,14 +33,27 @@ export async function hasSession(): Promise<boolean> {
   return (await loadTokens()) !== null;
 }
 
-/**
- * 카카오로 로그인하고 서버 토큰을 저장한다. 프로필이 이미 있으면 hasProfile이 true이고,
- * 다시 온보딩할 때 쓰도록 서버의 시급을 함께 돌려준다(못 읽으면 비워 둔다).
- */
-export async function signInWithKakao(): Promise<{ hasProfile: boolean; hourlyRateKrw?: number }> {
+/** 로그인 결과. 프로필이 이미 있으면 다시 온보딩할 때 쓰도록 서버의 시급을 함께 준다(못 읽으면 비워 둔다) */
+export type SignInResult = { hasProfile: boolean; hourlyRateKrw?: number };
+
+/** 카카오로 로그인하고 서버 토큰을 저장한다. */
+export async function signInWithKakao(): Promise<SignInResult> {
   const kakaoAccessToken = await loginWithKakaoSdk();
-  const result = await unwrap(loginWithKakao({ body: { kakaoAccessToken } }));
+  return finishSignIn("kakao", await unwrap(loginWithKakao({ body: { kakaoAccessToken } })));
+}
+
+/** Apple로 로그인하고 서버 토큰을 저장한다. authorizationCode는 5분 안에 한 번만 쓸 수 있어 바로 보낸다. */
+export async function signInWithApple(): Promise<SignInResult> {
+  const body = await loginWithAppleSdk();
+  return finishSignIn("apple", await unwrap(loginWithApple({ body })));
+}
+
+async function finishSignIn(
+  provider: LoginProvider,
+  result: SocialLoginResponse,
+): Promise<SignInResult> {
   await saveTokens({ accessToken: result.accessToken, refreshToken: result.refreshToken });
+  await rememberProvider(provider);
   if (!result.hasProfile) return { hasProfile: false };
   const profile = await unwrap(getProfile()).catch(() => null);
   return { hasProfile: true, hourlyRateKrw: profile?.hourlyRateKrw };
@@ -89,11 +106,12 @@ export async function signOut(): Promise<void> {
   // 앱과 서버 제한의 짝은 이 계정 것이라, 다른 계정으로 로그인하면 새로 만들어야 한다
   await clearRestrictionLinks();
   await clearOnboarded().catch(() => {});
+  await clearProvider();
   await logoutKakaoSdk();
 }
 
 /**
- * 회원 탈퇴. 서버가 카카오 연결 끊기까지 마친 뒤에만 기기의 토큰을 지운다. 실패하면 ApiError를 던진다.
+ * 회원 탈퇴. 서버가 카카오·Apple 연결 끊기까지 마친 뒤에만 기기의 토큰을 지운다. 실패하면 ApiError를 던진다.
  * 기기 설정(시급·고른 앱·기록)은 SettingsProvider가 들고 있어서 화면에서 reset()으로 지운다.
  */
 export async function deleteAccount(): Promise<void> {
@@ -101,5 +119,6 @@ export async function deleteAccount(): Promise<void> {
   await clearTokens();
   await clearRestrictionLinks();
   await clearOnboarded().catch(() => {});
+  await clearProvider();
   await logoutKakaoSdk();
 }

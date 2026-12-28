@@ -8,8 +8,9 @@ import { ApiError } from "@/api/unwrap";
 import { PressableScale } from "@/components/PressableScale";
 import { Screen } from "@/components/Screen";
 import { Toast, useToast } from "@/components/Toast";
+import { appleAvailable, appleSupported } from "@/features/auth/apple";
 import { kakaoAvailable } from "@/features/auth/kakao";
-import { signInWithKakao } from "@/features/auth/session";
+import { type SignInResult, signInWithApple, signInWithKakao } from "@/features/auth/session";
 import { Brand } from "@/features/onboarding/Brand";
 import { isOnboarded, lastStep } from "@/features/onboarding/onboardingState";
 import { useSettings } from "@/features/settings/SettingsProvider";
@@ -20,13 +21,16 @@ const appleLogo = require("../../../assets/images/brand/apple.svg");
 // 카카오 버튼 색은 카카오 브랜드 가이드 값이라 디자인 토큰에 없다
 const KAKAO_YELLOW = "#FEE500";
 
-// SDK가 취소를 따로 구분된 코드로 넘기지 않아 메시지로 알아본다 (iOS ClientFailed.Cancelled, Android ClientErrorCause.Cancelled)
-const isCancelled = (error: unknown) => error instanceof Error && /cancel/i.test(error.message);
+// 카카오 SDK는 취소를 따로 구분된 코드로 넘기지 않아 메시지로 알아본다 (iOS ClientFailed.Cancelled, Android ClientErrorCause.Cancelled)
+// Apple은 ERR_REQUEST_CANCELED 코드로 알려 준다
+const isCancelled = (error: unknown) =>
+  error instanceof Error &&
+  (/cancel/i.test(error.message) || ("code" in error && error.code === "ERR_REQUEST_CANCELED"));
 
 /**
  * 0.1.2 소셜 로그인.
- * 카카오 SDK가 없는 Expo Go·키 없이 만든 빌드에서는 UI 작업을 할 수 있게 예전처럼 바로 권한 안내로 넘어간다.
- * Apple 로그인은 서버 API가 아직 없어 같은 방식으로 넘어간다.
+ * 로그인할 수 없는 Expo Go·키 없이 만든 빌드에서는 UI 작업을 할 수 있게 바로 권한 안내로 넘어간다.
+ * Apple 로그인 버튼은 iOS에서만 보인다.
  */
 export default function LoginScreen() {
   const toast = useToast();
@@ -34,12 +38,12 @@ export default function LoginScreen() {
   const [pending, setPending] = useState(false);
   const skip = async () => router.replace(await lastStep());
 
-  const loginKakao = async () => {
-    if (!kakaoAvailable) return skip();
+  const login = async (available: boolean, signIn: () => Promise<SignInResult>) => {
+    if (!available) return skip();
     if (pending) return;
     setPending(true);
     try {
-      const { hasProfile, hourlyRateKrw } = await signInWithKakao();
+      const { hasProfile, hourlyRateKrw } = await signIn();
       // 가입자라도 이 기기에서 온보딩(앱 선택·권한)을 끝내지 않았으면 온보딩부터 지난다. 시급은 서버 값으로 채운다
       if (hasProfile && (await isOnboarded())) {
         connectServer().catch(() => {});
@@ -48,10 +52,10 @@ export default function LoginScreen() {
       if (hourlyRateKrw !== undefined) setHourlyWage(hourlyRateKrw);
       router.replace(await lastStep());
     } catch (error) {
-      // 개발 빌드에서는 어느 단계(카카오 SDK·서버)에서 실패했는지 Metro 로그로 볼 수 있게 남긴다
+      // 개발 빌드에서는 어느 단계(카카오·Apple SDK, 서버)에서 실패했는지 Metro 로그로 볼 수 있게 남긴다
       if (__DEV__)
         console.warn(
-          "[kakao-login]",
+          "[login]",
           error instanceof ApiError ? `${error.status} ${error.code} ${error.message}` : error,
         );
       if (!isCancelled(error)) toast.show({ icon: "alert", text: "로그인 중 오류가 발생했어요" });
@@ -78,7 +82,7 @@ export default function LoginScreen() {
             </Text>
             <PressableScale
               accessibilityRole="button"
-              onPress={loginKakao}
+              onPress={() => login(kakaoAvailable, signInWithKakao)}
               disabled={pending}
               style={[styles.social, { backgroundColor: KAKAO_YELLOW }]}
             >
@@ -87,16 +91,19 @@ export default function LoginScreen() {
                 카카오로 로그인하기
               </Text>
             </PressableScale>
-            <PressableScale
-              accessibilityRole="button"
-              onPress={skip}
-              style={[styles.social, { backgroundColor: tokens.palette["gray-900"] }]}
-            >
-              <Image source={appleLogo} style={styles.apple} contentFit="contain" />
-              <Text variant="body1_m_16" color="gray-50">
-                Apple로 로그인하기
-              </Text>
-            </PressableScale>
+            {appleSupported && (
+              <PressableScale
+                accessibilityRole="button"
+                onPress={() => login(appleAvailable, signInWithApple)}
+                disabled={pending}
+                style={[styles.social, { backgroundColor: tokens.palette["gray-900"] }]}
+              >
+                <Image source={appleLogo} style={styles.apple} contentFit="contain" />
+                <Text variant="body1_m_16" color="gray-50">
+                  Apple로 로그인하기
+                </Text>
+              </PressableScale>
+            )}
           </>
         }
       >

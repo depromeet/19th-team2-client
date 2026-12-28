@@ -51,14 +51,6 @@ export type ApiResponseAvatarUploadResponse = {
     timestamp: string;
 };
 
-export type ApiResponseKakaoLoginResponse = {
-    code: string;
-    message: string;
-    result?: KakaoLoginResponse | null;
-    success: boolean;
-    timestamp: string;
-};
-
 export type ApiResponseListAppRestrictionResponse = {
     code: string;
     message: string;
@@ -115,6 +107,14 @@ export type ApiResponseMissionSettingsResponse = {
     timestamp: string;
 };
 
+export type ApiResponseSocialLoginResponse = {
+    code: string;
+    message: string;
+    result?: SocialLoginResponse | null;
+    success: boolean;
+    timestamp: string;
+};
+
 export type ApiResponseTemporaryLoginResponse = {
     code: string;
     message: string;
@@ -142,6 +142,17 @@ export type AppStopAttempt = {
     attemptId?: string;
     occurredAt?: string;
     stopSelected?: boolean;
+};
+
+export type AppleLoginRequest = {
+    /**
+     * Apple 로그인으로 받은 authorizationCode (5분 · 1회용)
+     */
+    authorizationCode: string;
+    /**
+     * Apple 로그인으로 받은 identityToken (JWT)
+     */
+    identityToken: string;
 };
 
 export type AuthTokenResponse = {
@@ -211,23 +222,15 @@ export type KakaoLoginRequest = {
     kakaoAccessToken: string;
 };
 
-export type KakaoLoginResponse = {
-    accessToken: string;
-    accessTokenExpiresAt: string;
-    /**
-     * 프로필(시급)을 만들었는지. false 면 온보딩을 진행하고 POST /api/v1/me/profile 로 가입을 마친다
-     */
-    hasProfile: boolean;
-    refreshToken: string;
-    refreshTokenExpiresAt: string;
-    tokenType: string;
-};
-
 export type MemberProfileResponse = {
     accountId: number;
     avatarId: string;
     avatarUrl: string;
     avatarUrlExpiresAt?: string | null;
+    /**
+     * 프로필 최초 생성일시 (UTC)
+     */
+    createdAt: string;
     hourlyRateKrw: number;
     nickname: string;
 };
@@ -240,7 +243,6 @@ export type MissionAttempt = {
 };
 
 export type MissionResponse = {
-    description: string;
     missionId: string;
     title: string;
 };
@@ -256,6 +258,18 @@ export type MissionSettingsResponse = {
 
 export type RefreshTokenRequest = {
     refreshToken: string;
+};
+
+export type SocialLoginResponse = {
+    accessToken: string;
+    accessTokenExpiresAt: string;
+    /**
+     * 프로필(시급)을 만들었는지. false 면 온보딩을 진행하고 POST /api/v1/me/profile 로 가입을 마친다
+     */
+    hasProfile: boolean;
+    refreshToken: string;
+    refreshTokenExpiresAt: string;
+    tokenType: string;
 };
 
 export type TemporaryLoginRequest = {
@@ -285,6 +299,35 @@ export type UpdateMissionSettingRequest = {
     enabled?: boolean;
 };
 
+export type LoginWithAppleData = {
+    body: AppleLoginRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/login/apple';
+};
+
+export type LoginWithAppleErrors = {
+    /**
+     * identityToken 검증 실패 (AUTH_APPLE_INVALID_TOKEN), 만료 · 사용한 code (AUTH_APPLE_INVALID_CODE)
+     */
+    401: ErrorResponse;
+    /**
+     * Apple 서버 응답 실패 · 시간 초과 (AUTH_APPLE_UNAVAILABLE)
+     */
+    502: ErrorResponse;
+};
+
+export type LoginWithAppleError = LoginWithAppleErrors[keyof LoginWithAppleErrors];
+
+export type LoginWithAppleResponses = {
+    /**
+     * OK
+     */
+    200: ApiResponseSocialLoginResponse;
+};
+
+export type LoginWithAppleResponse = LoginWithAppleResponses[keyof LoginWithAppleResponses];
+
 export type LoginWithKakaoData = {
     body: KakaoLoginRequest;
     path?: never;
@@ -309,7 +352,7 @@ export type LoginWithKakaoResponses = {
     /**
      * OK
      */
-    200: ApiResponseKakaoLoginResponse;
+    200: ApiResponseSocialLoginResponse;
 };
 
 export type LoginWithKakaoResponse = LoginWithKakaoResponses[keyof LoginWithKakaoResponses];

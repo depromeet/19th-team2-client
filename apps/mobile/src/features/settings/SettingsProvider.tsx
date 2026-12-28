@@ -47,6 +47,8 @@ type Settings = {
   nickname: string;
   /** 직접 올린 프로필 사진. 없으면 시안 아바타 아이콘을 쓴다 */
   avatarUrl?: string;
+  /** 가입한 시각 (ISO, UTC). 서버에서 프로필을 받기 전에는 비어 있다 */
+  joinedAt?: string;
   setNickname: (nickname: string) => void;
   hourlyWage: number;
   /** 온보딩·서버 값으로 시급을 채운다 */
@@ -172,6 +174,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const [missionStats, setMissionStats] = useState(initialMissionStats);
   const [avatarUrl, setAvatarUrl] = useState<string>();
+  const [joinedAt, setJoinedAt] = useState<string>();
   const [connected, setConnected] = useState(false);
   // 서버에 마지막으로 저장된 값. 이 값과 달라진 것만 보낸다
   const serverProfile = useRef<{ nickname: string; hourlyRateKrw: number } | null>(null);
@@ -191,6 +194,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setNickname(remoteProfile.nickname);
     setHourlyWage(remoteProfile.hourlyRateKrw);
     setAvatarUrl(remoteProfile.avatarUrl);
+    setJoinedAt(remoteProfile.joinedAt);
     if (known) knownMissions.current = known;
     if (counts) setMissionStats({ completed: counts.missionCompleted, stopped: counts.appStopped });
     setConnected(true);
@@ -235,6 +239,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       nickname,
       setNickname,
       avatarUrl,
+      joinedAt,
       hourlyWage,
       setHourlyWage,
       changeHourlyWage: (wage, today) => {
@@ -322,6 +327,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         serverProfile.current = null;
         knownMissions.current = new Set();
         setAvatarUrl(undefined);
+        setJoinedAt(undefined);
         setNickname(profile.nickname);
         setHourlyWage(MINIMUM_WAGE);
         setApps({});
@@ -336,6 +342,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     [
       nickname,
       avatarUrl,
+      joinedAt,
       hourlyWage,
       apps,
       registeredApps,

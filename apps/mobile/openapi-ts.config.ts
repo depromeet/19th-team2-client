@@ -9,6 +9,7 @@ const input = process.env.OPENAPI_URL || "https://api.pauz.cloud/v3/api-docs";
 // 서버에 API가 새로 생기면 생성이 실패하므로 여기에 이름을 하나 추가한다.
 const operationNames: Record<string, string> = {
   "post /api/v1/auth/login/kakao": "loginWithKakao",
+  "post /api/v1/auth/login/apple": "loginWithApple",
   "post /api/v1/auth/temporary-login": "loginWithTemporaryCode",
   "post /api/v1/auth/reissue": "reissueToken",
   "post /api/v1/auth/logout": "logout",

@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { DetailNav } from "@/components/DetailNav";
 import { MenuCard, MenuRow } from "@/components/MenuCard";
 import { TAB_BAR_HEIGHT } from "@/components/TabBar";
-import { profile } from "@/features/mock/data";
+import { useAccountSummary } from "@/features/my/accountSummary";
 import { ProfileAvatar } from "@/features/my/ProfileAvatar";
 import { SignOutSheet } from "@/features/my/SignOutSheet";
 import { WithdrawSheet } from "@/features/my/WithdrawSheet";
@@ -16,6 +16,7 @@ import { useSettings } from "@/features/settings/SettingsProvider";
 /** 06 계정 관리 */
 export default function AccountScreen() {
   const { nickname } = useSettings();
+  const { provider, together } = useAccountSummary();
   const [signingOut, setSigningOut] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
 
@@ -29,15 +30,17 @@ export default function AccountScreen() {
             <Text variant="sub2_m_20" color="gray-700" align="center">
               {nickname}
             </Text>
-            <Text variant="body3_r_14" color="gray-500" align="center">
-              {`함께한 지 ${profile.daysTogether}일째`}
-            </Text>
+            {together && (
+              <Text variant="body3_r_14" color="gray-500" align="center">
+                {together}
+              </Text>
+            )}
           </View>
         </View>
         <View style={styles.cards}>
           <MenuCard>
             <MenuRow label="프로필 설정" onPress={() => router.push("/my/nickname")} />
-            <MenuRow label="연결된 계정" value={profile.provider} />
+            {provider && <MenuRow label="연결된 계정" value={provider} />}
           </MenuCard>
           <MenuCard>
             <MenuRow label="로그아웃" onPress={() => setSigningOut(true)} />

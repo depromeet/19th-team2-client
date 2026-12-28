@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CompleteAvatarUploadData, CompleteAvatarUploadResponses, CreateAppRestrictionData, CreateAppRestrictionResponses, CreateAvatarUploadData, CreateAvatarUploadResponses, CreateProfileData, CreateProfileErrors, CreateProfileResponses, DeleteAppRestrictionData, DeleteAppRestrictionResponses, GetActivityCountsData, GetActivityCountsResponses, GetMissionSettingsData, GetMissionSettingsResponses, GetProfileData, GetProfileResponses, ListAppRestrictionsData, ListAppRestrictionsResponses, ListDefaultAvatarsData, ListDefaultAvatarsResponses, ListMissionsData, ListMissionsResponses, LoginWithKakaoData, LoginWithKakaoErrors, LoginWithKakaoResponses, LoginWithTemporaryCodeData, LoginWithTemporaryCodeResponses, LogoutData, LogoutResponses, RecordAppStopAttemptData, RecordAppStopAttemptResponses, RecordMissionAttemptData, RecordMissionAttemptResponses, ReissueTokenData, ReissueTokenResponses, UpdateAppRestrictionData, UpdateAppRestrictionResponses, UpdateMissionSettingData, UpdateMissionSettingResponses, UpdateProfileData, UpdateProfileResponses, WithdrawData, WithdrawErrors, WithdrawResponses } from './types.gen';
+import type { CompleteAvatarUploadData, CompleteAvatarUploadResponses, CreateAppRestrictionData, CreateAppRestrictionResponses, CreateAvatarUploadData, CreateAvatarUploadResponses, CreateProfileData, CreateProfileErrors, CreateProfileResponses, DeleteAppRestrictionData, DeleteAppRestrictionResponses, GetActivityCountsData, GetActivityCountsResponses, GetMissionSettingsData, GetMissionSettingsResponses, GetProfileData, GetProfileResponses, ListAppRestrictionsData, ListAppRestrictionsResponses, ListDefaultAvatarsData, ListDefaultAvatarsResponses, ListMissionsData, ListMissionsResponses, LoginWithAppleData, LoginWithAppleErrors, LoginWithAppleResponses, LoginWithKakaoData, LoginWithKakaoErrors, LoginWithKakaoResponses, LoginWithTemporaryCodeData, LoginWithTemporaryCodeResponses, LogoutData, LogoutResponses, RecordAppStopAttemptData, RecordAppStopAttemptResponses, RecordMissionAttemptData, RecordMissionAttemptResponses, ReissueTokenData, ReissueTokenResponses, UpdateAppRestrictionData, UpdateAppRestrictionResponses, UpdateMissionSettingData, UpdateMissionSettingResponses, UpdateProfileData, UpdateProfileResponses, WithdrawData, WithdrawErrors, WithdrawResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,20 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: Record<string, unknown>;
 };
+
+/**
+ * Apple 로그인
+ *
+ * Apple 로그인으로 받은 identityToken 과 authorizationCode 로 로그인하고 우리 서버의 access · refresh token 을 받습니다. 처음 로그인하면 계정을 만들고, hasProfile 이 false 면 POST /api/v1/me/profile 로 가입을 마칩니다.
+ */
+export const loginWithApple = <ThrowOnError extends boolean = false>(options: Options<LoginWithAppleData, ThrowOnError>) => (options.client ?? client).post<LoginWithAppleResponses, LoginWithAppleErrors, ThrowOnError>({
+    url: '/api/v1/auth/login/apple',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * 카카오 로그인
@@ -75,7 +89,7 @@ export const loginWithTemporaryCode = <ThrowOnError extends boolean = false>(opt
 /**
  * 회원 탈퇴
  *
- * 계정과 프로필 · 앱 제한 · 미션 설정 · 수행 기록 · 로그인 세션을 모두 지웁니다. 카카오 계정은 먼저 카카오 연결을 끊고, 끊지 못하면 탈퇴하지 않습니다. 탈퇴 후 앱은 저장한 토큰을 지워야 합니다. 이미 탈퇴한 계정이어도 성공합니다.
+ * 계정과 프로필 · 앱 제한 · 미션 설정 · 수행 기록 · 로그인 세션을 모두 지웁니다. 카카오 계정은 먼저 카카오 연결을 끊고, 끊지 못하면 탈퇴하지 않습니다. Apple 계정은 Apple 토큰을 revoke 하며, revoke 가 실패해도 탈퇴합니다. 탈퇴 후 앱은 저장한 토큰을 지워야 합니다. 이미 탈퇴한 계정이어도 성공합니다.
  */
 export const withdraw = <ThrowOnError extends boolean = false>(options?: Options<WithdrawData, ThrowOnError>) => (options?.client ?? client).delete<WithdrawResponses, WithdrawErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
