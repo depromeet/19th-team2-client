@@ -34,6 +34,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...(config.plugins ?? []),
     ["expo-widgets", { groupIdentifier: APP_GROUP }],
     "expo-secure-store",
+    // 카카오 SDK는 기본 저장소에 없다. 카카오 플러그인이 넣어 주지 않아 직접 더한다. 빠지면 Android 빌드가 실패한다
+    [
+      "expo-build-properties",
+      {
+        android: {
+          extraMavenRepos: ["https://devrepo.kakao.com/nexus/content/groups/public/"],
+        },
+      },
+    ],
     ["expo-notifications", {}],
     ...optionalPlugins,
   ],
