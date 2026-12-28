@@ -12,7 +12,6 @@ import { enterStagger } from "@/components/motion";
 import { PressableScale } from "@/components/PressableScale";
 import { TAB_BAR_HEIGHT } from "@/components/TabBar";
 import { Toast, useToast } from "@/components/Toast";
-import { Toggle } from "@/components/Toggle";
 import { useAccountSummary } from "@/features/my/accountSummary";
 import { CONTACT_EMAIL } from "@/features/my/legal";
 import { ProfileAvatar } from "@/features/my/ProfileAvatar";
@@ -25,7 +24,7 @@ const INQUIRY_URL = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("[Pauz
 
 /** 3.1 마이페이지 메인 */
 export default function MyScreen() {
-  const { nickname, hourlyWage, liveActivity, setLiveActivity } = useSettings();
+  const { nickname, hourlyWage } = useSettings();
   const { provider, together } = useAccountSummary();
   const shownWage = useCountUp(hourlyWage);
   const [signingOut, setSigningOut] = useState(false);
@@ -91,16 +90,7 @@ export default function MyScreen() {
 
           <Animated.View entering={enterStagger(2)}>
             <MenuCard title="설정">
-              <MenuRow
-                label="실시간 금액 표시"
-                trailing={
-                  <Toggle
-                    value={liveActivity}
-                    onChange={setLiveActivity}
-                    accessibilityLabel="실시간 금액 표시"
-                  />
-                }
-              />
+              {/* "실시간 금액 표시"는 라이브 액티비티를 만들 때 다시 넣는다. 눌러도 아무 일이 없는 메뉴는 심사에서 반려될 수 있다 */}
               <MenuRow label="권한 관리" onPress={() => router.push("/my/permissions")} />
               <MenuRow label="앱 관리" onPress={() => router.push("/apps")} />
             </MenuCard>

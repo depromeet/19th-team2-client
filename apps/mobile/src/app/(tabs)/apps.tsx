@@ -14,6 +14,7 @@ import { AppCard } from "@/features/app-limit/AppCard";
 import { addedMessage, appLabel, removedMessage } from "@/features/app-limit/appLabel";
 import { sortApps } from "@/features/app-limit/sortApps";
 import { AppPicker } from "@/features/screen-time/AppPicker";
+import { requestAccess, useScreenTimeAccess } from "@/features/screen-time/access";
 import type { TrackedApp } from "@/features/screen-time/types";
 import { useTodayUsage } from "@/features/screen-time/useTodayUsage";
 import { useSettings } from "@/features/settings/SettingsProvider";
@@ -24,11 +25,15 @@ export default function AppsScreen() {
   const usage = useTodayUsage();
   const toast = useToast();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const { allowed } = useScreenTimeAccess();
   const minutes = Object.fromEntries(
     Object.entries(usage.byApp).map(([id, record]) => [id, record.minutes]),
   );
   const apps = sortApps(registeredApps, limits, minutes);
 
+  const openPicker = async () => {
+    if (allowed !== false || (await requestAccess())) setPickerOpen(true);
+  };
   const add = (picked: TrackedApp[]) => {
     setPickerOpen(false);
     registerApps(picked);
@@ -50,7 +55,7 @@ export default function AppsScreen() {
         title="앱 관리"
         onBack={() => (router.canGoBack() ? router.back() : router.navigate("/dashboard"))}
         right={
-          <NavIconButton accessibilityLabel="앱 추가" onPress={() => setPickerOpen(true)}>
+          <NavIconButton accessibilityLabel="앱 추가" onPress={openPicker}>
             <Icon name="plus" color="gray-700" />
           </NavIconButton>
         }
