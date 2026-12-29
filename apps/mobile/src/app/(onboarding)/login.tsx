@@ -3,7 +3,7 @@ import { Text } from "@team2/ui";
 import { Image } from "expo-image";
 import { Link, router } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { ApiError } from "@/api/unwrap";
 import { PressableScale } from "@/components/PressableScale";
 import { Screen } from "@/components/Screen";
@@ -13,15 +13,18 @@ import { track } from "@/features/analytics/analytics";
 import { appleAvailable, appleSupported } from "@/features/auth/apple";
 import { kakaoAvailable } from "@/features/auth/kakao";
 import { type SignInResult, signInWithApple, signInWithKakao } from "@/features/auth/session";
+import { useSignInDestination } from "@/features/auth/useSignInDestination";
 import { Brand } from "@/features/onboarding/Brand";
-import { isOnboarded, lastStep } from "@/features/onboarding/onboardingState";
-import { useSettings } from "@/features/settings/SettingsProvider";
+import { lastStep } from "@/features/onboarding/onboardingState";
 
 const kakaoLogo = require("../../../assets/images/brand/kakao.svg");
 const appleLogo = require("../../../assets/images/brand/apple.svg");
 
 // 카카오 버튼 색은 카카오 브랜드 가이드 값이라 디자인 토큰에 없다
 const KAKAO_YELLOW = "#FEE500";
+
+// 구글 심사 담당자는 카카오 추가 인증을 받을 수 없어 코드로 로그인한다. iOS 심사는 Apple 로그인으로 충분하다
+const codeLoginSupported = Platform.OS === "android";
 
 // 카카오 SDK는 취소를 따로 구분된 코드로 넘기지 않아 메시지로 알아본다 (iOS ClientFailed.Cancelled, Android ClientErrorCause.Cancelled)
 // Apple은 ERR_REQUEST_CANCELED 코드로 알려 준다
@@ -32,11 +35,11 @@ const isCancelled = (error: unknown) =>
 /**
  * 0.1.2 소셜 로그인.
  * 로그인할 수 없는 Expo Go·키 없이 만든 빌드에서는 UI 작업을 할 수 있게 바로 권한 안내로 넘어간다.
- * Apple 로그인 버튼은 iOS에서만 보인다.
+ * Apple 로그인 버튼은 iOS에서만, 코드 로그인은 Android에서만 보인다.
  */
 export default function LoginScreen() {
   const toast = useToast();
-  const { setHourlyWage, connectServer } = useSettings();
+  const destination = useSignInDestination();
   const [pending, setPending] = useState(false);
   useEffect(() => {
     trackOnboardingStart();
@@ -48,14 +51,7 @@ export default function LoginScreen() {
     if (pending) return;
     setPending(true);
     try {
-      const { hasProfile, hourlyRateKrw } = await signIn();
-      // 가입자라도 이 기기에서 온보딩(앱 선택·권한)을 끝내지 않았으면 온보딩부터 지난다. 시급은 서버 값으로 채운다
-      if (hasProfile && (await isOnboarded())) {
-        connectServer().catch(() => {});
-        return router.replace("/dashboard");
-      }
-      if (hourlyRateKrw !== undefined) setHourlyWage(hourlyRateKrw);
-      router.replace(await lastStep());
+      router.replace(await destination(await signIn()));
     } catch (error) {
       // 개발 빌드에서는 어느 단계(카카오·Apple SDK, 서버)에서 실패했는지 Metro 로그로 볼 수 있게 남긴다
       if (__DEV__)
@@ -118,6 +114,13 @@ export default function LoginScreen() {
                 </Text>
               </PressableScale>
             )}
+            {codeLoginSupported && (
+              <Link href="/code-login" disabled={pending} style={styles.code}>
+                <Text variant="caption2_r_12" color="gray-500">
+                  코드로 로그인
+                </Text>
+              </Link>
+            )}
           </>
         }
       >
@@ -131,6 +134,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   link: { textDecorationLine: "underline" },
+  code: { alignSelf: "center", padding: tokens.spacing[8] },
   social: {
     height: 52,
     flexDirection: "row",

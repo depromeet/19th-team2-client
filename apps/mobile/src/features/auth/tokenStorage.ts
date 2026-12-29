@@ -1,6 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 
-export type Tokens = { accessToken: string; refreshToken: string };
+/** refreshToken은 소셜 로그인에만 있다. 코드 로그인은 7일짜리 access 토큰 하나만 받는다 */
+export type Tokens = { accessToken: string; refreshToken?: string };
 
 const KEY = "pauz.auth.tokens.v1";
 

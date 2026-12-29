@@ -4,6 +4,7 @@ import {
   getProfile,
   loginWithApple,
   loginWithKakao,
+  loginWithTemporaryCode,
   logout,
   updateProfile,
   withdraw,
@@ -48,6 +49,25 @@ export async function signInWithApple(): Promise<SignInResult> {
   return finishSignIn("apple", await unwrap(loginWithApple({ body })));
 }
 
+/**
+ * 서버에 미리 등록한 코드로 로그인한다. 카카오 추가 인증을 받을 수 없는 스토어 심사용이다.
+ * 응답에 가입 여부가 없어서 프로필을 읽어 확인한다.
+ */
+export async function signInWithCode(code: string): Promise<SignInResult> {
+  const { accessToken } = await unwrap(loginWithTemporaryCode({ body: { code } }));
+  await saveTokens({ accessToken });
+  await clearProvider();
+  try {
+    const profile = await unwrap(getProfile());
+    return { hasProfile: true, hourlyRateKrw: profile.hourlyRateKrw };
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "MEMBER_PROFILE_NOT_FOUND")
+      return { hasProfile: false };
+    await clearTokens();
+    throw error;
+  }
+}
+
 async function finishSignIn(
   provider: LoginProvider,
   result: SocialLoginResponse,
@@ -59,10 +79,14 @@ async function finishSignIn(
   return { hasProfile: true, hourlyRateKrw: profile?.hourlyRateKrw };
 }
 
-/** 앱 재실행 때 자동 로그인. access 토큰이 만료됐을 수 있어 먼저 재발급한다. */
+/**
+ * 앱 재실행 때 자동 로그인. access 토큰이 만료됐을 수 있어 먼저 재발급한다.
+ * 재발급할 수 없는 코드 로그인은 가진 토큰을 그대로 쓰고, 만료됐으면 프로필 조회가 401로 끝나 로그아웃된다.
+ */
 export async function restoreSession(): Promise<RestoredSession> {
-  if (!(await hasSession())) return { state: "signedOut" };
-  const accessToken = await refreshAccessToken();
+  const saved = await loadTokens();
+  if (!saved) return { state: "signedOut" };
+  const accessToken = saved.refreshToken ? await refreshAccessToken() : saved.accessToken;
   // 재발급이 거절되면 refreshAccessToken이 토큰을 지운다. 토큰이 남아 있으면 서버에 닿지 못한 것이다
   if (!accessToken) return { state: (await hasSession()) ? "offline" : "signedOut" };
   try {
@@ -99,7 +123,7 @@ export async function completeSignUp(hourlyRateKrw: number): Promise<void> {
  */
 export async function signOut(): Promise<void> {
   const tokens = await loadTokens();
-  if (tokens) {
+  if (tokens?.refreshToken) {
     await unwrapVoid(logout({ body: { refreshToken: tokens.refreshToken } })).catch(() => {});
   }
   await clearTokens();

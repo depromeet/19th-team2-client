@@ -24,6 +24,11 @@ export function refreshAccessToken(): Promise<string | null> {
   refreshing ??= (async () => {
     const tokens = await loadTokens();
     if (!tokens) return null;
+    // 코드 로그인은 재발급할 수 없어서, access 토큰이 거절되면 다시 로그인해야 한다
+    if (!tokens.refreshToken) {
+      await clearTokens();
+      return null;
+    }
     const { data, response } = await reissueToken({
       body: { refreshToken: tokens.refreshToken },
     });
