@@ -1,7 +1,7 @@
 import { tokens } from "@team2/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, StyleSheet, View } from "react-native";
 import { ActionButton } from "@/components/ActionButton";
 import { PageHeading } from "@/components/PageHeading";
 import { Screen } from "@/components/Screen";
@@ -47,10 +47,7 @@ export default function HourlyWageScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.root}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoidingView style={styles.root} behavior="padding">
       <Screen
         header={<OnboardingHeader step={2} previous="/select-apps" />}
         footer={<ActionButton label="다음" disabled={!valid || pending} onPress={next} />}

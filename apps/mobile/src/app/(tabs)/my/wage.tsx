@@ -1,7 +1,7 @@
 import { tokens } from "@team2/shared";
 import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, StyleSheet, View } from "react-native";
 import { ActionButton } from "@/components/ActionButton";
 import { DetailNav } from "@/components/DetailNav";
 import { PageHeading } from "@/components/PageHeading";
@@ -28,10 +28,7 @@ export default function MyWageScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.root}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoidingView style={styles.root} behavior="padding">
       <Screen
         header={<DetailNav />}
         footer={<ActionButton label="저장하기" disabled={!canSave} onPress={save} />}
