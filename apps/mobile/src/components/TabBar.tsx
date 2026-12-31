@@ -57,7 +57,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
             >
               <Icon
                 name={selected ? tab.selectedIcon : tab.icon}
-                color={selected ? "gray-700" : "gray-400"}
+                color={selected ? "gray-600" : "gray-400"}
               />
             </Pressable>
           );
@@ -82,9 +82,9 @@ const styles = StyleSheet.create({
     padding: tokens.spacing[4],
     borderRadius: tokens.radius.pill,
     overflow: "hidden",
-    // Figma는 white 8%→5%→8% 세로 그라데이션 선. RN은 그라데이션 테두리가 없어 가운데 색으로 그린다
+    // Figma는 그라데이션 선이지만 RN은 그라데이션 테두리가 없어 white-alpha-100 한 색으로 그린다
     borderWidth: tokens.stroke["1_2"],
-    borderColor: tokens.palette["white-alpha-50"],
+    borderColor: tokens.palette["white-alpha-100"],
   },
   // Figma: white-alpha/200 + black-alpha/200 + primary-alpha/50 세 겹. 흐림이 없는 Android는 글자가 비치지 않게 흰 바탕을 깐다
   fill: {
@@ -103,5 +103,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: tokens.radius.pill,
   },
-  pressed: { backgroundColor: tokens.palette["black-alpha-100"] },
+  pressed: { backgroundColor: tokens.palette["black-alpha-50"] },
 });

@@ -73,17 +73,6 @@ export default function LoginScreen() {
       <Screen
         footer={
           <>
-            <Text variant="caption1_r_10" color="gray-500" align="center">
-              {"로그인 시 "}
-              <Link href="/terms" style={styles.link}>
-                이용약관
-              </Link>
-              {" 및 "}
-              <Link href="/privacy" style={styles.link}>
-                개인정보처리방침
-              </Link>
-              에 동의하게 됩니다.
-            </Text>
             <PressableScale
               accessibilityRole="button"
               onPress={() => {
@@ -121,6 +110,19 @@ export default function LoginScreen() {
                 </Text>
               </Link>
             )}
+            <View style={styles.agreement}>
+              <Text variant="caption1_r_10" color="gray-500" align="center">
+                {"로그인 시 "}
+                <Link href="/terms" style={styles.link}>
+                  이용약관
+                </Link>
+                {" 및 "}
+                <Link href="/privacy" style={styles.link}>
+                  개인정보처리방침
+                </Link>
+                에 동의하게 됩니다.
+              </Text>
+            </View>
           </>
         }
       >
@@ -135,6 +137,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   link: { textDecorationLine: "underline" },
   code: { alignSelf: "center", padding: tokens.spacing[8] },
+  agreement: { paddingTop: tokens.spacing[8] },
   social: {
     height: 52,
     flexDirection: "row",
