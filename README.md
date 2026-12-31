@@ -58,16 +58,17 @@ pnpm ios --device        # = expo run:ios --device. ios/를 생성(prebuild)하�
   승인은 앱 + 확장 3개(`.ActivityMonitor`, `.ShieldAction`, `.ShieldConfiguration`) 번들 ID 모두 받아야 합니다.
 - 승인 후: `eas build --profile development-device --platform ios` (실기기), `development`는 시뮬레이터용.
 
-| 기능 (노션 명세)     | 라이브러리                                                            |
-| -------------------- | --------------------------------------------------------------------- |
-| 스크린타임 (iOS)     | `react-native-device-activity` + 로컬 모듈 `modules/pauz-screen-time` |
-| 스크린타임 (Android) | 로컬 모듈 `modules/pauz-screen-time` (UsageStatsManager)              |
-| 라이브 액티비티·위젯 | `expo-widgets`                                                        |
-| 소셜 로그인          | `expo-apple-authentication`, `@react-native-kakao/user`               |
-| 미션 알림            | `expo-notifications`                                                  |
-| 브이하기 미션        | `react-native-webview`(손 인식 페이지) / `expo-camera`(권한)          |
-| 미션 그림·소리·영상  | `@shopify/react-native-skia` / `expo-audio` / `expo-video`            |
-| 토큰 / 설정 저장     | `expo-secure-store` / `@react-native-async-storage/async-storage`     |
+| 기능 (노션 명세)     | 라이브러리                                                               |
+| -------------------- | ------------------------------------------------------------------------ |
+| 스크린타임 (iOS)     | `react-native-device-activity` + 로컬 모듈 `modules/pauz-screen-time`    |
+| 스크린타임 (Android) | 로컬 모듈 `modules/pauz-screen-time` (UsageStatsManager)                 |
+| 라이브 액티비티·위젯 | `expo-widgets`                                                           |
+| 소셜 로그인          | `expo-apple-authentication`, `@react-native-kakao/user`                  |
+| 미션 알림            | `expo-notifications`                                                     |
+| 브이하기 미션        | `react-native-webview`(손 인식 페이지) / `expo-camera`(권한)             |
+| 미션 그림·소리       | `@shopify/react-native-skia` / `expo-audio`                              |
+| 영수증 이미지 저장   | `@shopify/react-native-skia` / `expo-file-system` / `expo-media-library` |
+| 토큰 / 설정 저장     | `expo-secure-store` / `@react-native-async-storage/async-storage`        |
 
 ## 폴더 구조
 
@@ -107,6 +108,7 @@ src/
     index.tsx             # 시작 지점 → /splash
     (onboarding)/         # splash → login → permissions → select-apps → hourly-wage → done (+ 약관·처리방침)
     (tabs)/               # dashboard(홈) · apps · missions · my + 미션 알림 배너
+    receipt.tsx           # 오늘의 영수증. 홈의 영수증 카드에서 펼친다
     app-limit/            # 관리 앱 상세([id]). 앱 추가는 앱 관리·온보딩에서 AppPicker로 바로 한다
     mission/              # singing(싱잉볼) · cat(고양이 쓰다듬기) · pop(뽁뽁이) · tree(트리 꾸미기) · v(브이하기) · rest(10초 쉬기) · start(알림에서 들어오는 자리)
   components/             # 도메인 무관 앱 공용 UI (Screen, DetailNav, ActionButton, Toggle, Dialog, motion.ts ...)
@@ -115,6 +117,7 @@ src/
     onboarding/           # 온보딩 공통 머리글(단계 막대·로고), 끝낸 단계 기억
     app-limit/            # AppCard, IntervalPickerSheet(알림 주기 휠), 정렬·토스트 문구
     mission/              # MissionShell(미션 공통 틀), openMission. missions/에 미션별 그리기(Skia)·소리
+    receipt/              # ReceiptPaper(영수증 한 장), saveReceipt(이미지로 저장), 사진 추가 권한
     screen-time/          # 스크린타임 공통 인터페이스(권한·앱 선택·오늘 사용 시간·알림 감시)와 훅
     mock/                 # 서버 연동 전 가짜 데이터. 네이티브 모듈이 없는 Expo Go에서는 스크린타임도 이걸로 대신한다
   hooks/                  # useCountUp 등
@@ -150,10 +153,17 @@ targets/                  # (생성물) 스크린타임 확장 3개 — react-na
 - 미션 본문은 화면 전체를 채우고, `useMissionStage()`로 마쳤는지(`done`)를 읽고 끝나면 `complete()`를 부릅니다. 화면을 본 시간으로 끝나는 미션은 `useWatchedTime`을 씁니다.
 - 고양이·뽁뽁이·트리는 핸드오프 HTML의 canvas 그리기를 `features/mission/missions/*Game.ts`에 Skia로 옮긴 것입니다. 수치는 원본과 같게 둡니다.
 - 브이하기는 손 인식(MediaPipe Hands)이 웹용이라 핸드오프 HTML을 WebView로 띄웁니다(`missions/vPage.ts`). 라이브러리를 jsDelivr에서 받아 인터넷이 필요합니다. 카메라 권한은 시작하기·체험하기를 누를 때 `ensureCamera()`로 확인하고, 카메라나 라이브러리를 쓸 수 없으면 다른 미션으로 바꿉니다.
-- 미션 탭의 그림(`assets/images/missions/library/<type>.jpg`)은 각 미션 첫 화면을 찍은 것입니다. 미션 화면이 바뀌면 다시 찍습니다.
-- 미션은 `openMission(type, { preview })`로 엽니다. 미션 탭의 "체험하기"는 `preview`라 기록하지 않습니다.
+- 미션 탭의 카드 그림(`assets/images/missions/library/<type>.webp`)과 상세 시트 그림(`preview/<type>.webp`)은 Figma에서 내보낸 것입니다.
+- 미션은 `openMission(type, { preview })`로 엽니다. 미션 탭의 "체험하기"는 `preview`라 기록하지 않고, 끝나면 다시하기·확인 시트가 뜹니다.
 - 루트 Stack에서 미션 화면은 아래에서 올라오고 쓸어 닫기를 막습니다 (닫기·그만하기로만 끝나야 결과가 기록되므로).
 - 새 미션을 추가할 때: `MissionType`·`missions`에 항목 추가 → `app/mission/<type>.tsx` 작성 → `MissionShell`의 `routes`와 `_layout.tsx`의 `missionScreens`에 등록.
+
+**영수증**
+
+- 오늘 쓴 앱 전부(등록 해제한 앱 포함)를 보여 줍니다. 발행 시각은 화면을 연 시각입니다.
+- 저장할 이미지는 화면 뒤에 전체 영수증을 한 장 더 그려 두고 뜹니다. 화면의 영수증은 스크롤에 잘려 있기 때문입니다.
+- 사진 권한은 iOS에서 처음 저장할 때 "추가만" 묻습니다. Android 11부터는 권한 없이 저장하고, 10은 쓰기 권한을 묻고, 9 이하는 지원하지 않습니다.
+- `expo-media-library`를 쓰므로 이 기능이 들어오기 전에 만든 개발 빌드는 다시 만들어야 합니다.
 
 **모션**: 공통 곡선·길이는 `components/motion.ts`(짧은 ease-out, 튕기는 스프링은 쓰지 않음). 미션 화면은 프로토타입 기준 곡선 `MISSION_EASE`(`cubic-bezier(0.23, 1, 0.32, 1)`)를 씁니다. 미션 화면은 `useReducedMotion()`이 켜져 있으면 위치·크기 변화를 빼고 투명도만 바꿉니다.
 
