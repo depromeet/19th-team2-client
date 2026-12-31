@@ -2,7 +2,7 @@ import { tokens } from "@team2/shared";
 import { fontFamilyByWeight, Text } from "@team2/ui";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Keyboard, StyleSheet, TextInput, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, StyleSheet, TextInput, View } from "react-native";
 import { ApiError } from "@/api/unwrap";
 import { ActionButton } from "@/components/ActionButton";
 import { DetailNav } from "@/components/DetailNav";
@@ -44,7 +44,7 @@ export default function CodeLoginScreen() {
   };
 
   return (
-    <View style={styles.flex}>
+    <KeyboardAvoidingView style={styles.root} behavior="padding">
       <Screen
         header={<DetailNav title="코드로 로그인" />}
         footer={<ActionButton label="로그인하기" disabled={!canSubmit} onPress={submit} />}
@@ -74,12 +74,12 @@ export default function CodeLoginScreen() {
         </View>
       </Screen>
       <Toast message={toast.message} />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
+  root: { flex: 1, backgroundColor: tokens.palette["gray-50"] },
   field: { gap: tokens.spacing[8] },
   // TextInput은 Text variant를 못 받아 body1_m_16 값을 그대로 쓴다
   input: {

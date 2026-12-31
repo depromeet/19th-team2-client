@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -50,10 +49,7 @@ export default function NicknameScreen() {
   return (
     <SafeAreaView style={styles.root} edges={["top"]}>
       <DetailNav title="프로필 설정" />
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
           <View style={styles.profile}>
             <ProfileAvatar />
