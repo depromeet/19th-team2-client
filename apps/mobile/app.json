@@ -28,7 +28,7 @@
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
         "com.google.android.gms.permission.AD_ID",
         "android.permission.ACCESS_ADSERVICES_AD_ID",
         "android.permission.ACCESS_ADSERVICES_ATTRIBUTION"
@@ -59,6 +59,14 @@
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "영수증 이미지를 사진 앱에 저장하기 위해 권한이 필요합니다.",
+          "savePhotosPermission": "영수증 이미지를 사진 앱에 저장하기 위해 권한이 필요합니다.",
+          "granularPermissions": []
         }
       ]
     ],

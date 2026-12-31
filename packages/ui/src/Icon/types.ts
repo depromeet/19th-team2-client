@@ -46,6 +46,11 @@ const iconSizes = {
   avatar: 80,
   /** top-nav 뒤로가기 (Figma arrow-left: 얇은 꺾쇠) */
   back: 24,
+  // ver 1.0.4 영수증·사진 권한
+  download: 24,
+  expand: 24,
+  reduction: 24,
+  "image-solid": 24,
 } as const;
 
 export type IconName = keyof typeof iconSizes;

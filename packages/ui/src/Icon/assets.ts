@@ -22,17 +22,21 @@ import chevronRight from "./assets/chevron-right.svg";
 import clock from "./assets/clock.svg";
 import clockLg from "./assets/clock-lg.svg";
 import del from "./assets/delete.svg";
+import download from "./assets/download.svg";
+import expand from "./assets/expand.svg";
 import flag from "./assets/flag.svg";
 import flagSolid from "./assets/flag-solid.svg";
 import help from "./assets/help.svg";
 import home from "./assets/home.svg";
 import homeSolid from "./assets/home-solid.svg";
+import imageSolid from "./assets/image-solid.svg";
 import minus from "./assets/minus.svg";
 import my from "./assets/my.svg";
 import mySolid from "./assets/my-solid.svg";
 import play from "./assets/play.svg";
 import plus from "./assets/plus.svg";
 import power from "./assets/power.svg";
+import reduction from "./assets/reduction.svg";
 import refresh from "./assets/refresh.svg";
 import trash from "./assets/trash.svg";
 import x from "./assets/x.svg";
@@ -77,4 +81,8 @@ export const iconAssets = {
   "check-fill": checkFill,
   avatar,
   back,
+  download,
+  expand,
+  reduction,
+  "image-solid": imageSolid,
 } satisfies Record<IconName, unknown>;
