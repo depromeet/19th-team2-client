@@ -15,21 +15,28 @@ import { MISSION_EASE, useMissionStage } from "@/features/mission/MissionShell";
 
 type MissionGuideProps = {
   text: string;
-  /** false가 되면 0.5초에 걸쳐 사라진다 */
+  /** false가 되면 서서히 사라진다 */
   visible?: boolean;
   /** 뽁뽁이·고양이·싱잉볼처럼 글자 뒤에 아래쪽 어둠을 깐다 */
   shade?: boolean;
+  /** 나타나고 사라지는 시간 */
+  fadeMs?: number;
 };
 
 /** 화면 아래 안내 문구 (핸드오프 .pz_bottom / .pz_guide). 완료 영역이 올라오면 같이 사라진다 */
-export function MissionGuide({ text, visible = true, shade = true }: MissionGuideProps) {
+export function MissionGuide({
+  text,
+  visible = true,
+  shade = true,
+  fadeMs = 500,
+}: MissionGuideProps) {
   const insets = useSafeAreaInsets();
   const { done } = useMissionStage();
   const shown = visible && !done;
   const opacity = useSharedValue(shown ? 1 : 0);
   useEffect(() => {
-    opacity.value = withTiming(shown ? 1 : 0, { duration: 500 });
-  }, [shown, opacity]);
+    opacity.value = withTiming(shown ? 1 : 0, { duration: fadeMs });
+  }, [shown, opacity, fadeMs]);
   const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
