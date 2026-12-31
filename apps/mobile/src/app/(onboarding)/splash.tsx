@@ -8,11 +8,12 @@ import { isOnboarded, lastStep, type OnboardingStep } from "@/features/onboardin
 import { getAuthorization, screenTimeMode } from "@/features/screen-time/screenTime";
 import { useSettings } from "@/features/settings/SettingsProvider";
 
-// Figma는 흐린 보라 타원 두 개를 13%·8%로 겹친다 (21 = 13%, 14 = 8%)
+// Figma는 화면 아래쪽에 흐린 보라 타원 세 개를 겹친다. 흐림까지 합친 크기로 옮겼다 (21 = 13%, 14 = 8%)
 const GLOW = tokens.palette["primary-300"];
 const ATMOSPHERE = [
-  `radial-gradient(ellipse 83% 53% at 50% 49%, ${GLOW}21 0%, ${GLOW}00 100%)`,
-  `radial-gradient(ellipse 72% 47% at 50% 65%, ${GLOW}14 0%, ${GLOW}00 100%)`,
+  `radial-gradient(ellipse 100% 34% at 50% 69%, ${GLOW}21 0%, ${GLOW}00 100%)`,
+  `radial-gradient(ellipse 72% 36% at 50% 77%, ${GLOW}14 0%, ${GLOW}00 100%)`,
+  `radial-gradient(ellipse 85% 24% at 50% 85%, ${GLOW}14 0%, ${GLOW}00 100%)`,
 ].join(", ");
 
 const MIN_SPLASH_MS = 1200;

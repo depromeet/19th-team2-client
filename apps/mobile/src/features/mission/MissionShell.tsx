@@ -78,7 +78,7 @@ function returnToApp() {
 type MissionStage = {
   /** 미션을 마쳤는지. 마친 뒤에는 입력을 받지 않는다 */
   done: boolean;
-  /** 미션을 마쳤을 때 부른다. 종료 시트가 올라온다 (체험하기는 목록으로 돌아간다) */
+  /** 미션을 마쳤을 때 부른다. 종료 시트가 올라온다 */
   complete: () => void;
   /** 이 기기에서 미션을 할 수 없을 때 부른다 (카메라 없음 등). 다른 미션으로 바꾸고, 체험하기면 실패를 알린다 */
   unavailable: () => void;
@@ -107,7 +107,7 @@ type MissionShellProps = {
 /**
  * 미션 진행 화면 공통 틀: 상단 바 + 시작 안내 시트(2.2.1) + 미션 + 종료 시트(2.3.1).
  * 닫기(X)·뒤로가기·"계속 사용하기"는 쓰던 앱으로 돌아가고, "{앱} 그만하기"는 pauz 홈으로 간다.
- * 체험하기(preview)는 시작·종료 시트 없이 미션만 하고 목록으로 돌아가며, 기록하지 않는다.
+ * 체험하기(preview)는 시작 시트가 없고, 끝나면 다시하기·확인만 묻는다. 결과는 기록하지 않는다.
  */
 export function MissionShell({ type, children }: MissionShellProps) {
   const params = useLocalSearchParams<{ app?: string; preview?: string }>();
@@ -165,7 +165,7 @@ export function MissionShell({ type, children }: MissionShellProps) {
     ? null
     : !started
       ? "mission_intro"
-      : ending
+      : ending && !preview
         ? "mission_result"
         : failed
           ? "mission_load_error"
@@ -206,9 +206,9 @@ export function MissionShell({ type, children }: MissionShellProps) {
 
   useEffect(() => {
     if (!done || !focused) return;
-    const timer = setTimeout(() => (preview ? leave(false) : setEnding(true)), END_DELAY_MS);
+    const timer = setTimeout(() => setEnding(true), END_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [done, focused, preview, leave]);
+  }, [done, focused]);
 
   const start = async () => {
     click("mission_intro", "start");
@@ -231,6 +231,14 @@ export function MissionShell({ type, children }: MissionShellProps) {
     click("mission_load_error", "retry");
     phase.current = "intro";
     setFailed(false);
+    setAttempt((n) => n + 1);
+  };
+
+  /** 체험을 처음부터 다시 한다. 미션 본문을 새로 만들어 진행 상태를 모두 버린다 */
+  const replay = () => {
+    phase.current = "intro";
+    setEnding(false);
+    setDone(false);
     setAttempt((n) => n + 1);
   };
 
@@ -341,7 +349,7 @@ export function MissionShell({ type, children }: MissionShellProps) {
 
       {/* 2.3.1 미션 종료 및 앱 사용 선택 */}
       <BottomSheet
-        visible={ending && focused}
+        visible={ending && focused && !preview}
         onClose={() => closeSheet("mission_result")}
         stacked
         actions={
@@ -370,6 +378,27 @@ export function MissionShell({ type, children }: MissionShellProps) {
           </Text>
           <Text variant="body1_m_16" color="gray-600" align="center">
             {`다음 알림이 울릴 때는\n총 ${formatWon(nextCost)}을 낭비하게 돼요.`}
+          </Text>
+        </View>
+      </BottomSheet>
+
+      {/* 2.1.2 체험 종료 */}
+      <BottomSheet
+        visible={ending && focused && preview}
+        onClose={() => leave(false)}
+        actions={
+          <>
+            <ActionButton label="다시하기" type="alpha" flex onPress={replay} />
+            <ActionButton label="확인" flex onPress={() => leave(false)} />
+          </>
+        }
+      >
+        <View style={styles.previewEnd}>
+          <Text variant="sub3_m_18" color="gray-700">
+            미션 체험을 마쳤어요
+          </Text>
+          <Text variant="body2_r_14" color="gray-500">
+            앱 사용 중 다양한 미션을 만나보세요
           </Text>
         </View>
       </BottomSheet>
@@ -435,6 +464,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.palette["gray-100"],
   },
   change: { paddingTop: tokens.spacing[8], paddingBottom: tokens.spacing[4] },
+  previewEnd: {
+    gap: tokens.spacing[4],
+    paddingVertical: tokens.spacing[16],
+    paddingHorizontal: tokens.spacing[20],
+  },
   endBody: { gap: tokens.spacing[8], padding: tokens.spacing[20] },
   failBody: {
     alignItems: "center",

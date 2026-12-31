@@ -15,14 +15,24 @@ import { ensureCamera } from "@/features/mission/cameraPermission";
 import { openMission } from "@/features/mission/MissionShell";
 import { type MissionType, missions, missionTypes } from "@/features/mock/data";
 
-// 미션 첫 화면을 찍은 그림. 카드와 상세 미리보기가 같은 그림을 잘라 쓴다 (2.1.1, 2.1.2)
-const images: Record<MissionType, number> = {
-  singing: require("../../../assets/images/missions/library/singing.jpg"),
-  cat: require("../../../assets/images/missions/library/cat.jpg"),
-  pop: require("../../../assets/images/missions/library/pop.jpg"),
-  tree: require("../../../assets/images/missions/library/tree.jpg"),
-  v: require("../../../assets/images/missions/library/v.jpg"),
-  rest: require("../../../assets/images/missions/library/rest.jpg"),
+// 목록 카드 그림 (2.1.1)
+const thumbnails: Record<MissionType, number> = {
+  singing: require("../../../assets/images/missions/library/singing.webp"),
+  cat: require("../../../assets/images/missions/library/cat.webp"),
+  pop: require("../../../assets/images/missions/library/pop.webp"),
+  tree: require("../../../assets/images/missions/library/tree.webp"),
+  v: require("../../../assets/images/missions/library/v.webp"),
+  rest: require("../../../assets/images/missions/library/rest.webp"),
+};
+
+// 상세 시트의 미리보기 그림 (2.1.2)
+const previews: Record<MissionType, number> = {
+  singing: require("../../../assets/images/missions/preview/singing.webp"),
+  cat: require("../../../assets/images/missions/preview/cat.webp"),
+  pop: require("../../../assets/images/missions/preview/pop.webp"),
+  tree: require("../../../assets/images/missions/preview/tree.webp"),
+  v: require("../../../assets/images/missions/preview/v.webp"),
+  rest: require("../../../assets/images/missions/preview/rest.webp"),
 };
 
 /** 2.1 미션 메인. 카드를 누르면 상세 시트에서 체험해 볼 수 있다 */
@@ -88,8 +98,8 @@ export default function MissionsScreen() {
                   onPress={() => open(type)}
                   style={styles.card}
                 >
-                  <Image source={images[type]} style={styles.thumbnail} contentFit="cover" />
-                  <View>
+                  <Image source={thumbnails[type]} style={styles.thumbnail} contentFit="cover" />
+                  <View style={styles.caption}>
                     <Text variant="sub3_m_18" color="gray-600" align="center">
                       {missions[type].title}
                     </Text>
@@ -122,18 +132,12 @@ export default function MissionsScreen() {
                 {missions[selected].title}
               </Text>
               <Text variant="body2_r_14" color="gray-500">
-                {missions[selected].summary}
+                {missions[selected].previewSummary}
               </Text>
             </View>
-            <Image
-              source={images[selected]}
-              // 브이하기는 가운데가 빈 카메라 화면이라, 카운트다운이 있는 아래쪽을 보여 준다
-              contentPosition={selected === "v" ? "bottom" : "center"}
-              style={styles.preview}
-              contentFit="cover"
-            />
+            <Image source={previews[selected]} style={styles.preview} contentFit="cover" />
             <Text variant="body1_m_14" color="gray-500" align="center">
-              {`${missions[selected].seconds}초 정도 소요돼요.`}
+              {`${missions[selected].seconds}초 정도 소요돼요`}
             </Text>
             <CameraDialog
               visible={cameraBlocked}
@@ -164,6 +168,7 @@ const styles = StyleSheet.create({
     rowGap: tokens.spacing[20],
   },
   card: { gap: tokens.spacing[10] },
+  caption: { gap: tokens.spacing[2] },
   thumbnail: {
     aspectRatio: 154 / 277,
     borderRadius: tokens.radius[20],

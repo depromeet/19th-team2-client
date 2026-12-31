@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AnalyticsBridge } from "@/features/analytics/AnalyticsBridge";
+import { receiptFont } from "@/features/receipt/font";
 import { ScreenTimeBridge } from "@/features/screen-time/ScreenTimeBridge";
 import { SettingsProvider } from "@/features/settings/SettingsProvider";
 
@@ -26,6 +27,8 @@ export default function RootLayout() {
     [fontFamilyByWeight[400]]: require("../../assets/fonts/SpoqaHanSansNeo-Regular.otf"),
     [fontFamilyByWeight[500]]: require("../../assets/fonts/SpoqaHanSansNeo-Medium.otf"),
     [fontFamilyByWeight[700]]: require("../../assets/fonts/SpoqaHanSansNeo-Bold.otf"),
+    [receiptFont.regular]: require("../../assets/fonts/GeistMono-Regular.ttf"),
+    [receiptFont.medium]: require("../../assets/fonts/GeistMono-Medium.ttf"),
   });
 
   useEffect(() => {
@@ -45,6 +48,11 @@ export default function RootLayout() {
           {/* 온보딩→탭은 밀어내기보다 장면 전환처럼 보이게. 온보딩 안쪽 전환은 (onboarding)/_layout.tsx에서 정한다 */}
           <Stack.Screen name="(onboarding)" options={{ animation: "fade" }} />
           <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+          {/* 홈의 영수증 카드가 그대로 펼쳐지는 것처럼 보이게 겹쳐 바꾼다 */}
+          <Stack.Screen
+            name="receipt"
+            options={{ animation: "fade", animationDuration: 300, gestureEnabled: false }}
+          />
           {/* 미션은 알림을 눌러 끼어드는 흐름이라 아래에서 올라온다. 닫기·그만하기로만 끝내야 결과가 기록되므로 쓸어 닫기는 막는다 */}
           {missionScreens.map((name) => (
             <Stack.Screen

@@ -2,17 +2,25 @@ import { costOf, formatDuration, formatNumber, formatWon, tokens } from "@team2/
 import { Icon, Text } from "@team2/ui";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SmallButton } from "@/components/ActionButton";
 import { AppIcon } from "@/components/AppIcon";
 import { AppName } from "@/components/AppName";
-import { enterStagger } from "@/components/motion";
+import { enterStagger, fadeIn } from "@/components/motion";
+import { PressableScale } from "@/components/PressableScale";
 import { Toast, useToast } from "@/components/Toast";
 import { track } from "@/features/analytics/analytics";
 import { sortApps } from "@/features/app-limit/sortApps";
+import { comparisonText } from "@/features/receipt/receipt";
 import { requestAccess, useScreenTimeAccess } from "@/features/screen-time/access";
 import { startOfDay } from "@/features/screen-time/schedule";
 import { useTodayUsage } from "@/features/screen-time/useTodayUsage";
@@ -40,6 +48,7 @@ function idleLabel(now = new Date()) {
 
 /** 1. 홈. 오늘 쓴 시간이 없으면 1.1.6 앱 사용량 없음 화면이 된다 */
 export default function DashboardScreen() {
+  const insets = useSafeAreaInsets();
   const usage = useTodayUsage();
   const { allowed } = useScreenTimeAccess();
   const toast = useToast();
@@ -66,8 +75,14 @@ export default function DashboardScreen() {
     }, REFRESH_MS);
   };
 
+  const used = usage.total.minutes > 0;
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { paddingTop: insets.top }]}>
+      <View style={styles.nav}>
+        <Text variant="body1_m_16" color="gray-600">
+          {allowed !== false && (used || !usage.ready) ? "오늘의 낭비" : todayLabel()}
+        </Text>
+      </View>
       <ScrollView
         style={styles.flex}
         contentContainerStyle={styles.container}
@@ -83,88 +98,77 @@ export default function DashboardScreen() {
       >
         {allowed === false ? (
           <NoAccess />
-        ) : usage.total.minutes > 0 ? (
+        ) : used ? (
           <Report usage={usage} />
         ) : usage.ready ? (
           <NoUsage />
-        ) : (
-          <Hero height={HERO_HEIGHT} />
-        )}
+        ) : null}
       </ScrollView>
       <Toast message={toast.message} />
     </View>
   );
 }
 
-const heroImage = require("../../../assets/images/home/hero.png");
-
-const HERO_HEIGHT = 454;
-const EMPTY_HERO_HEIGHT = 407;
-
-/** 상단 그래픽(시안 home-hero)과 오늘 날짜 */
-function Hero({ height, children }: { height: number; children?: ReactNode }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.hero, { height, paddingTop: insets.top }]}>
-      <Image source={heroImage} style={StyleSheet.absoluteFill} contentFit="cover" />
-      <View style={styles.date}>
-        <Text variant="body1_m_16" color="gray-600">
-          {todayLabel()}
-        </Text>
-      </View>
-      {children}
-    </View>
-  );
-}
+const receiptCard = require("../../../assets/images/home/receipt-card.webp");
+const clockImage = require("../../../assets/images/home/clock.png");
 
 function Report({ usage }: { usage: ReturnType<typeof useTodayUsage> }) {
   const { minutes, cost } = usage.total;
   const { hourlyWage } = useSettings();
   const shownCost = useCountUp(cost);
   // 어제 기록이 없으면 비교 문구를 보여 주지 않는다 (1.1.4)
-  const diff =
-    usage.yesterdayMinutes === null ? null : cost - costOf(usage.yesterdayMinutes, hourlyWage);
+  const comparison = comparisonText(
+    usage.yesterdayMinutes === null ? null : cost - costOf(usage.yesterdayMinutes, hourlyWage),
+  );
 
   return (
     <>
-      <Hero height={HERO_HEIGHT}>
-        <Animated.View entering={enterStagger(0)} style={styles.today}>
+      <View style={styles.today}>
+        <Animated.View entering={enterStagger(0)} style={styles.amountRow}>
           <View style={styles.flex}>
             <View style={styles.amount} accessible accessibilityLabel={`오늘 ${formatWon(cost)}`}>
-              <Text variant="head3_b_32" color="black-alpha-900">
+              <Text variant="head3_b_32" color="gray-900">
                 {`-${formatNumber(shownCost)}`}
               </Text>
-              <Text variant="title1_b_28" color="black-alpha-900">
+              <Text variant="title1_b_28" color="gray-900">
                 원
               </Text>
             </View>
-            {diff === null ? null : <Comparison diff={diff} />}
+            {comparison ? (
+              <Text variant="body1_m_16" color="gray-400">
+                {comparison}
+              </Text>
+            ) : null}
           </View>
           <View style={styles.chip}>
-            <Text variant="caption2_r_12" color="gray-600">
+            <Text variant="body3_r_14" color="gray-600">
               {formatDuration(minutes)}
             </Text>
           </View>
         </Animated.View>
-        <Animated.View entering={enterStagger(1)} style={styles.timeline}>
-          <View style={styles.line} />
-          {PROJECTIONS.map(({ label, days, dot }) => (
-            <View key={label} style={styles.projection}>
-              <View style={[styles.dot, { backgroundColor: tokens.palette[dot] }]}>
-                <View style={styles.dotCore} />
-              </View>
-              <View style={styles.flex}>
-                <Text variant="body1_m_14" color="gray-600">
-                  {label}
-                </Text>
-              </View>
-              <Text variant="body1_m_16" color="gray-600">
-                {formatWon(cost * days, { signed: true })}
-              </Text>
-            </View>
-          ))}
+
+        <Animated.View entering={enterStagger(1)} style={styles.card}>
+          <View style={styles.cardHeader}>
+            <Text variant="sub3_m_18" color="gray-600">
+              오늘의 영수증
+            </Text>
+          </View>
+          <View style={styles.preview}>
+            <Image source={receiptCard} style={styles.previewImage} />
+            <View style={styles.previewFade} />
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="오늘의 영수증 펼치기"
+              hitSlop={8}
+              onPress={() => router.push("/receipt")}
+              style={styles.expand}
+            >
+              <Icon name="expand" />
+            </PressableScale>
+          </View>
+          <Timeline cost={cost} />
         </Animated.View>
-      </Hero>
+      </View>
 
       <Animated.View entering={enterStagger(2)} style={styles.apps}>
         <View style={styles.appsHeader}>
@@ -208,25 +212,45 @@ function Report({ usage }: { usage: ReturnType<typeof useTodayUsage> }) {
   );
 }
 
-function Comparison({ diff }: { diff: number }) {
-  if (diff === 0) {
-    return (
-      <Text variant="body2_r_16" color="black-alpha-800">
-        어제와 같은 금액을 썼어요
-      </Text>
-    );
-  }
+// 시안 모션: 선이 1초 동안 그려지고, 점은 0.8초부터 0.2초 간격으로 나타난다
+const LINE_MS = 1000;
+const LINE_EASE = Easing.bezier(0.61, 0, 0.31, 1);
+const DOT_DELAY_MS = 800;
+const DOT_STEP_MS = 200;
+const LINE_HEIGHT = 136;
+
+/** 1.1.3 오늘처럼 쓰면 앞으로 낭비할 금액 */
+function Timeline({ cost }: { cost: number }) {
+  const reduceMotion = useReducedMotion();
+  const drawn = useSharedValue(reduceMotion ? LINE_HEIGHT : 0);
+  useEffect(() => {
+    drawn.value = withTiming(LINE_HEIGHT, { duration: LINE_MS, easing: LINE_EASE });
+  }, [drawn]);
+  const line = useAnimatedStyle(() => ({ height: drawn.value }));
+
   return (
-    <View style={styles.comparison} accessible>
-      <Text variant="body2_r_16" color="black-alpha-800">
-        {"어제보다 "}
-      </Text>
-      <Text variant="body2_r_16" color="primary-500">
-        {formatWon(Math.abs(diff))}
-      </Text>
-      <Text variant="body2_r_16" color="black-alpha-800">
-        {diff > 0 ? " 더 썼어요" : " 덜 썼어요"}
-      </Text>
+    <View style={styles.timeline}>
+      <Animated.View style={[styles.lineClip, line]}>
+        <View style={styles.line} />
+      </Animated.View>
+      {PROJECTIONS.map(({ label, days, dot }, i) => (
+        <View key={label} style={styles.projection}>
+          <Animated.View
+            entering={fadeIn(DOT_DELAY_MS + i * DOT_STEP_MS)}
+            style={[styles.dot, { backgroundColor: tokens.palette[dot] }]}
+          >
+            <View style={styles.dotCore} />
+          </Animated.View>
+          <View style={styles.flex}>
+            <Text variant="body1_m_14" color="gray-600">
+              {label}
+            </Text>
+          </View>
+          <Text variant="body1_m_16" color="gray-600">
+            {formatWon(cost * days, { signed: true })}
+          </Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -234,12 +258,12 @@ function Comparison({ diff }: { diff: number }) {
 /** 사용 시간 접근 권한이 없을 때. 금액 대신 권한을 켜는 길을 보여 준다 */
 function NoAccess() {
   return (
-    <Hero height={EMPTY_HERO_HEIGHT}>
-      <Animated.View entering={enterStagger(0)} style={styles.noAccess}>
+    <Animated.View entering={enterStagger(0)} style={[styles.today, styles.idleCard]}>
+      <View style={styles.noAccess}>
         <Text variant="sub2_m_20" color="gray-800" align="center">
           사용 시간을 볼 수 없어요
         </Text>
-        <Text variant="body2_r_14" color="black-alpha-700" align="center">
+        <Text variant="body2_r_14" color="gray-500" align="center">
           {"스크린타임 권한을 허용하면\n쓴 시간을 금액으로 보여드려요"}
         </Text>
         <SmallButton
@@ -248,8 +272,8 @@ function NoAccess() {
             requestAccess().catch(() => {});
           }}
         />
-      </Animated.View>
-    </Hero>
+      </View>
+    </Animated.View>
   );
 }
 
@@ -259,38 +283,47 @@ function NoUsage() {
   const icons = sortApps(registeredApps, limits, {}).slice(0, EMPTY_ICONS);
   return (
     <>
-      <Hero height={EMPTY_HERO_HEIGHT}>
-        <Animated.View entering={enterStagger(0)} style={styles.idle}>
-          <Text variant="body1_m_14" color="black-alpha-700" align="center">
+      <Animated.View entering={enterStagger(0)} style={[styles.today, styles.idleCard]}>
+        <View style={styles.idleText}>
+          <Text variant="body1_m_16" color="gray-400" align="center">
             앱을 사용하지 않은 지 벌써
           </Text>
-          <Text variant="head1_b_44" color="gray-800" align="center">
+          <Text variant="head3_b_32" color="gray-900" align="center">
             {idleLabel()}
           </Text>
-          <View style={styles.praise}>
-            <Text variant="sub3_m_18" color="black-alpha-800" align="center">
-              {"지금까지 잘하고 있어요!\n이대로 계속 시간을 아껴봐요"}
-            </Text>
-          </View>
-        </Animated.View>
-      </Hero>
+        </View>
+        <View style={styles.praise}>
+          <Image source={clockImage} style={styles.clock} />
+          <Text variant="body1_m_16" color="gray-600" align="center">
+            {"잘하고 있어요\n이대로 계속 시간을 아껴봐요"}
+          </Text>
+        </View>
+      </Animated.View>
       <Animated.View entering={enterStagger(1)} style={styles.apps}>
-        <Text variant="sub3_m_18" color="gray-600" align="center">
-          더 많은 시간을 아껴볼까요?
-        </Text>
+        <View style={styles.addHeader}>
+          <Text variant="sub3_m_18" color="gray-600">
+            더 많은 시간을 아껴볼까요?
+          </Text>
+        </View>
         <View style={styles.addCard}>
           <View style={styles.addIcons}>
             {icons.map((app) => (
               <AppIcon key={app.id} app={app} size={36} />
             ))}
           </View>
-          <SmallButton
-            label="관리 앱 더 추가하기"
+          <PressableScale
+            accessibilityRole="button"
             onPress={() => {
               track("button_click", { button_name: "add_app" });
               router.push("/apps");
             }}
-          />
+            style={styles.addButton}
+          >
+            <Text variant="body2_r_14" color="gray-600">
+              관리 앱 더 추가하기
+            </Text>
+            <Icon name="plus" size={16} color="gray-600" />
+          </PressableScale>
         </View>
       </Animated.View>
     </>
@@ -300,54 +333,80 @@ function NoUsage() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   root: { flex: 1, backgroundColor: tokens.palette["gray-50"] },
-  container: { paddingBottom: tokens.spacing["bottom-margin"] },
-  hero: {
-    borderBottomLeftRadius: tokens.radius[24],
-    borderBottomRightRadius: tokens.radius[24],
-    overflow: "hidden",
+  container: {
+    gap: tokens.spacing["section-gap"],
+    paddingHorizontal: tokens.spacing["side-margin"],
+    paddingBottom: tokens.spacing["bottom-margin"],
   },
-  date: {
+  nav: {
     height: 52,
     justifyContent: "center",
     paddingHorizontal: tokens.spacing["side-margin"],
   },
-  today: {
-    position: "absolute",
-    top: 200,
-    left: tokens.spacing["side-margin"],
-    right: tokens.spacing["side-margin"],
+  today: { gap: tokens.spacing[24], marginTop: 14 },
+  amountRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    justifyContent: "space-between",
+    gap: tokens.spacing[12],
+    paddingLeft: tokens.spacing[4],
   },
   amount: { flexDirection: "row", alignItems: "center", gap: tokens.spacing[2] },
-  comparison: { flexDirection: "row", marginTop: tokens.spacing[4] },
   chip: {
-    height: 32,
-    justifyContent: "center",
+    paddingVertical: tokens.spacing[6],
     paddingHorizontal: tokens.spacing[8],
     borderRadius: tokens.radius[8],
     backgroundColor: tokens.palette["black-alpha-100"],
   },
-  timeline: {
+  card: {
+    gap: tokens.spacing[6],
+    padding: tokens.spacing[8],
+    borderRadius: tokens.radius[20],
+    backgroundColor: tokens.palette["common-white"],
+  },
+  cardHeader: { paddingVertical: tokens.spacing[10], paddingHorizontal: tokens.spacing[12] },
+  preview: {
+    height: 196,
+    alignItems: "center",
+    borderRadius: tokens.radius[16],
+    overflow: "hidden",
+    experimental_backgroundImage: `linear-gradient(180deg, ${tokens.palette["primary-50"]} 0%, ${tokens.palette["common-white"]} 100%)`,
+  },
+  previewImage: { width: 291, height: 196 },
+  previewFade: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
-    height: 172,
-    gap: tokens.spacing[4],
-    paddingTop: 14,
-    paddingHorizontal: tokens.spacing[28],
-    experimental_backgroundImage: `linear-gradient(180deg, ${tokens.palette["common-white"]}00 0%, ${tokens.palette["common-white"]} 100%)`,
+    height: 68,
+    experimental_backgroundImage: `linear-gradient(180deg, ${tokens.palette["gray-50"]}00 0%, ${tokens.palette["gray-50"]} 100%)`,
   },
-  // 첫 점 가운데에서 마지막 점 가운데까지 잇는다 (행 높이 44, 간격 4)
-  line: {
+  expand: {
     position: "absolute",
-    top: 36,
-    height: 96,
-    left: tokens.spacing[28] + tokens.spacing[8] + 7,
+    right: tokens.spacing[12],
+    bottom: tokens.spacing[12],
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: tokens.radius.pill,
+    backgroundColor: tokens.palette["black-alpha-700"],
+  },
+  timeline: {
+    gap: tokens.spacing[4],
+    paddingVertical: tokens.spacing[6],
+    paddingHorizontal: tokens.spacing[10],
+  },
+  lineClip: {
+    position: "absolute",
+    top: tokens.spacing[6],
+    left: tokens.spacing[10] + tokens.spacing[8] + 7,
     width: 2,
-    backgroundColor: tokens.palette["primary-alpha-200"],
+    overflow: "hidden",
+  },
+  line: {
+    width: 2,
+    height: LINE_HEIGHT,
+    experimental_backgroundImage: `linear-gradient(180deg, ${tokens.palette["primary-alpha-500"].slice(0, 7)}00 0%, ${tokens.palette["primary-alpha-500"]} 78.8%, ${tokens.palette["primary-alpha-500"].slice(0, 7)}00 91.8%)`,
   },
   projection: {
     height: 44,
@@ -369,38 +428,65 @@ const styles = StyleSheet.create({
     borderRadius: tokens.radius.pill,
     backgroundColor: tokens.palette["primary-300"],
   },
-  apps: {
-    gap: tokens.spacing[12],
-    marginTop: tokens.spacing[32],
-    paddingHorizontal: tokens.spacing["side-margin"],
+  apps: { gap: tokens.spacing[8] },
+  appsHeader: {
+    height: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
-  appsHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   more: { flexDirection: "row", alignItems: "center" },
   appList: {
     gap: tokens.spacing[16],
     padding: tokens.spacing[16],
     borderRadius: tokens.radius[20],
-    backgroundColor: tokens.palette["white-alpha-800"],
+    backgroundColor: tokens.palette["common-white"],
   },
   appRow: { height: 44, flexDirection: "row", alignItems: "center", gap: tokens.spacing[16] },
-  idle: { position: "absolute", top: 200, left: 0, right: 0 },
   noAccess: {
-    position: "absolute",
-    top: 200,
-    left: 0,
-    right: 0,
     alignItems: "center",
     gap: tokens.spacing[12],
+    paddingVertical: tokens.spacing[28],
   },
-  praise: { marginTop: tokens.spacing[12] },
+  idleCard: {
+    gap: tokens.spacing[12],
+    padding: tokens.spacing[8],
+    borderRadius: tokens.radius[20],
+    backgroundColor: tokens.palette["common-white"],
+  },
+  idleText: {
+    gap: tokens.spacing[4],
+    paddingTop: tokens.spacing[16],
+    paddingHorizontal: tokens.spacing[10],
+  },
+  praise: {
+    alignItems: "center",
+    gap: tokens.spacing[8],
+    paddingTop: tokens.spacing[16],
+    paddingBottom: tokens.spacing[28],
+    borderRadius: tokens.radius[16],
+    experimental_backgroundImage: `linear-gradient(180deg, ${tokens.palette["gray-50"]} 0%, ${tokens.palette["primary-50"]} 100%)`,
+  },
+  clock: { width: 64, height: 64 },
+  addHeader: { height: 40, justifyContent: "center", paddingLeft: tokens.spacing[4] },
   addCard: {
     alignItems: "center",
     gap: tokens.spacing[24],
     paddingTop: tokens.spacing[32],
     paddingHorizontal: tokens.spacing[28],
-    paddingBottom: tokens.spacing[28],
+    paddingBottom: tokens.spacing[24],
     borderRadius: tokens.radius[20],
-    backgroundColor: tokens.palette["black-alpha-50"],
+    backgroundColor: tokens.palette["gray-100"],
   },
   addIcons: { flexDirection: "row", gap: tokens.spacing[12] },
+  addButton: {
+    height: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: tokens.spacing[8],
+    paddingHorizontal: tokens.spacing[12],
+    borderRadius: tokens.radius[8],
+    backgroundColor: tokens.palette["black-alpha-100"],
+  },
 });

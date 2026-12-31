@@ -6,6 +6,10 @@ import {
 } from "expo-audio";
 import { useEffect, useRef, useState } from "react";
 
+/** 다시 칠 때 앞소리를 끄는 시간. 바로 끊으면 "틱" 소리가 난다 */
+const CUT_FADE_MS = 80;
+const CUT_FADE_STEPS = 4;
+
 type Voices = { players: AudioPlayer[]; next: number };
 
 /**
@@ -66,6 +70,30 @@ export function useSounds<K extends string>(
         .catch(() => {});
     };
 
+    /** 울리던 소리를 짧게 줄여 끄고 처음부터 다시 튼다. voices가 2 이상이어야 한다 */
+    const restart = (key: K) => {
+      const entry = bank.current?.get(key);
+      if (!entry) return;
+      const current = entry.players[entry.next];
+      for (const player of entry.players) {
+        if (player === current || !player.playing) continue;
+        for (let step = 1; step <= CUT_FADE_STEPS; step++) {
+          setTimeout(
+            () => {
+              // 그 사이 화면을 나갔거나, 빠르게 다시 쳐서 이 플레이어가 새 소리를 맡았으면 건드리지 않는다
+              const latest = entry.players.at(entry.next - 1);
+              if (!bank.current || latest === player) return;
+              if (step < CUT_FADE_STEPS) player.volume = 1 - step / CUT_FADE_STEPS;
+              else player.pause();
+            },
+            (CUT_FADE_MS / CUT_FADE_STEPS) * step,
+          );
+        }
+      }
+      if (current) current.volume = 1;
+      play(key);
+    };
+
     /** 계속 도는 소리(골골송 등)의 음량을 바꾼다. 0이면 멈춘다 */
     const setLoop = (key: K, volume: number) => {
       const player = bank.current?.get(key)?.players[0];
@@ -79,7 +107,7 @@ export function useSounds<K extends string>(
       if (!player.playing) player.play();
     };
 
-    return { play, setLoop };
+    return { play, restart, setLoop };
   });
   return api;
 }
